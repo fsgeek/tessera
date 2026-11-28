@@ -1,0 +1,41 @@
+# Release protocol: issues to fix before anyone else runs it
+
+Gate: no operator other than the author runs the release protocol until every item here is closed or explicitly
+accepted. Collected after the rehearsals of 2026-11-26 and 2026-11-28. The production sitting for release 1 uses the
+sheets as verified on 2026-11-28 (`main` 8570c49) and does not wait for these fixes; changing a checked, printed
+sheet days before signing is a larger risk than the issues it would fix.
+
+## From the author (operator's notes on the printed sheets, 2026-11-28)
+
+1. **Every `lsblk` needs `sudo` on Tails.** The sheets give it without. (Author's marginal note.)
+2. **Put the value to confirm at the step that confirms it.** "The value above" makes no sense on a multi-page
+   printout, and flipping back and forth across pages is slow and error-prone. Each step carries its own expected
+   value, even if that repeats a value from the table.
+3. **Part 2 is typed by hand.** Part 1 can be copied and pasted from the sheet's markdown (after checking it against
+   the printout); the offline session has no copy of the instructions. So every command in Part 2 must be short and
+   typeable, and the sheet should say plainly that it is typed.
+4. **Prefer screenshots (phone photos of the screen) to handwriting** for values and outputs: they can be captured and
+   preserved. The author's untested hypothesis: OCR of a captured screen is no worse than OCR of a photographed
+   handwritten sheet. Handwriting stays for what is a human act, not a transcription: the approval yes/no and the
+   change-list digest the author attests to having read.
+
+## From the steward
+
+5. **A sheet rewinds when the operator checks out the source commit.** Sheets are committed after the commit they
+   describe, so `git checkout <source>` replaces the sheet in the working tree with an older one. It caught the author
+   and, the same day, the steward's own verification script. Fix: keep the sheet outside the release tree, or tell the
+   operator to copy it out before the checkout.
+6. **The sheet names don't say which is which.** `release-v1-1-SHEET.md` (production) does not say production;
+   only the rehearsal sheet names its purpose.
+7. **Platform assumptions were never tested before a sitting:** mempool.space over Tor (never answered; decision 7),
+   `gpgv` in Tails (absent since Tails 7 / Debian 13; decision 3). Tails changes between sittings; a short platform
+   check (tools present, explorers reachable by the route the sheet uses) belongs before each sitting.
+8. **Values were copied when they should have been computed:** a stale `release_tool.py` hash (2026-11-26), and a
+   script change that needed a new candidate (2026-11-27/28).
+9. **Sheet values are checked by the operator, mid-sitting, first.** The steward now checks every value against a
+   fresh GitHub clone before the author prints (2026-11-28); that should be a script that runs on every sheet change,
+   not a habit.
+10. **Keys are named two ways** (runbook and profile number them; the ceremony letters them). Mapped in the runbook
+    (2026-11-27); the profile's registered text still says "YubiKey 2".
+11. **The sheets have no place to record a deviation** (the 2026-11-28 timeout edit, a `sudo find`, running apt's
+    helper by mistake). Each part needs a short deviation log: what, when, why, and what was restored.
