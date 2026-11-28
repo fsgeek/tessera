@@ -39,3 +39,13 @@ sheet days before signing is a larger risk than the issues it would fix.
     (2026-11-27); the profile's registered text still says "YubiKey 2".
 11. **The sheets have no place to record a deviation** (the 2026-11-28 timeout edit, a `sudo find`, running apt's
     helper by mistake). Each part needs a short deviation log: what, when, why, and what was restored.
+12. **Sticks of one make can share a "serial", which defeats the INPUT/OUT identity check.** At the 2026-11-28
+    rehearsal GNOME Disks showed only one of INPUT and OUT while `sudo lsblk` showed both (author). The OUT stick
+    reports serial `SMI_USB_DISK-0:0` (seen on the NUC), a controller string, not a unique number; udisks merges
+    drives of identical vendor/model/serial, which would explain Disks (hypothesis, not yet confirmed with INPUT
+    inserted). The sheets and `sign-release.sh` tell the sticks apart by serial, so with such sticks that check
+    passes without distinguishing anything. Interim: INPUT and OUT of different makes, `sudo lsblk -o
+    NAME,SERIAL,MODEL` photographed with both inserted; physical labels are the real identity check otherwise.
+    Workarounds used: 2026-11-26, INPUT copied to `/tmp/INPUT` and symlinked (the eject and serial checks then saw
+    the RAM copy, not the stick; the run stopped at gpgv first); 2026-11-28, INPUT mounted by hand at
+    `/media/amnesia/INPUT` (sound; contents were hash-checked).
