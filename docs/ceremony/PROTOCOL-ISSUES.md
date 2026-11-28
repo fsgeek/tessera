@@ -44,8 +44,9 @@ sheet days before signing is a larger risk than the issues it would fix.
     reports serial `SMI_USB_DISK-0:0` (seen on the NUC), a controller string, not a unique number; udisks merges
     drives of identical vendor/model/serial, which would explain Disks (hypothesis, not yet confirmed with INPUT
     inserted). The sheets and `sign-release.sh` tell the sticks apart by serial, so with such sticks that check
-    passes without distinguishing anything. Interim: INPUT and OUT of different makes, `sudo lsblk -o
-    NAME,SERIAL,MODEL` photographed with both inserted; physical labels are the real identity check otherwise.
+    passes without distinguishing anything. Rule: before the sitting, on any machine but the NUC, insert both and
+    run `sudo lsblk -o NAME,SERIAL,MODEL`; the two serials must differ (photograph it); swap a stick until they do.
+    Different makes help but do not guarantee it: `SMI` is Silicon Motion, a controller sold inside many brands.
     Workarounds used: 2026-11-26, INPUT copied to `/tmp/INPUT` and symlinked (the eject and serial checks then saw
     the RAM copy, not the stick; the run stopped at gpgv first); 2026-11-28, INPUT mounted by hand at
     `/media/amnesia/INPUT` (sound; contents were hash-checked).
