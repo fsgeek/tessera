@@ -1,6 +1,6 @@
-# Verifier release 1: release summary (candidate 5, unsigned)
+# Verifier release 1: release summary (candidate 6, unsigned)
 
-Owner instance (Claude Opus 5.5), 2026-11-23; candidate 4, 2026-11-24; candidate 5 (pin refresh), 2026-11-26. This is the release summary of custody draft §9 ("Preparation on the
+Owner instance (Claude Opus 5.5), 2026-11-23; candidate 4, 2026-11-24; candidate 5 (pin refresh), 2026-11-26; candidate 6, 2026-11-28. This is the release summary of custody draft §9 ("Preparation on the
 NUC"). It is an aid, not evidence of approval: the author's reading, on the Pangolin's screen, of the change list the
 Pangolin itself makes (`DIFF.txt` here is the NUC's copy, a reading aid only) and his own build and checks there
 (`docs/ceremony/release-v1-1-SHEET.md`) are the approval. Procedure: `docs/V1-RELEASE-PROCEDURE.md`. Candidate 1
@@ -16,24 +16,28 @@ version `"1"`, zero `previous_sha256`. Candidate 5 is candidate 4 refreshed by `
 two later production anchors (977379, 977531; 12 pins). Three parts differ from candidate 4: `trust.json`,
 `release_constants.py`, and `release_tool.py`, which carries the pins fixes of `1f9d914` (Codex-reviewed before the
 fix, not after; merged on 2026-11-24 without a rebuild). *(Corrected 2026-11-27: the first text of this paragraph said
-only the first two differ; the author found the tool's hash unequal to the sheet's at the rehearsal.)* The receipt anchored at 977690 (2026-11-26) was too recent to pin (tip 977695, below h+10) and is left out.
+only the first two differ; the author found the tool's hash unequal to the sheet's at the rehearsal.)* The receipt anchored at 977690 (2026-11-26) was too recent to pin (tip 977695, below h+10) and is left out. Candidate 6 is
+candidate 5 at a new source commit carrying the gpgv-free `sign-release.sh` (procedure decision 3, 2026-11-27);
+every part's content is unchanged, but `RELEASE.json` names the new source commit, so the archive hash changes. The
+signing script runs from the source commit the author checks out, so a script change needs a new candidate; the
+steward first said candidate 5 stood, and the author's rehearsal of 2026-11-28 caught the mismatch.
 
 ## The candidate
 
 | | |
 |---|---|
 | Archive | `tessera-verifier-v1-1.parts` (profile §15.9 R1; 720698 bytes, 31 parts) |
-| Archive SHA-256 | `1342b5b9 815eba01 c07ba464 702a2444 56515d5c 2afa38a0 f1814e88 088dc272` |
+| Archive SHA-256 | `e8b57497 67871935 76e0d26f c0ea2a90 1a8b3681 c7299b3c 46b298ad 3623910d` |
 | Namespace, release | `PRODUCTION`, `1`; `release_key_successor` null |
-| Source commit | `b22e08f298da6aef8d750322d2ee006eb9738f33` (branch `release-pins`; must be on GitHub before the sitting) |
+| Source commit | `88c0b4ff4a60c338d261231550530e494b2fe05b` (branch `release-pins`; must be on GitHub before the sitting) |
 | Baseline commit | `b134cdfdacc5d89f2748fa7ec15c46e38b51a32c` (the Codex-reviewed verifier, 2026-10-26; OpenTimestamps block 973240) |
-| Change list | `DIFF.txt`, last line `DIFF 7 added or changed, 0 removed; sha256 of the text above 74e65031 abd7ff75 6a574a6b 4c417f4d 41a6f65a bf9ed9e8 e95126e3 a90e33fa`; whole file SHA-256 `c7bbb193 842decff 8854e483 f91ac60e d17563be 5a700cd2 6736194e 15ab3ff1` |
+| Change list | `DIFF.txt`, last line `DIFF 7 added or changed, 0 removed; sha256 of the text above fcfb4fc8 eb23bd77 79a6bb42 972346a6 6fd727a7 54fbdc50 110fcc54 e6cbfdbd`; whole file SHA-256 `31a9f834 99087a24 73646e62 0bbdcbc2 175661ca 30f2c6c6 2aaee17c a173ce5d` |
 | Signature (to be made) | `tessera-verifier-v1-1.parts.sig`: detached, binary, OpenPGP v4 type 0x00, ECDSA P-256, SHA-256, by `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` (YubiKey B) |
-| Build | `python3 service/verifier/release/release_tool.py build --repo . --commit b22e08f298da6aef8d750322d2ee006eb9738f33 --out OUT` |
+| Build | `python3 service/verifier/release/release_tool.py build --repo . --commit 88c0b4ff4a60c338d261231550530e494b2fe05b --out OUT` |
 
-**Reproducibility.** Candidate 5 was built twice on 2026-11-26: once from the `release-pins` worktree with its own tool,
+**Reproducibility.** Candidate 6 was built twice on 2026-11-28: once from the `release-pins` worktree with its own tool,
 once from an independent `git clone --no-local` checked out at the source commit with the clone's copy of the tool. The
-two archives are byte-identical (`cmp`), both SHA-256 `1342b5b9…088dc272` (candidates 3 and 4 were built the same way on
+two archives are byte-identical (`cmp`), both SHA-256 `e8b57497…3623910d` (candidates 3, 4 and 5 were built the same way on
 2026-11-23 and 2026-11-24). The archive depends only on tracked blob bytes at the
 source commit and at the freeze commit; no time, user, path or file mode enters it. Git reads ignore replace refs
 (review L1). The change list was produced the same two ways and is byte-identical.
@@ -97,9 +101,9 @@ refuses an archive that lacks any of R1's required part classes (review M3).
 
 | Object | SHA-256 | Traces to |
 |---|---|---|
-| Archive | `1342b5b9815eba01c07ba464702a244456515d5c2afa38a0f1814e88088dc272` | Rebuilt by the author on the Pangolin at the source commit; equal, or stop. |
-| Change list `DIFF.txt` (text above its last line) | `74e65031abd7ff756a574a6b4c417f4d41a6f65abf9ed9e8e95126e3a90e33fa` | Printed by `release_tool.py diff` as the list's last line. |
-| Change list `DIFF.txt` (whole file) | `c7bbb193842decff8854e483f91ac60ed17563be5a700cd26736194e15ab3ff1` | `sha256sum` of the list the Pangolin makes; written by the author at the rehearsal after reading that list on screen; at production, equal to that written value, or stop. |
+| Archive | `e8b574976787193576e0d26fc0ea2a901a8b3681c7299b3c46b298ad3623910d` | Rebuilt by the author on the Pangolin at the source commit; equal, or stop. |
+| Change list `DIFF.txt` (text above its last line) | `fcfb4fc8eb23bd7779a6bb42972346a66fd727a754fbdc50110fcc54e6cbfdbd` | Printed by `release_tool.py diff` as the list's last line. |
+| Change list `DIFF.txt` (whole file) | `31a9f83499087a2473646e620bbdcbc2175661ca30f2c6c62aaee17ca173ce5d` | `sha256sum` of the list the Pangolin makes; written by the author at the rehearsal after reading that list on screen; at production, equal to that written value, or stop. |
 | Freeze record (`formal/freeze-v1/FREEZE-RECORD.md` at `52ee179`) | `05542967b091424a614afd38a32cfb847b9b6b3f0e5a7b7103b11cd22d95575e` | `RELEASE.json` `freeze_record_sha256`. Commit `52ee179` (2026-10-24) is signed by the NUC commit key `2B9C…3835`, not by the author's YubiKey; its OpenTimestamps proof is anchored in block 972977; it is an ancestor of the baseline. |
 | Catalog (`catalog.json`, 662 bytes) | `aaf4306fed070119022c8486219f5160dc869edaa929f323d962fbb679e27fc2` | The freeze record's table row; byte-equal to the file at `52ee179`; recomputed by `formal/freeze-v1/assemble.py --commit 270ca49`. Equals `release_constants.CATALOG_SHA256`; `CATALOG_BYTES` equals the part. |
 | Spec object (named in the catalog) | `397581f781830b38ce1d07a25867f26d2c025e439cdd2a94e83ee77685d26daf` | The freeze record; recomputed by the assembler. Bound through the catalog's `spec_sha256`. |
@@ -152,6 +156,13 @@ never earlier than the previous `as_of` and never later than the preparing machi
 T_snap and T_git of every proof anchored at a pinned height, so no covered receipt meets `TRUST_HORIZON`, and it
 asserts only that KSK-2024 and the repository key were still signing at a time already past. The 2026-11-16 value
 (`2026-11-16T15:48:11Z`) was the smoke-test machine's clock (`rp_verify.py`), not a header time.
+
+## Checks run on the NUC, 2026-11-28 (candidate 6)
+
+Transcript: `evidence/candidate-6.txt`. Two builds byte-identical; `check` from the clone: `CHECK PASS`, 31 parts,
+72 pins, source `88c0b4ff…`; `diff` from both checkouts byte-identical (`… fcfb4fc8 … e6cbfdbd`, whole file
+`31a9f834…a173ce5d`, 1371 lines; `sign-release.sh` `9f249fcb…`, `release_tool.py` `5225491c…`); `sources`: 2 KSKs
+and 72 pins (75 lines). Trust file, pins and `as_of` as candidate 5; the receipt checks of candidate 5 hold (same trust file).
 
 ## Checks run on the NUC, 2026-11-26 (candidate 5)
 
@@ -267,7 +278,7 @@ equals the printed one; that equality, not the file name, is what binds the publ
 
 ## What changed from the TEST release used in the smoke test (2026-11-16)
 
-| | Smoke test (TEST) | Release 1 (candidate 5) |
+| | Smoke test (TEST) | Release 1 (candidate 6) |
 |---|---|---|
 | Form | No archive. A `tessera-v1-test-release/1` record through the §3.5 instrument interface, `--mode test`, from the source checkout | The §15.9 R1 archive, R2 manifest, R3 signature over the whole archive, code included |
 | Signer | An in-memory P-256 key made by `rp_verify.py`, discarded | The production release key `CADC…035E`, YubiKey B, offline on Tails |

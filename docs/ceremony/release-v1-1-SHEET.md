@@ -1,3 +1,14 @@
+
+---
+geometry: margin=0.75in
+header-includes:
+  - \usepackage{fvextra}
+  - \fvset{breaklines=true,breakanywhere=true}
+  - \usepackage{xurl}
+  - \setlength{\emergencystretch}{3em}
+  - \sloppy
+---
+
 # Verifier release 1 (YubiKey B): operator sheet
 
 You confirm that the change list the Pangolin makes now is, byte for byte, the one you read and approved on screen at
@@ -27,12 +38,12 @@ Values (each must equal what you see, in full):
 
 | Name | Value |
 |---|---|
-| source commit | `b22e08f2 98da6aef 8d750322 d2ee006e b9738f33` (the rehearsal's) |
+| source commit | `88c0b4ff 4a60c338 d2612315 50530e49 4b2fe05b` (the rehearsal's) |
 | baseline commit | `b134cdfd acc5d89f 2748fa7e c15c46e3 8b51a32c` |
-| change list, last line | `DIFF 7 added or changed, 0 removed; sha256 of the text above 74e65031 abd7ff75 6a574a6b 4c417f4d 41a6f65a bf9ed9e8 e95126e3 a90e33fa` |
-| change list, whole file `/tmp/diff.txt` | `c7bbb193 842decff 8854e483 f91ac60e d17563be 5a700cd2 6736194e 15ab3ff1` |
+| change list, last line | `DIFF 7 added or changed, 0 removed; sha256 of the text above fcfb4fc8 eb23bd77 79a6bb42 972346a6 6fd727a7 54fbdc50 110fcc54 e6cbfdbd` |
+| change list, whole file `/tmp/diff.txt` | `31a9f834 99087a24 73646e62 0bbdcbc2 175661ca 30f2c6c6 2aaee17c a173ce5d` |
 | change list digest you approved | ____________________________________________________________ (from your rehearsal sheet) |
-| archive `tessera-verifier-v1-1.parts` | `1342b5b9 815eba01 c07ba464 702a2444 56515d5c 2afa38a0 f1814e88 088dc272` |
+| archive `tessera-verifier-v1-1.parts` | `e8b57497 67871935 76e0d26f c0ea2a90 1a8b3681 c7299b3c 46b298ad 3623910d` |
 | `release_tool.py` | `5225491c 3a8ff58c d63be3a0 0b44c51a d617667f 8a20e412 0b75966c 01e7c458` |
 | `sign-release.sh` | `9f249fcb b45573cd 5b499686 cbbc0e76 e4d153e2 5813b363 8aef9d0e 3bb9fd44` |
 | release public key file | `1a817ae3 9f974501 84d85e5c 09bbdc0a 301b18be 65c8c397 5144d3d8 160cf6f3` |
@@ -52,7 +63,7 @@ git clone https://github.com/fsgeek/tessera.git
 cd tessera
 ```
 ```
-git checkout b22e08f298da6aef8d750322d2ee006eb9738f33
+git checkout 88c0b4ff4a60c338d261231550530e494b2fe05b
 ```
 ```
 git rev-parse HEAD
@@ -65,8 +76,8 @@ Want: the `release_tool.py` and `sign-release.sh` values above.
 ```
 python3 service/verifier/release/release_tool.py diff --repo . --base b134cdfdacc5d89f2748fa7ec15c46e38b51a32c --commit HEAD --out /tmp/diff.txt
 ```
-Want one line: `DIFF 7 added or changed, 0 removed; sha256 of the text above 74e65031 abd7ff75 6a574a6b 4c417f4d
-41a6f65a bf9ed9e8 e95126e3 a90e33fa`.
+Want one line: `DIFF 7 added or changed, 0 removed; sha256 of the text above fcfb4fc8 eb23bd77 79a6bb42 972346a6
+6fd727a7 54fbdc50 110fcc54 e6cbfdbd`.
 ```
 sha256sum /tmp/diff.txt
 ```
@@ -100,13 +111,13 @@ catalog.json                     662 aaf4306fed070119022c8486219f5160dc869edaa92
 ```
 python3 service/verifier/release/release_tool.py build --repo . --commit HEAD --out /tmp/out
 ```
-Want one line: `BUILT tessera-verifier-v1-1.parts  sha256 1342b5b9 815eba01 c07ba464 702a2444 56515d5c 2afa38a0 f1814e88
-088dc272`. **[WRITE]** the eight groups you see: ____________________________________________________________
+Want one line: `BUILT tessera-verifier-v1-1.parts  sha256 e8b57497 67871935 76e0d26f c0ea2a90 1a8b3681 c7299b3c 46b298ad
+3623910d`. **[WRITE]** the eight groups you see: ____________________________________________________________
 ```
 python3 service/verifier/release/release_tool.py check /tmp/out/tessera-verifier-v1-1.parts --repo .
 ```
 Want exactly 12 lines: `CHECK PASS: …`; the archive line with the hash above; `namespace PRODUCTION release 1
-successor None`; `source commit b22e08f2…`; `freeze commit 52ee1791… record sha256 05542967 b091424a 614afd38 a32cfb84
+successor None`; `source commit 88c0b4ff…`; `freeze commit 52ee1791… record sha256 05542967 b091424a 614afd38 a32cfb84
 7b9b6b3f 0e5a7b71 03b11cd2 2d95575e`; `catalog sha256 aaf4306f ed070119 022c8486 219f5160 dc869eda a929f323 d962fbb6
 79e27fc2`; `trust file sha256 3ef97f19 527d7616 8dab10d8 5f396a6d 5c8a602c b63047a5 61098646 0e69a176 version 1 as_of
 2026-11-25T16:20:25Z`; `parts 31`; `repository key 6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A from
