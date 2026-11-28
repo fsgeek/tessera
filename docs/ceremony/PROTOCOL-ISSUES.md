@@ -42,8 +42,9 @@ sheet days before signing is a larger risk than the issues it would fix.
 12. **Sticks of one make can share a "serial", which defeats the INPUT/OUT identity check.** At the 2026-11-28
     rehearsal GNOME Disks showed only one of INPUT and OUT while `sudo lsblk` showed both (author). The OUT stick
     reports serial `SMI_USB_DISK-0:0` (seen on the NUC), a controller string, not a unique number; udisks merges
-    drives of identical vendor/model/serial, which would explain Disks (hypothesis, not yet confirmed with INPUT
-    inserted). The sheets and `sign-release.sh` tell the sticks apart by serial, so with such sticks that check
+    drives of identical vendor/model/serial, which would explain Disks. Consistent with the author's account: at
+    the 2026-11-28 rehearsal INPUT and OUT came from the same box of bulk sticks; the 2026-11-10 ceremony, which
+    used a Lexar and a Kingston, had no such problem (not yet shown with `lsblk` on both bulk sticks together). The sheets and `sign-release.sh` tell the sticks apart by serial, so with such sticks that check
     passes without distinguishing anything. Rule: before the sitting, on any machine but the NUC, insert both and
     run `sudo lsblk -o NAME,SERIAL,MODEL`; the two serials must differ (photograph it); swap a stick until they do.
     Different makes help but do not guarantee it: `SMI` is Silicon Motion, a controller sold inside many brands.
