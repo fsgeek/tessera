@@ -78,6 +78,14 @@ Labels: **[REG]** registered text (cited); **[OWNER DECISION]** decided by the s
    vectors (decision 3, 2026-11-27; was the Tails binary, review M4).
 6. **[OWNER DECISION]** Before signing, the author checks the release fingerprint against his ORCID record
    (`https://orcid.org/0000-0002-0651-5019`) **and** his paper ceremony record.
+7. **[OWNER DECISION, 2026-11-28]** `baseline` and `sources` run on the author's laptop over a direct connection, not
+   on the Pangolin. mempool.space has never answered over Tor (curl 28 on 2026-11-26; 97 twice on 2026-11-28), and
+   `release_tool.fetch` always uses Tor on Tails; blockstream.info does answer. The laptop clones from GitHub, checks
+   out the source commit, checks `release_tool.py`'s hash, and builds the archive itself (it must equal the sheet's)
+   before `sources`. HTTPS authenticates each explorer and the two must agree; only the lookups' anonymity is lost,
+   for public chain data. The laptop is already trusted for integrity in this design (the ceremony's transfer path,
+   2026-11-06). Not the NUC. *(Was: both on the Pangolin over Tor; the steward first read the 11-26 failure as a
+   flaky connection and added a retry rule, which the 11-28 rehearsal showed was wrong.)*
 
 ## Roles and places
 

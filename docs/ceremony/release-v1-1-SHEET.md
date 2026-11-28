@@ -17,7 +17,7 @@ that archive with YubiKey B in an offline session. Your signature says: *this ex
 production verifier release.* The owner then publishes the archive the NUC built, which must be byte-identical to
 yours, or your signature does not verify over it.
 
-**Time:** Part 1 about 75 minutes, Part 2 about 30. Nothing to read if the source commit below is the
+**Time:** Part 0 (laptop) about 15 minutes, Part 1 about 60, Part 2 about 30. Nothing to read if the source commit below is the
 rehearsal's; if it is not, this sheet is reprinted and you read and approve the new change list on screen first, as at
 the rehearsal.
 
@@ -50,6 +50,37 @@ Values (each must equal what you see, in full):
 | release key fingerprint | `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` |
 | repository root fingerprint | `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A` |
 | GnuPG line at the rehearsal | ______________________ (from your rehearsal sheet) |
+
+## Part 0: the two network checks, on your laptop (any time before Part 1)
+
+`baseline` and `sources` ask blockstream.info and mempool.space for Bitcoin headers. mempool.space has never answered
+over Tor (rehearsals 2026-11-26 and 2026-11-28), and on Tails the tool always uses Tor, so these two run on your
+laptop over a direct connection (OWNER DECISION 2026-11-28; procedure decision 7). HTTPS authenticates each
+explorer and the two must agree; only the lookups' anonymity is lost, for public chain data. Not on the NUC.
+```
+git clone https://github.com/fsgeek/tessera.git /tmp/t0
+cd /tmp/t0
+git checkout 88c0b4ff4a60c338d261231550530e494b2fe05b
+sha256sum service/verifier/release/release_tool.py
+```
+Want: the `release_tool.py` value above.
+```
+python3 service/verifier/release/release_tool.py baseline --repo . --commit b134cdfdacc5d89f2748fa7ec15c46e38b51a32c --source HEAD
+```
+Want exactly two lines:
+`BASELINE PASS: b134cdfdacc5d89f2748fa7ec15c46e38b51a32c existed by Bitcoin block 973240, header time 2026-10-26T13:12:22Z (blockstream.info and mempool.space agree);`
+and `  freeze commit 52ee17918c5ed841587d78cb2ca3e8c54c4682d2 is its ancestor.` **[PHOTO]**
+```
+python3 service/verifier/release/release_tool.py build --repo . --commit HEAD --out /tmp/out0
+```
+Want one line: `BUILT tessera-verifier-v1-1.parts  sha256` and the archive value above.
+```
+python3 service/verifier/release/release_tool.py sources /tmp/out0/tessera-verifier-v1-1.parts
+```
+Want exactly 75 lines: 2 `KSK-… digest equals IANA root-anchors.xml`, 72 `height … pin equals blockstream.info and
+mempool.space`, then `SOURCES PASS: 2 KSKs and 72 pins equal their public sources.` (a few minutes). **[PHOTO]**
+A network error (not an unequal value): run it once more; a second failure, or any unequal value, is a stop.
+**[WRITE]** baseline and sources passed on the laptop, date and time: ______________
 
 ## Part 1: check, build, decide (a Tails boot, network ON)
 
@@ -88,15 +119,7 @@ grep -E '  (service/verifier/release/release_tool.py|docs/ceremony/sign-release.
 ```
 Want two lines whose hashes equal the two `sha256sum` results above: the scripts that run are the ones in the change
 list you approved.
-```
-python3 service/verifier/release/release_tool.py baseline --repo . --commit b134cdfdacc5d89f2748fa7ec15c46e38b51a32c --source HEAD
-```
-Want exactly two lines:
-`BASELINE PASS: b134cdfdacc5d89f2748fa7ec15c46e38b51a32c existed by Bitcoin block 973240, header time 2026-10-26T13:12:22Z (blockstream.info and mempool.space agree);`
-and `  freeze commit 52ee17918c5ed841587d78cb2ca3e8c54c4682d2 is its ancestor.` **[PHOTO]**
-If it prints `REFUSED:` with a `curl` network error (exit status 28 is a timeout, 97 a failed connection to Tor;
-not an unequal value), check that *Tor Connection* shows connected, then run it once more. A second network failure
-is a stop: **[WRITE]** the error here: ______________ .
+(`baseline` runs on your laptop, Part 0.)
 ```
 python3 formal/freeze-v1/assemble.py --repo . --commit 270ca49 --out /tmp/fz
 ```
@@ -138,13 +161,7 @@ repository key with your paper ceremony record. **[PHOTO]**
 977379 977380 977381 977382 977383 977384
 977531 977532 977533 977534 977535 977536
 ```
-```
-python3 service/verifier/release/release_tool.py sources /tmp/out/tessera-verifier-v1-1.parts
-```
-Want exactly 75 lines: 2 `KSK-… digest equals IANA root-anchors.xml`, 72 `height … pin equals blockstream.info and
-mempool.space` (the 72 heights above, ascending), then `SOURCES PASS: 2 KSKs and 72 pins equal their public
-sources.` (about 18 minutes over Tor.) If it fails with a network error, run it once more; a second failure,
-or any unequal value, is a stop. **[PHOTO]**
+(`sources` runs on your laptop, Part 0.)
 ```
 sha256sum docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc
 ```
