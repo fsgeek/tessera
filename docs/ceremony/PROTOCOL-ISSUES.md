@@ -48,6 +48,10 @@ sheet days before signing is a larger risk than the issues it would fix.
     passes without distinguishing anything. Rule: before the sitting, on any machine but the NUC, insert both and
     run `sudo lsblk -o NAME,SERIAL,MODEL`; the two serials must differ (photograph it); swap a stick until they do.
     Different makes help but do not guarantee it: `SMI` is Silicon Motion, a controller sold inside many brands.
+    Proposed fix (author's observation, 2026-11-28: the two bulk sticks' FAT serials differed): identify INPUT by its
+    FAT volume serial (`lsblk` UUID column, set when Part 1 formats it), not the device serial. It is unique per
+    format on any hardware. Like the device serial it is settable by software, so it guards against mixing up the
+    sticks, not against a forger; that is the check's purpose.
     Workarounds used: 2026-11-26, INPUT copied to `/tmp/INPUT` and symlinked (the eject and serial checks then saw
     the RAM copy, not the stick; the run stopped at gpgv first); 2026-11-28, INPUT mounted by hand at
     `/media/amnesia/INPUT` (sound; contents were hash-checked).
