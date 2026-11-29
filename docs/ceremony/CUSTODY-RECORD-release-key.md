@@ -1,0 +1,52 @@
+# Custody record: the production release key (DRAFT for the author, 2026-11-29)
+
+The dated public record of custody required by A10.4.2 and the custody procedure
+(`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md` §6, §8). It contains no secret and no physical location. Items in
+**[AUTHOR: …]** are for the author to confirm or correct; the steward has not been told, and must not be told, where
+anything is kept.
+
+## The key
+
+- **Fingerprint:** `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E`. One v4 ECDSA P-256 primary key, no subkeys
+  (profile §15.9 R3).
+- **Generated:** 2026-11-10, in the key ceremony (`docs/ceremony/2026-11-10-operator-data.md`), on the card, offline,
+  on the Pangolin under Tails.
+- **Access boundary:** the key is usable only with the card and its PIN, offline. Neither the DNS credential, the
+  repository key (`6BDA 2155 … F92A D30A`, YubiKey A), nor the issuing AWS account can use it (A10.4.2; registered row
+  34).
+
+## Custody mode
+
+- **Primary in use: the card.** YubiKey 5, OpenPGP function, ceremony letter **B**, serial 39975596, white tag
+  (`docs/V1-OPERATIONS-RUNBOOK.md` §1 maps the ceremony letters to the runbook's numbers; the release key has no
+  number).
+- **Backups:** two encrypted copies (LUKS2, aes-xts-plain64), each on its own medium, written and restored PASS at the
+  ceremony. They are kept in two different places, neither with the NUC; one is out of reach of a fire at home.
+  **[AUTHOR: confirm, yes/no only: two places; neither with the NUC; one off-site since (date).]**
+
+## Procedure and signing setup
+
+- **Procedure:** `docs/V1-RELEASE-PROCEDURE.md` at commit `79e485c`, SHA-256
+  `98633d5aa1508c199fd75e6623720b7131a036527052620dd4133b064e853048`, with owner decisions 1-7.
+- **Signing setup:** the Pangolin (System76), booted from a Tails stick that has only ever run Tails; Part 1 online
+  over Tor, Part 2 a fresh boot with the network off; INPUT and OUT sticks that have never been in the NUC; the
+  signing script `docs/ceremony/sign-release.sh` `9f249fcb…3bb9fd44`, run only after its hash matched the approved
+  change list. No `gpgv` in the session (decision 3). `baseline` and `sources` on a second machine over direct HTTPS
+  (decision 7).
+- **The credential check** (custody §5, written when a persistent laptop was planned): the signing machine runs only
+  amnesic Tails, with Persistent Storage never unlocked, so it holds no stored credentials between sessions.
+  **[AUTHOR: confirm Persistent Storage was never unlocked on the Tails stick used for signing.]** The Part 0 machine
+  (gazelle) signs nothing and holds no key; it reports two checks of public data, and shares nothing with the NUC
+  (author, 2026-11-29). **[AUTHOR: say whether you want the §5 credential check run on gazelle as well.]**
+
+## Fingerprint channels (R5: at least two, independent of the operational environment)
+
+1. The author's ORCID record, `https://orcid.org/0000-0002-0651-5019`, verified three ways
+   (`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md`).
+2. **[AUTHOR: the second channel; open.]**
+
+## Records
+
+- Rehearsals: 2026-11-26 (stopped at `gpgv`), 2026-11-28 (`docs/releases/v1-1/evidence/rehearsal-2026-11-28.md`).
+- First signing: release 1, 2026-11-29 (`docs/releases/v1-1/evidence/production-signing-2026-11-29.md`).
+- Open protocol issues: `docs/ceremony/PROTOCOL-ISSUES.md`.
