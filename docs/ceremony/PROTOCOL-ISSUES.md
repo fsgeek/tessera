@@ -57,3 +57,6 @@ sheet days before signing is a larger risk than the issues it would fix.
     Workarounds used: 2026-11-26, INPUT copied to `/tmp/INPUT` and symlinked (the eject and serial checks then saw
     the RAM copy, not the stick; the run stopped at gpgv first); 2026-11-28, INPUT mounted by hand at
     `/media/amnesia/INPUT` (sound; contents were hash-checked).
+13. **"Your laptop" is ambiguous: the Pangolin is a laptop.** On 2026-11-29 the author ran Part 0 on the Pangolin under
+    Tails (Tor; blockstream answered HTTP error, curl 22), because the sheet says "your laptop". The same slip happened
+    on 2026-11-06. Name machines by role and hostname, never "laptop".

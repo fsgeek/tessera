@@ -83,8 +83,11 @@ Labels: **[REG]** registered text (cited); **[OWNER DECISION]** decided by the s
    `release_tool.fetch` always uses Tor on Tails; blockstream.info does answer. The laptop clones from GitHub, checks
    out the source commit, checks `release_tool.py`'s hash, and builds the archive itself (it must equal the sheet's)
    before `sources`. HTTPS authenticates each explorer and the two must agree; only the lookups' anonymity is lost,
-   for public chain data. The laptop is already trusted for integrity in this design (the ceremony's transfer path,
-   2026-11-06). Not the NUC. *(Was: both on the Pangolin over Tor; the steward first read the 11-26 failure as a
+   for public chain data. This adds a machine to the trust boundary: it reports `BASELINE PASS` and `SOURCES PASS`,
+   so it must share nothing with the NUC (no SSH keys either way, no shared accounts or synced folders). Not the NUC,
+   not the Pangolin (Tails forces Tor). *(Corrected 2026-11-29: the first text said the laptop was already trusted in
+   the ceremony's transfer path; on 2026-11-06 the author and steward chose the Pangolin itself for that, to keep a
+   third machine out. The steward took `CEREMONY.md`'s earlier wording as the decision.)* *(Was: both on the Pangolin over Tor; the steward first read the 11-26 failure as a
    flaky connection and added a retry rule, which the 11-28 rehearsal showed was wrong.)*
 
 ## Roles and places
