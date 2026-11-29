@@ -1,4 +1,4 @@
-# Custody record: the production release key (DRAFT for the author, 2026-11-29)
+# Custody record: the production release key (DRAFT for the author, 2026-11-29; items 1-3 answered)
 
 The dated public record of custody required by A10.4.2 and the custody procedure
 (`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md` §6, §8). It contains no secret and no physical location. Items in
@@ -22,7 +22,7 @@ anything is kept.
   number).
 - **Backups:** two encrypted copies (LUKS2, aes-xts-plain64), each on its own medium, written and restored PASS at the
   ceremony. They are kept in two different places, neither with the NUC; one is out of reach of a fire at home.
-  **[AUTHOR: confirm, yes/no only: two places; neither with the NUC; one off-site since (date).]**
+  Off-site since **2026-11-11**, the day after the ceremony (author, 2026-11-29).
 
 ## Procedure and signing setup
 
@@ -35,15 +35,18 @@ anything is kept.
   (decision 7).
 - **The credential check** (custody §5, written when a persistent laptop was planned): the signing machine runs only
   amnesic Tails, with Persistent Storage never unlocked, so it holds no stored credentials between sessions.
-  **[AUTHOR: confirm Persistent Storage was never unlocked on the Tails stick used for signing.]** The Part 0 machine
+  Persistent Storage was never enabled on the Tails stick (the default; author, 2026-11-29). The Part 0 machine
   (gazelle) signs nothing and holds no key; it reports two checks of public data, and shares nothing with the NUC
-  (author, 2026-11-29). **[AUTHOR: say whether you want the §5 credential check run on gazelle as well.]**
+  (author, 2026-11-29). The §5 credential check is not applied to it: "it's only used to verify public information
+  that we verified on other machines via other channels" (author, 2026-11-29).
 
 ## Fingerprint channels (R5: at least two, independent of the operational environment)
 
 1. The author's ORCID record, `https://orcid.org/0000-0002-0651-5019`, verified three ways
    (`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md`).
-2. **[AUTHOR: the second channel; open.]**
+2. **[AUTHOR: open.]** A Zenodo record created by hand under the author's ORCID, not from a GitHub release (R5 lists
+   this repository in the operational environment, so a record fed from it would repeat channel 1's source rather
+   than add a second; and the Zenodo login must not go through GitHub).
 
 ## Records
 
