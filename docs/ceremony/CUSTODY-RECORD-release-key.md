@@ -45,8 +45,8 @@ anything is kept.
 1. The author's ORCID record, `https://orcid.org/0000-0002-0651-5019`, verified three ways
    (`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md`).
 2. **[AUTHOR: open.]** A Zenodo record created by hand under the author's ORCID, not from a GitHub release (R5 lists
-   this repository in the operational environment, so a record fed from it would repeat channel 1's source rather
-   than add a second; and the Zenodo login must not go through GitHub).
+   this repository in the operational environment, and a fingerprint from there authenticates nothing; the Zenodo
+   login must not go through GitHub, nor through ORCID, which would tie it to channel 1).
 
 ## Records
 
