@@ -48,6 +48,16 @@ anything is kept.
    this repository in the operational environment, and a fingerprint from there authenticates nothing; the Zenodo
    login must not go through GitHub, nor through ORCID, which would tie it to channel 1).
 
+## Future direction: channels in other jurisdictions (owner decision, 2026-11-29)
+
+If Tessera is used, the fingerprint channels should spread across jurisdictions (the author, 2026-11-29: Brazil,
+China, India), held by an agent in each country, so that no one court, regulator or coerced person can change all of
+them. It is the author's principle for the signing channels, applied to publication (`docs/band-1-docket.md`,
+2026-09-06: "anything that requires all three to agree is socio-politically resistant to compromise"). Conditions:
+the agents are independent of each other and of the author (three agents taking instructions from one person are one
+channel); each channel is under its agent's own credentials; each agent checks the fingerprint against the author's
+paper or a signed statement before publishing it, rather than copying it.
+
 ## Records
 
 - Rehearsals: 2026-11-26 (stopped at `gpgv`), 2026-11-28 (`docs/releases/v1-1/evidence/rehearsal-2026-11-28.md`).
