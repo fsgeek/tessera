@@ -18,6 +18,9 @@ sheet days before signing is a larger risk than the issues it would fix.
    preserved. The author's untested hypothesis: OCR of a captured screen is no worse than OCR of a photographed
    handwritten sheet. Handwriting stays for what is a human act, not a transcription: the approval yes/no and the
    change-list digest the author attests to having read.
+   **Strengthened 2026-11-29 (author):** "I trust the photos more than _this_ gardener's ability to write a 64
+   character hex value down correctly." Every hex value becomes **[PHOTO]**, not **[WRITE]**; the hand writes only
+   decisions and short identifiers (first and last 8 characters, if any).
 
 ## From the steward
 
@@ -63,3 +66,7 @@ sheet days before signing is a larger risk than the issues it would fix.
 14. **"Eject OUT, then shut down" is redundant** (author, 2026-11-29): the script has already synced, read back and
     compared every file on OUT, and shutdown unmounts cleanly. Keep one instruction: "shut down; remove OUT once the
     screen is dark". Fewer steps, same protection (the author followed it exactly at production, as he should have).
+15. **`check` prints the 72 header pins as one wrapping block** (author, 2026-11-29): "for a human, a large blob of text
+    looks like noise and de-noising it is possible but creates cognitive load." Print one run of six per line, as the
+    sheet already lays them out, so the screen and the sheet line up. The output is `release_tool.py check`'s, and the
+    tool is part of the archive: this changes in release 2, not on a sheet.
