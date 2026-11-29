@@ -45,8 +45,10 @@ sheet days before signing is a larger risk than the issues it would fix.
     drives of identical vendor/model/serial, which would explain Disks. Consistent with the author's account: at
     the 2026-11-28 rehearsal INPUT and OUT came from the same box of bulk sticks; the 2026-11-10 ceremony, which
     used a Lexar and a Kingston, had no such problem (not yet shown with `lsblk` on both bulk sticks together). The sheets and `sign-release.sh` tell the sticks apart by serial, so with such sticks that check
-    passes without distinguishing anything. Rule: before the sitting, on any machine but the NUC, insert both and
-    run `sudo lsblk -o NAME,SERIAL,MODEL`; the two serials must differ (photograph it); swap a stick until they do.
+    passes without distinguishing anything. Rule: on the Pangolin in the offline session, before the script, insert both and run
+    `sudo lsblk -o NAME,SERIAL,MODEL,UUID`; the two serials must differ (photograph it). Never on another machine:
+    INPUT may not enter an everyday computer, nor OUT any computer (the steward first advised the laptop, 2026-11-29,
+    and corrected it before the sitting). If they match, the physical labels are the identity check.
     Different makes help but do not guarantee it: `SMI` is Silicon Motion, a controller sold inside many brands.
     Proposed fix (author's observation, 2026-11-28: the two bulk sticks' FAT serials differed): identify INPUT by its
     FAT volume serial (`lsblk` UUID column, set when Part 1 formats it), not the device serial. It is unique per
