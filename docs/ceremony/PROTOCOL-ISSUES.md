@@ -60,3 +60,6 @@ sheet days before signing is a larger risk than the issues it would fix.
 13. **"Your laptop" is ambiguous: the Pangolin is a laptop.** On 2026-11-29 the author ran Part 0 on the Pangolin under
     Tails (Tor; blockstream answered HTTP error, curl 22), because the sheet says "your laptop". The same slip happened
     on 2026-11-06. Name machines by role and hostname, never "laptop".
+14. **"Eject OUT, then shut down" is redundant** (author, 2026-11-29): the script has already synced, read back and
+    compared every file on OUT, and shutdown unmounts cleanly. Keep one instruction: "shut down; remove OUT once the
+    screen is dark". Fewer steps, same protection (the author followed it exactly at production, as he should have).
