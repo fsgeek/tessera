@@ -1,9 +1,8 @@
-# Custody record: the production release key (DRAFT for the author, 2026-11-29; items 1-3 answered)
+# Custody record: the production release key (dated 2026-11-30)
 
 The dated public record of custody required by A10.4.2 and the custody procedure
-(`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md` §6, §8). It contains no secret and no physical location. Items in
-**[AUTHOR: …]** are for the author to confirm or correct; the steward has not been told, and must not be told, where
-anything is kept.
+(`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md` §6, §8). It contains no secret and no physical location. The steward has not been told, and must not be told, where anything is kept; the
+author's answers are quoted and dated.
 
 ## The key
 
@@ -44,9 +43,18 @@ anything is kept.
 
 1. The author's ORCID record, `https://orcid.org/0000-0002-0651-5019`, verified three ways
    (`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md`).
-2. **[AUTHOR: open.]** A Zenodo record created by hand under the author's ORCID, not from a GitHub release (R5 lists
-   this repository in the operational environment, and a fingerprint from there authenticates nothing; the Zenodo
-   login must not go through GitHub, nor through ORCID, which would tie it to channel 1).
+2. **Zenodo record `10.5281/zenodo.24683403`**, created by hand by the author on 2026-11-30 under his ORCID, not from
+   a GitHub release; Zenodo's links run outward to GitHub and ORCID, so neither can log in to it. The authoritative
+   record is this DOI, not any other Zenodo record. Checked by the steward from outside, 2026-11-30: creator ORCID
+   `0000-0002-0651-5019`; the fingerprint in the description; the key file byte-identical to
+   `docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc` (SHA-256 `1a817ae3…160cf6f3`).
+3. **DNS: `_tessera-release-key.willay.org` TXT `CADC96CF002355F8E83FE97FAFF80961D825035E`**, DNSSEC-signed. willay.org
+   is under a registrar account the operational environment does not hold (Namecheap DNS; moved off the Cloudflare
+   account that serves wamason.com on 2026-11-29/30). Checked by the steward, 2026-11-30: `delv` "fully validated"
+   through 1.1.1.1 and 9.9.9.9 (DS 18181 at `.org` matches the zone's KSK).
+
+Each of the three was set by the author after checking the fingerprint against his paper ceremony record. R5's
+two-channel rule is met.
 
 ## Future direction: channels in other jurisdictions (owner decision, 2026-11-29)
 
