@@ -175,7 +175,8 @@ From `formal/freeze-v1/FREEZE-RECORD.md` "Before the first public verifier relea
 - The custody record must say where YubiKey B and each of its backups are kept and how each stays outside the
   operational environment (A10.4.2: "how backups stay outside the operational environment"); the sheets do not
   supply that record (review M5).
-- The root (repository key) rotation protocol (`DEPLOY.md`, owner 2026-11-06).
+- The root (repository key) rotation protocol (`DEPLOY.md`, owner 2026-11-06). Draft for the author 2026-11-30:
+  `docs/decisions/2026-11-30-root-rotation-protocol.md`.
 - The GCP VPC Service Controls perimeter: status not yet checked (2026-11-30).
 - A policy for responses the signer was not asked for (E-06): **closed 2026-11-30**,
   `docs/decisions/2026-11-30-e06-unrequested-signer-responses.md` (implemented and deployed since 2026-11-22).
