@@ -176,8 +176,9 @@ From `formal/freeze-v1/FREEZE-RECORD.md` "Before the first public verifier relea
   operational environment (A10.4.2: "how backups stay outside the operational environment"); the sheets do not
   supply that record (review M5).
 - The root (repository key) rotation protocol (`DEPLOY.md`, owner 2026-11-06).
-- The GCP VPC Service Controls perimeter; a policy for responses the signer was not asked for (E-06). Their status is
-  not checked here.
+- The GCP VPC Service Controls perimeter: status not yet checked (2026-11-30).
+- A policy for responses the signer was not asked for (E-06): **closed 2026-11-30**,
+  `docs/decisions/2026-11-30-e06-unrequested-signer-responses.md` (implemented and deployed since 2026-11-22).
 
 ## Proposals (not registered; the author may correct)
 
