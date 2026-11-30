@@ -35,3 +35,21 @@ tessera-signer-gpg-fqb4c  2026-11-30T19:50:35.172843Z  1
 
 [exited with code 0]
 ```
+
+## Built the same evening (steward, as project owner; the signer job not yet changed)
+
+- Compute Engine and Cloud DNS APIs enabled. Enabling Compute created a `default` network with rules opening SSH, RDP
+  and ICMP to 0.0.0.0/0 (nothing ran on it); the rules and the network were deleted.
+- `signer-vpc` (custom mode, **no firewall rules**), subnet `signer-us-east1` 10.10.0.0/26 in us-east1 with Private
+  Google Access.
+- Private DNS zone `googleapis-restricted` on `signer-vpc`: `*.googleapis.com` CNAME `restricted.googleapis.com`,
+  A 199.36.153.4-7 (the VPC-SC VIP).
+- Cloud Router `signer-router` and Cloud NAT `signer-nat` (auto-allocated IPs, all subnet ranges): outbound only, for
+  the signer's traffic to the AWS queue.
+
+## Next
+
+1. After the 2026-12-01 receipt: `gcloud run jobs update tessera-signer-gpg --region us-east1 --network=signer-vpc
+   --subnet=signer-us-east1 --vpc-egress=all-traffic`. Watch the next runs: they must succeed (AWS reachable through
+   NAT), and the dry-run `GetPublicKey` violations must stop. Undo: `--clear-network`.
+2. Enforce only after a clean log that includes a real slot-2 signature.
