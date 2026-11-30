@@ -57,8 +57,15 @@
 
 - **Signer isolation (OWNER DECISION 2026-10-13, prompted by the author's three-cloud proposal).** Each signer runs
   inside its own provider's private network with no inbound path. It pulls requests from a queue and pushes
-  signatures back. Each key accepts use only from inside that network: in AWS, a KMS key-policy condition on the VPC
-  endpoint; in GCP, a VPC Service Controls perimeter around Cloud KMS. Stolen credentials alone then cannot sign.
+  signatures back. **As deployed (corrected 2026-11-30), each key is restricted by principal, not by network:** in
+  AWS, the key policy lets only the signer role call `kms:Sign` and denies every other principal
+  (`service/signer-kms/infra/main.tf`); in GCP, `cloudkms.signer` on the key is granted only to the signer's runtime
+  service account (`service/signer-gcp/deploy.sh keyiam`). Whoever obtains that role's or account's credentials, or
+  an administrator able to change the policy or grant the role, can sign from anywhere; those changes are management
+  events the trail records and detection watches. *(Was: "Each key accepts use only from inside that network: in AWS,
+  a KMS key-policy condition on the VPC endpoint; in GCP, a VPC Service Controls perimeter around Cloud KMS. Stolen
+  credentials alone then cannot sign." That was the design of 2026-10-13; neither network restriction was built, and
+  the GCP one needs a GCP organization, which `tessera-slot2` does not have.)*
   There is no cross-cloud private network, because it would be a shared component coupling the two failure domains.
   *V2 note (not registered):* the public API moves to a third provider (Azure), so capture of one signer's cloud
   yields one slot, not two. Capture of the API layer still yields both, until there is separation of control.
