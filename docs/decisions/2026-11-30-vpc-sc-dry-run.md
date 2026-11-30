@@ -63,3 +63,14 @@ The steward's watch reverted the network at 20:31:07Z (`--clear-network`); the 2
 yet confirmed: VPC-SC had not yet mapped the ten-minute-old network to the project. Retry with the same automatic
 revert at 22:30Z; if it fails the same way, the hypothesis is wrong and the perimeter's network configuration is
 examined instead of retrying again.
+
+## Second switch, 2026-11-30 22:30:22Z: holds
+
+The job was switched to `signer-vpc` again at 22:30:22Z. The 22:40 and 22:50 runs succeeded (each loads the public
+key from Cloud KMS before anything else), and the dry-run log shows **no violations since the switch**, where every
+earlier run produced one. The hypothesis stands: VPC-SC needed time (here under two hours) to map the new network.
+Successful KMS reads are not themselves logged (Data Access audit logs are off), so the evidence is the runs'
+success plus the absence of violations.
+
+Remaining before enforcement: a real slot-2 `AsymmetricSign` through the VPC with no dry-run violation (the next
+receipt, about 2026-12-01 15:00Z). Then enforce, and confirm on the following receipt.
