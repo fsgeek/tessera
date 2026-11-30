@@ -53,3 +53,13 @@ tessera-signer-gpg-fqb4c  2026-11-30T19:50:35.172843Z  1
    --subnet=signer-us-east1 --vpc-egress=all-traffic`. Watch the next runs: they must succeed (AWS reachable through
    NAT), and the dry-run `GetPublicKey` violations must stop. Undo: `--clear-network`.
 2. Enforce only after a clean log that includes a real slot-2 signature.
+
+## First switch, 2026-11-30 20:29Z: failed safely, reverted
+
+The job was switched to `signer-vpc` (all-traffic egress) at 20:29:29Z. The 20:30 run failed at its first step,
+loading the public key: Cloud KMS answered `HTTP 503 "VPC network mapping unavailable"` through the restricted VIP.
+The signer loads its key before any AWS credential or message (`tessera_signer/main.py:93`), so nothing was consumed.
+The steward's watch reverted the network at 20:31:07Z (`--clear-network`); the 20:40 run succeeded. Hypothesis, not
+yet confirmed: VPC-SC had not yet mapped the ten-minute-old network to the project. Retry with the same automatic
+revert at 22:30Z; if it fails the same way, the hypothesis is wrong and the perimeter's network configuration is
+examined instead of retrying again.
