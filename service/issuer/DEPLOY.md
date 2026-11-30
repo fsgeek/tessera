@@ -125,6 +125,14 @@ permission checks bypassed. Tolerable while nothing relies on Tessera; not after
 
 1. No standing administrator credentials on a machine where an agent runs: deployment through short-lived, scoped
    roles; the administrator logins (AWS management account, GCP owner) only on a separate machine.
+   *Status 2026-11-30 (author and steward): still open, knowingly.* To build the GCP perimeter, `tessera-slot2` was
+   moved into the new organization `wamason.com` (156797901414) and the organization admin `fsgeek@wamason.com`,
+   holding `roles/accesscontextmanager.policyAdmin`, was used from the NUC, as was `wamason@gmail.com` (project
+   owner) before it; the NUC could already control slot 2 through that ownership. Accepted for V1 because nobody but
+   the ayllu uses Tessera yet. **After V1:** a security audit, and separate identities: a read-only steward identity
+   in GCP (project, signer runs, audit logs, perimeter configuration) and in AWS (in place of `AccountFullAccessRole`),
+   with the administrator logins removed from the NUC. The perimeter guards against a stolen signer credential used
+   from outside; it does not guard against the organization's administrator, who can remove it.
 2. The two signers' control planes on separate machines and credentials, so one machine's capture does not give
    both slots (the direction of V2's disjoint authorities).
 3. The repository signing key off the NUC, on a token.
