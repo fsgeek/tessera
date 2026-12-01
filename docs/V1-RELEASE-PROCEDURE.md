@@ -177,7 +177,8 @@ From `formal/freeze-v1/FREEZE-RECORD.md` "Before the first public verifier relea
   supply that record (review M5).
 - The root (repository key) rotation protocol (`DEPLOY.md`, owner 2026-11-06). Draft for the author 2026-11-30:
   `docs/decisions/2026-11-30-root-rotation-protocol.md`.
-- The GCP VPC Service Controls perimeter: status not yet checked (2026-11-30).
+- The GCP VPC Service Controls perimeter: **enforced 2026-12-01** around `tessera-slot2`'s Cloud KMS; outside calls refused,
+  signer working (`docs/decisions/2026-11-30-vpc-sc-dry-run.md`). Closes with a real signature under enforcement.
 - A policy for responses the signer was not asked for (E-06): **closed 2026-11-30**,
   `docs/decisions/2026-11-30-e06-unrequested-signer-responses.md` (implemented and deployed since 2026-11-22).
 

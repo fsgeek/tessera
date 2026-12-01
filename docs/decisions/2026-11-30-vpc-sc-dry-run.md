@@ -74,3 +74,19 @@ success plus the absence of violations.
 
 Remaining before enforcement: a real slot-2 `AsymmetricSign` through the VPC with no dry-run violation (the next
 receipt, about 2026-12-01 15:00Z). Then enforce, and confirm on the following receipt.
+
+## 2026-12-01: a real signature through the VPC, then enforcement
+
+- 13:50:32Z: the signer returned two `SIGNED` responses (real KMS signing) through `signer-vpc`; no dry-run violation.
+  The receipt (`result/3ca3358d…/aeecded5…json`, 14:56:49Z) was re-verified by the watcher `VALID_STRICT / OK`,
+  binding `match`.
+- 23:12-23:14Z: the perimeter was enforced (`perimeters dry-run enforce`), as `fsgeek@wamason.com`. That account had
+  lost project access when the author removed it after the move; it was given only
+  `roles/serviceusage.serviceUsageConsumer` on the project so the API call could be billed. One enforce call reported
+  `USER_PROJECT_DENIED` while that grant propagated, yet the perimeter's `status` was enforced by 23:14:20Z.
+- 23:20 and 23:30: signer runs succeeded under enforcement; no denials logged.
+- **Negative test:** `GetPublicKey` from the NUC as the project owner, outside the perimeter: `PERMISSION_DENIED:
+  Request is prohibited by organization's policy`. The owner's credential cannot use the key from elsewhere.
+
+Remaining for the release gate: a real slot-2 signature under the enforced perimeter (the next receipt, about
+2026-12-02 13:50Z). Undo if ever needed: `perimeters update tessera_slot2_kms --remove-restricted-services=cloudkms.googleapis.com`.
