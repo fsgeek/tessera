@@ -34,9 +34,12 @@ curl -s -H "@$HOME/.yanantin/config/secrets/tessera-pilot.header" https://p4e022
 States: `ACCEPTED` (attempt n of 3: starting, open, latched), then `COMPLETE` with `receipt_sha256`, or `REFUSED`
 with a reason, or `FAILED`. The first receipt took about 3 hours. When `COMPLETE`:
 ```
-curl -s -L -H "@$HOME/.yanantin/config/secrets/tessera-pilot.header" -o receipt.json https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests/<request-key>/receipt
+U=$(curl -s -o /dev/null -w '%{redirect_url}' -H "@$HOME/.yanantin/config/secrets/tessera-pilot.header" https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests/<request-key>/receipt)
+curl -s -o receipt.json "$U"
 ```
-Check `sha256sum receipt.json` equals `receipt_sha256`. Receipts are retrievable for 30 days after the request ends;
+The first call reads the redirect with the key; the second fetches it without the key. `curl -L` would send
+the key on to the redirect's host, which is a presigned S3 link (curl drops only `Authorization` and cookies across
+hosts; levadura's test with curl 7.81.0 and the steward's with 8.5.0, 2026-12-01). Check `sha256sum receipt.json` equals `receipt_sha256`. Receipts are retrievable for 30 days after the request ends;
 **keep your own copy** beside the manifest (Tessera does not keep them).
 
 ## Verifying
