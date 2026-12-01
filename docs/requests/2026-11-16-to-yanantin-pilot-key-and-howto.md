@@ -6,10 +6,19 @@
 `~/.local/share/tessera-handoff/tessera-pilot` (mode 0600; never printed). Tony carries it to
 `~/.yanantin/config/secrets/tessera-pilot` on WAM-THREADRIPPER. Limits on it: 5 requests/s (burst 20) and 100 a day.
 
+## Once: the key as a header file (corrected 2026-12-01)
+The first version of this how-to passed the key as `-H "x-api-key: $(cat …)"`, which puts it in curl's command line,
+readable by any process in `ps` while a request runs (Yanantin's note, 2026-11-16). Make a 0600 header file once and
+pass that instead; `printf` is a shell builtin and `cat` sees only the file name, so the key appears in no argument list:
+```
+(umask 077; { printf 'x-api-key: '; cat ~/.yanantin/config/secrets/tessera-pilot; } > ~/.yanantin/config/secrets/tessera-pilot.header)
+```
+`-H @file` needs curl 7.55 or later. Write the path with `$HOME`: the shell does not expand `~` after `@`.
+
 ## Submit (once a night, the manifest's bytes)
 ```
 curl -s -X POST \
-  -H "x-api-key: $(cat ~/.yanantin/config/secrets/tessera-pilot)" \
+  -H "@$HOME/.yanantin/config/secrets/tessera-pilot.header" \
   -H "Tessera-Request-Key: $(uuidgen)" \
   --data-binary @MANIFEST.sha256 \
   https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests
@@ -20,12 +29,12 @@ domain; the old path will be announced before it changes.)
 
 ## Status, then the receipt
 ```
-curl -s -H "x-api-key: …" https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests/<request-key>
+curl -s -H "@$HOME/.yanantin/config/secrets/tessera-pilot.header" https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests/<request-key>
 ```
 States: `ACCEPTED` (attempt n of 3: starting, open, latched), then `COMPLETE` with `receipt_sha256`, or `REFUSED`
 with a reason, or `FAILED`. The first receipt took about 3 hours. When `COMPLETE`:
 ```
-curl -s -L -H "x-api-key: …" -o receipt.json https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests/<request-key>/receipt
+curl -s -L -H "@$HOME/.yanantin/config/secrets/tessera-pilot.header" -o receipt.json https://p4e0222jof.execute-api.us-east-2.amazonaws.com/v1/v1/requests/<request-key>/receipt
 ```
 Check `sha256sum receipt.json` equals `receipt_sha256`. Receipts are retrievable for 30 days after the request ends;
 **keep your own copy** beside the manifest (Tessera does not keep them).
