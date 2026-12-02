@@ -38,3 +38,9 @@ as written.
 **Findings against the page (to fix before it goes live):** a fresh Ubuntu 24.04 has no `dig` (needed for the DNS
 channel: `bind9-dnsutils`), and none of step 5's prerequisites: the page names `uv`, `cc` and `make` but should say
 how to get them (`sudo apt install build-essential`; `uv` from its official installer).
+
+**What this run does and does not show** (correction 2026-12-02, after review): the operator was the steward, who
+knows the system; this is not a stranger's run. Two prerequisite gaps were found and added to the page afterwards.
+Stated plainly: after setup, the verifier produced all three expected results with network access cut. The tamper
+(one bit in `a_sig`) was rejected by the parser (`TAG_UNKNOWN`) before any signature check, so it exercises parsing,
+not signature verification; case b of the relying-party test (attacker keys) covers the cryptographic path.

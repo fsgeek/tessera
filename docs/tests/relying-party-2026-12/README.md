@@ -28,3 +28,7 @@ Fixtures i, i′ and f are issued through the live service under Tessera's own t
 outside d2 and h. Fixture checks before submission: i, both signatures GOOD; i′, Alice GOOD, Bob BAD.
 Still to build (b, c, d2, d3, h and the e notes): crafted against the production trust file; whether the E10 fixtures
 can serve is not yet checked.
+
+**Isolation between testers (added 2026-12-02, after review):** each model gets its own fresh working directory with the
+same prerequisites and inputs; the steward's dead-service directory is removed first, and the second model starts
+without the first model's installed verifier or working files.
