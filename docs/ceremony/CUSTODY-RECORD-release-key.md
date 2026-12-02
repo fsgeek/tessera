@@ -23,6 +23,9 @@ author's answers are quoted and dated.
   ceremony. They are kept in two different places, neither with the NUC; one is out of reach of a fire at home.
   Off-site since **2026-11-11**, the day after the ceremony (author, 2026-11-29).
 
+- **Continuity:** recovery of both keys depends on the key holder alone; accepted for the V1 trial (author,
+  2026-12-02). Receipts already issued stay verifiable regardless.
+
 ## Procedure and signing setup
 
 - **Procedure:** `docs/V1-RELEASE-PROCEDURE.md` at commit `79e485c`, SHA-256
