@@ -20,3 +20,8 @@ freeze record is not amended.
   stamped by the commit that adds it.
 - **Release gates** closed before publication: `docs/V1-RELEASE-PROCEDURE.md`, "Before the first public verifier
   release".
+
+*Correction, 2026-12-02 (steward):* the first commit of this record (`fc233de`) named the archive's `.ots` proof before
+it existed: the steward's `ots stamp` failed (`ots` not on the shell's PATH; the repository's client is `.venv/bin/ots`)
+and the error was missed. The proof was made and committed immediately after, in the next commit; `ots info` shows it
+commits to `e8b57497…3623910d`.
