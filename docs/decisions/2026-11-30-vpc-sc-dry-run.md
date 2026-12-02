@@ -90,3 +90,12 @@ receipt, about 2026-12-01 15:00Z). Then enforce, and confirm on the following re
 
 Remaining for the release gate: a real slot-2 signature under the enforced perimeter (the next receipt, about
 2026-12-02 13:50Z). Undo if ever needed: `perimeters update tessera_slot2_kms --remove-restricted-services=cloudkms.googleapis.com`.
+
+## 2026-12-02: the gate closes
+
+Real slot-2 signing under the enforced perimeter: two `SIGNED` responses at 13:40:36Z; the receipt
+`result/b6b966d4…/735f58e2…json` (15:26:51Z) re-verified by the watcher `VALID_STRICT / OK`, binding `match`. The only
+enforced denial since 23:14:20Z is the steward's own negative test (the project owner from the NUC, 23:31:16Z).
+**Release gate "the GCP VPC Service Controls perimeter": closed.**
+Observed, not yet explained: one signer run (2026-12-02 05:40Z) failed on a network connect timeout; the runs before
+and after succeeded. Watched for recurrence.

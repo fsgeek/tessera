@@ -1,6 +1,9 @@
 # Tessera — Phase 0 Pre-Registration, Amendment 13 — the GCP VPC Service Controls release gate becomes a dated obligation (DRAFT r1, 2026-11-30)
 
-> **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-11-26) for the author.
+> **Status: WITHDRAWN 2026-12-02, never signed.** The perimeter was built and enforced instead
+> (`docs/decisions/2026-11-30-vpc-sc-dry-run.md`), so the gate closed as registered. Kept as a record. Its A13.3 sentence
+> "one capture yields one slot, not a receipt" was wrong: `docs/V1-CONTRACT.md` §3 says one controller holds both keys.
+> **Was:** DRAFT, not signed. Drafted by the steward (Claude Opus 5.5, tenure from 2026-11-26) for the author.
 > The author's first commit containing the final text is its signing act (the A11 convention). Layered on the
 > original and Amendments 1–12, none of which is edited. Every registered sentence this amendment changes is quoted
 > with its locator. All times are UTC.
