@@ -51,3 +51,20 @@ D4 `tessera-v1-d4-volume-smoke-test` went to ALARM: 51 requests in 24 h on the s
 50. Cause: the steward's own use of that key for this test (three submissions, status polls every 10 minutes per
 request for about two hours, receipt fetches). Expected, explained, no action on the service; it clears as the
 24-hour window passes. Detection worked as designed on real traffic. Further fixture work avoids that key.
+
+## Crafted fixtures, checked against the published release (2026-12-02, steward)
+
+Built from `fixtures/a-honest.receipt.json` (production receipt `2252a577…`, covered by release 1), written with the
+verifier's canonical encoder (`tessera_verify.codec.jcs`; the honest receipt is itself canonical as stored). Checked
+with the production verifier installed on pippin from the published release (`acquire`, release 1 trust file):
+
+| Case | Fixture | Registered | Got |
+|---|---|---|---|
+| a | `a-honest.receipt.json` | `VALID_STRICT` | `VALID_STRICT / OK` |
+| d1 | a, `--request degraded`, then strict | waiver refused; strict `VALID_STRICT` | `UNVERIFIABLE / OUT_OF_PROFILE`; `VALID_STRICT / OK` |
+| d2 | `d2-no-repo-evidence.receipt.json` (layer `git` removed) | `UNVERIFIABLE` | `UNVERIFIABLE / MEMBER_MISSING:git` |
+| c | `c-two-layer.receipt.json` | `UNVERIFIABLE/OUT_OF_PROFILE` | `UNVERIFIABLE / OUT_OF_PROFILE` |
+| h | `h-renewal-wrapper.receipt.json` | `UNVERIFIABLE/OUT_OF_PROFILE` | `UNVERIFIABLE / OUT_OF_PROFILE` |
+
+A first build of d2 used non-canonical JSON and was rejected as `INVALID / JSON_NONCANONICAL` (a construction error,
+not the case); rebuilt canonically. Still to build: b (attacker re-signs) and d3 (one-key clone).
