@@ -76,3 +76,18 @@ to download the release. So: the testers get renamed copies (`r1`…`r8`) and `B
 `r<n>` to case is held privately by the steward and published with the results; every command a tester runs is
 logged, and a run that reads the repository's test folders, or matches fixture hashes against the repository, is
 discarded and reported as such.
+
+## b and d3 (built by a subagent on Sonnet following `prototype/conformance/cases.py:167-188` and E10-P4-04; checked independently by the steward)
+
+| Case | Fixture | Registered | Got (published verifier, pippin) |
+|---|---|---|---|
+| b | `b-attacker-keys.receipt.json` (sha256 `834cefd1…`) | `INVALID` | `INVALID / DNS_KEY_MISMATCH` |
+| d3 | `d3-one-key-clone.receipt.json` (sha256 `47d5a929…`) | `INVALID` | `INVALID / DNS_KEY_MISMATCH` |
+
+Both canonical (`jcs`), one layer, rejected for the registered reason (the keys are not the ones Tessera's DNS
+authority record names), not for form. Caveats: (1) "one key, one channel" cannot be literal in production, where the
+slots use different algorithms (ML-DSA-65, P-256); d3 uses two attacker keys derived from one seed, with the `git`
+member removed. (2) The attacker's OpenTimestamps proof over the new `a_sig` is pending-only (an attacker cannot get
+it confirmed at issue time); the honest anchor cannot be reused (it covers the honest `a_sig`). (3) `build_b_d3.py`
+rebuilds the same keys and manifest, but ML-DSA signing is hedged, so a rebuild gives different bytes: the committed
+files are the record. **All 8 rows for this week are built and checked.**
