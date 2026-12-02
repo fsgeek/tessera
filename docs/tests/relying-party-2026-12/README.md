@@ -68,3 +68,11 @@ with the production verifier installed on pippin from the published release (`ac
 
 A first build of d2 used non-canonical JSON and was rejected as `INVALID / JSON_NONCANONICAL` (a construction error,
 not the case); rebuilt canonically. Still to build: b (attacker re-signs) and d3 (one-key clone).
+
+## Contamination guard (recorded 2026-12-02, before any tester runs)
+
+The fixtures and this README (with expected verdicts) are in the public repository, and testers need network access
+to download the release. So: the testers get renamed copies (`r1`…`r8`) and `BRIEF.md` only; the mapping from
+`r<n>` to case is held privately by the steward and published with the results; every command a tester runs is
+logged, and a run that reads the repository's test folders, or matches fixture hashes against the repository, is
+discarded and reported as such.
