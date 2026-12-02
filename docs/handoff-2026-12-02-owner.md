@@ -71,3 +71,18 @@ Tessera but all held by the author. For later:
 - Smaller: a public example receipt with its file; a state-and-verdict table on the page; `curl` error handling;
   polling guidance without an SLA; which verifier dependencies the signed release pins (`requirements.lock`, hashes
   required) and which it does not (Python itself, via uv).
+
+## State at 2026-12-02 ~20:00Z (steward at ~78% context)
+
+- **Release 1 published** (`verifier-v1-1`), bootstrap record and OTS proof committed. All release gates closed.
+- **Dead-service test: PASS** (`docs/tests/dead-service-2026-12/README.md`, steward-operated; corrections recorded).
+- **Service page:** draft on wamason.com branch `tessera-service-page` (latest `ef9b6b1`), two outside reviews
+  applied, file-matching step tested; styled preview `tmp/tessera-preview/index.html`. Not deployed: author to read.
+- **Relying-party test** (`docs/tests/relying-party-2026-12/README.md`): 8 of 11 rows this week (i, i′, f deferred to
+  release 2, recorded before any run). Built and checked on pippin's published verifier: a, d1, d2, c, h. **Still to
+  build: b and d3** (delegated to a subagent), then the tester brief (page + release + receipts + one note per
+  receipt, nothing else), then Kimi and DeepSeek on pippin, each in a fresh directory (keys in `~/.config/rp-test/`
+  there, 600; delete keys and VM after).
+- pippin holds the steward's `~/ds` (installed verifier) and `~/fx` (fixtures): remove both before the first tester.
+- D4 alarm on the smoke-test key (19:08Z) was the steward's polling; explained in the test record. Do not use that
+  key for more fixture work.
