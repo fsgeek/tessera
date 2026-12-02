@@ -44,3 +44,12 @@ project only `serviceUsageConsumer`). Workspace sessions expire; `gcloud auth lo
 - Dry-run before enforcing anything on the signing path: it caught a perimeter that would have blocked the signer.
 - "Say but hesitate": the author caught me naming work without starting it, twice. Start it in the same turn.
 - `docs/ceremony/PROTOCOL-ISSUES.md` (15 items): the gate before any other operator runs the release protocol.
+
+## After V1 (author, 2026-12-02)
+
+- **Examples of how to use attestation** (the author: the page says what receipts provide, not yet how to use them);
+  likely with a later instance.
+- **Sign-up, IAM and billing** for clients: none are V1 requirements.
+- **Contact:** role mailboxes `tessera-steward@wamason.com` (service, invitations) and `tessera-keys@wamason.com`
+  (keys, suspected compromise), shared mailboxes in M365, so the published contact does not depend on one person.
+- The security audit and read-only steward identities (DEPLOY.md gate 1).
