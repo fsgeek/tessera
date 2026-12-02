@@ -96,3 +96,9 @@ checked; runs next).
 - **Bind API keys to where they are used** (author, 2026-12-02): Moonshot allows a key to be limited to specific IP
   addresses; a key bound to pippin's address would have exposed almost nothing when it leaked. The same idea as the
   slot-2 perimeter: a credential that only works from one place.
+
+## Final state of this tenure (2026-12-02 ~22:30Z)
+
+All four ship criteria met; the decision page is `docs/V1-SHIP-DECISION-2026-12-04.md`. Relying-party test PASS
+(Kimi, DeepSeek). Both test API keys revoked by the author; pippin holds no secrets and is for the author to delete.
+Timestamps upgraded before handoff. The next steward starts here, then `recall()`.
