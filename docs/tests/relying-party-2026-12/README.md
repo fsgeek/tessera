@@ -44,3 +44,10 @@ its place is an open proposal), and a change to `sign-release.sh`, which hard-co
 not rushed onto the signing path in one day. **This week's test runs 8 of the 11 registered rows (a/g, b, c, d1,
 d2, d3, e/e′, h), all from receipts release 1 covers. Rows i, i′ and f are deferred to release 2, with these
 receipts.** The 4 December decision is made on that, stated as such.
+
+## Alarm caused by this test (2026-12-02 19:08Z)
+
+D4 `tessera-v1-d4-volume-smoke-test` went to ALARM: 51 requests in 24 h on the smoke-test key against a threshold of
+50. Cause: the steward's own use of that key for this test (three submissions, status polls every 10 minutes per
+request for about two hours, receipt fetches). Expected, explained, no action on the service; it clears as the
+24-hour window passes. Detection worked as designed on real traffic. Further fixture work avoids that key.
