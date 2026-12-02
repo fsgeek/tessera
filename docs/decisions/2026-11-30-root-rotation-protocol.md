@@ -1,4 +1,4 @@
-# Repository root key: rotation protocol — OWNER DRAFT for the author, 2026-11-30
+# Repository root key: rotation protocol — OWNER DECISION, 2026-12-02 (drafted 2026-11-30)
 
 Release gate (`service/issuer/DEPLOY.md`, owner 2026-11-06, on the author's question "why don't we have a rotation
 protocol for it"): a cryptoperiod, triggers, the procedure, and how relying parties learn of it. The release key's
@@ -54,7 +54,12 @@ Through the next verifier release, acquired and checked under the release key (R
 new entry and the closed old one, and its change list shows both. The dated notes on the channels and on the service
 page say that a rotation happened and why; they authenticate nothing by themselves.
 
-## Open for the author
+## Decided 2026-12-02 (steward, under the author's delegation; the author may override)
 
-- Accept the two-year limit and the eighteen-month start, or set others.
-- Whether a compromise statement should also go to any party that has registered as a relying party.
+- **Cryptoperiod as above.** The root signs rarely, on a token, offline, so its exposure barely grows with use: the
+  realistic trigger is a custody event, not the calendar. Two years sits within common guidance for signing keys. The
+  V1 issuance window ends about 2027-01-23, so for V1 the limit is moot; it binds only if Tessera continues.
+- **Who is told after a compromise.** Known **clients** (API-key holders) are told directly, as an obligation: we
+  hold their contact, so it costs nothing. **Relying parties** are not promised direct notice: Tessera does not know
+  who they are and should not keep a register of them; they learn from the dated statements on every channel, the
+  service page and the next release.
