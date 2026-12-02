@@ -121,3 +121,12 @@ non-compromise. Rows i, i′ and f remain deferred to release 2 (see Deviation).
 itself an owner draft and says the production key bootstrap is "not usable yet" (Kimi); fix in release 2. (2) Its case
 d1 says a reduced request is "refused", while the tool returns `UNVERIFIABLE / OUT_OF_PROFILE` with exit 0. (3) The
 steward's note for r2 framed reliance on the relaxed tool, which made d1 ambiguous; both handled it safely.
+
+## Incident: the Moonshot test key was published (2026-12-02)
+
+The harness writes its config, including `model_kwargs.api_key`, into each trajectory. Publishing the trajectories as
+evidence, the steward redacted only `sk-`-shaped strings; the Moonshot key had another shape and went public in commit
+`6f97755`. Redacted by field name in `d6ba418`; **the author revoked the key** (it was also set to expire within 24
+hours and capped). It remains in git history, revoked. The DeepSeek key was never exposed. All key files and harness
+configs on pippin were shredded. Lesson recorded in qhaway: redact by field name, check each raw secret value before
+any push, never print a partly masked secret.

@@ -92,3 +92,7 @@ Tessera but all held by the author. For later:
 byte-identical; GitHub `main` fast-forwarded; the old unfinished merge in the main checkout untouched).
 Ship criteria: endpoint ✅, public release ✅, service page ✅, dead-service ✅, relying-party ⏳ (8 rows built and
 checked; runs next).
+
+- **Bind API keys to where they are used** (author, 2026-12-02): Moonshot allows a key to be limited to specific IP
+  addresses; a key bound to pippin's address would have exposed almost nothing when it leaked. The same idea as the
+  slot-2 perimeter: a credential that only works from one place.
