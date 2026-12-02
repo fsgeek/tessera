@@ -1,0 +1,46 @@
+# Owner handoff, 2026-12-02 (Claude Opus 5.5, steward from 2026-11-26)
+
+Start here, then `recall()` in qhaway. The repository and memory are the record; where this note disagrees, they win.
+Supersedes `docs/handoff-2026-11-23-owner.md` for current state.
+
+## Deadline: ship or stop, Friday 2026-12-04 (`docs/V1-SCHEDULE.md` "What ship means")
+
+| Criterion | State 2026-12-02 03:30Z |
+|---|---|
+| Endpoint | Live; receipts daily (~13:50Z signing), watcher re-verifies (`VALID_STRICT`). |
+| Public verifier release | **Signed** 2026-11-29 by YubiKey B (candidate 6, archive `e8b57497…3623910d`), verified on the NUC (steps 16-17). **Not published.** Signature, record and archive held read-only in `~/tessera-release-1-unpublished/`. Publish after the last gate closes (below): procedure steps 18-19 (`docs/V1-RELEASE-PROCEDURE.md`): archive, signature, summary, hashes checked after upload, OTS proof, bootstrap record (freeze record hash, fingerprint, the three channels). |
+| Service page | **Draft** on wamason.com branch `tessera-service-page` (`8596aef`, worktree `.worktrees/tessera-page`); copy at `tmp/tessera-service-page-DRAFT.html`. Author to read. Deploy with the release. |
+| Two tests | Not run. Dead-service on Azure VM **pippin** (author created; ssh `pippin`; Ubuntu 24.04, Python 3.12, so 3.14 via `uv`; auto-shuts down; delete after). Relying party: **Kimi (Moonshot)**, second run **DeepSeek**, direct accounts; the author puts dedicated, capped keys in 0600 files on pippin; delete after. Expected verdicts from `docs/V1-CONTRACT.md` §6, written down before the run. Plan: tests Wed, Thu for fixes. |
+
+## Release gates (`formal/freeze-v1/FREEZE-RECORD.md:84-91` plus DEPLOY.md)
+
+All closed except one: rehearsal; custody record (`docs/ceremony/CUSTODY-RECORD-release-key.md`, three fingerprint
+channels: ORCID, Zenodo `10.5281/zenodo.24683403`, `_tessera-release-key.willay.org` TXT, DNSSEC); off-site copy
+(2026-11-11); E-06 policy (`docs/decisions/2026-11-30-e06-unrequested-signer-responses.md`); root rotation protocol
+(**draft**, `docs/decisions/2026-11-30-root-rotation-protocol.md`; steward recommends: accept two years / eighteen
+months; notify known clients directly, relying parties via channels only; author has not yet answered).
+**Open: VPC-SC perimeter** — enforced 2026-12-01 23:14Z around `tessera-slot2` Cloud KMS; signer runs succeed inside,
+the owner's credential is refused outside. Closes when the next real signature (~2026-12-02 13:50Z) verifies.
+Record: `docs/decisions/2026-11-30-vpc-sc-dry-run.md` (includes the undo). Amendment 13 (draft, unsigned) becomes
+unnecessary then: withdraw it. Its "one capture yields one slot" line contradicts contract §3 ("one controller holds
+both") and must not be reused.
+
+## GCP and identities now
+
+`tessera-slot2` is in organization `wamason.com` (156797901414), domain-restricted sharing on. Access policy
+`98844051434`, perimeter `tessera_slot2_kms` (enforced). Signer job `tessera-signer-gpg` uses `signer-vpc`
+(Direct VPC egress, all traffic), restricted-VIP DNS, Cloud NAT `signer-nat`. Identities on the NUC:
+`wamason@gmail.com` (project owner) and `fsgeek@wamason.com` (org admin + Access Context Manager admin; on the
+project only `serviceUsageConsumer`). Workspace sessions expire; `gcloud auth login` cannot complete through `!`
+(needs typed code): the author runs it in his own terminal. AWS: `aws login --profile tessera` (author).
+**After V1:** security audit and read-only steward identities (DEPLOY.md gate 1).
+
+## Lessons this tenure (in qhaway)
+
+- Watch every background job to its exit, and tell the author what is pending, when, and what happens if late.
+- A rehearsal failure is root-cause evidence: ask "has this ever worked, by this route?" before writing a workaround.
+- Compute values from a fresh clone; never assume what a commit contains (two hash mismatches came from that).
+- Name machines by role and hostname ("laptop" meant two machines, twice).
+- Dry-run before enforcing anything on the signing path: it caught a perimeter that would have blocked the signer.
+- "Say but hesitate": the author caught me naming work without starting it, twice. Start it in the same turn.
+- `docs/ceremony/PROTOCOL-ISSUES.md` (15 items): the gate before any other operator runs the release protocol.
