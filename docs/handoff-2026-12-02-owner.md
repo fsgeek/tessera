@@ -86,3 +86,9 @@ Tessera but all held by the author. For later:
 - pippin holds the steward's `~/ds` (installed verifier) and `~/fx` (fixtures): remove both before the first tester.
 - D4 alarm on the smoke-test key (19:08Z) was the steward's polling; explained in the test record. Do not use that
   key for more fixture work.
+
+**Service page live, 2026-12-02 ~20:45Z:** https://wamason.com/tessera/ (author approved; wamason.com tag
+`v2026.12.02-tessera-service-page`, `af50806`, deployed with `tools/deploy.sh`: backup, validation, public read-back
+byte-identical; GitHub `main` fast-forwarded; the old unfinished merge in the main checkout untouched).
+Ship criteria: endpoint ✅, public release ✅, service page ✅, dead-service ✅, relying-party ⏳ (8 rows built and
+checked; runs next).
