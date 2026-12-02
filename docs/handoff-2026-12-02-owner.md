@@ -53,3 +53,21 @@ project only `serviceUsageConsumer`). Workspace sessions expire; `gcloud auth lo
 - **Contact:** role mailboxes `tessera-steward@wamason.com` (service, invitations) and `tessera-keys@wamason.com`
   (keys, suspected compromise), shared mailboxes in M365, so the published contact does not depend on one person.
 - The security audit and read-only steward identities (DEPLOY.md gate 1).
+
+## Ideas from an outside review of the service page (2026-12-02; for after V1)
+
+The V1 corrections are in the page (`ef9b6b1`): matching a file to its receipt (the verdict does not name the content;
+the receipt carries it), confidentiality (a receipt contains the bytes; submit a hash if confidential), "complete" is
+not "independently verifiable" until a release pins the anchors, and the three fingerprint channels are independent of
+Tessera but all held by the author. For later:
+- **A preservation bundle:** specification, canonical serialization, trust evidence, reference implementation,
+  dependencies, and positive and negative vectors, so a receipt can outlive its verifier, not only its issuer.
+- **The extinction test,** in tiers: no Tessera (done, dead-service); no package repositories; no original verifier
+  (an independent implementation from the preserved specification). A natural tupay twinning case.
+- **Supplemental header material** published between releases, so a completed receipt becomes verifiable sooner;
+  changes the trust and distribution model.
+- **Recursive independence of the fingerprint channels:** shared recovery email, identity provider or administrator
+  across ORCID, Zenodo and willay.org.
+- Smaller: a public example receipt with its file; a state-and-verdict table on the page; `curl` error handling;
+  polling guidance without an SLA; which verifier dependencies the signed release pins (`requirements.lock`, hashes
+  required) and which it does not (Python itself, via uv).
