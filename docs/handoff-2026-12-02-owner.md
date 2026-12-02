@@ -108,3 +108,9 @@ that requires active effort. Tessera expires without care and feeding." The stew
 bounded trial: issuance ends with the current window (~2027-01-23 unless a successor window is prepared by ~01-09),
 receipts stay verifiable after it; release 2 in December if the newer receipts should be covered; the successor-window
 question decided separately in January. The decision is the author's, on 2026-12-04.
+
+**For January (author, 2026-12-02):** the main computer may be repaired and a relocation may fall before or just after
+~2027-01-09. (1) Moving the YubiKeys and the at-home backup is a custody event: add a dated line to
+`docs/ceremony/CUSTODY-RECORD-release-key.md` ("moved on <date>, same arrangement"); no ceremony unless something is
+lost or exposed. (2) A successor window must be prepared before the current one closes (A12.2: drain, then replace),
+so ~01-09 is the real deadline, not ~01-23. Letting the trial end is also legitimate: issued receipts stay verifiable.
