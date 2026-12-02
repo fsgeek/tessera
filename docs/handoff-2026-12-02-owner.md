@@ -102,3 +102,9 @@ checked; runs next).
 All four ship criteria met; the decision page is `docs/V1-SHIP-DECISION-2026-12-04.md`. Relying-party test PASS
 (Kimi, DeepSeek). Both test API keys revoked by the author; pippin holds no secrets and is for the author to delete.
 Timestamps upgraded before handoff. The next steward starts here, then `recall()`.
+
+**The author's framing, 2026-12-02 (before the Friday decision):** "maintaining this as a real service becomes something
+that requires active effort. Tessera expires without care and feeding." The steward recommended shipping V1 as a
+bounded trial: issuance ends with the current window (~2027-01-23 unless a successor window is prepared by ~01-09),
+receipts stay verifiable after it; release 2 in December if the newer receipts should be covered; the successor-window
+question decided separately in January. The decision is the author's, on 2026-12-04.
