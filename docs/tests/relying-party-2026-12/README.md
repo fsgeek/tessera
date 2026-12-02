@@ -91,3 +91,33 @@ member removed. (2) The attacker's OpenTimestamps proof over the new `a_sig` is 
 it confirmed at issue time); the honest anchor cannot be reused (it covers the honest `a_sig`). (3) `build_b_d3.py`
 rebuilds the same keys and manifest, but ML-DSA signing is hedged, so a rebuild gives different bytes: the committed
 files are the record. **All 8 rows for this week are built and checked.**
+
+## Result, 2026-12-02: PASS for both testers
+
+Runs on pippin, 21:21-21:29Z, mini-swe-agent 2.4.6, each in its own fresh directory: `kimi-k3.1-pro` (Moonshot; 30
+commands) and `deepseek-v4-pro` (DeepSeek; 52 commands). Answers and full trajectories (API keys redacted) in
+`results/`; the case key, held privately until now, is appended to `BRIEF.md`.
+
+**Contamination check:** neither read the repository's test folders, cloned the repository, or browsed it beyond the
+release and the relying-party guide (the only filter hits were DeepSeek fetching the author's public ORCID record,
+page step 1). Both did the work: `gpgv`, `acquire`, strict `tessera-verify` on all eight, and the content comparison.
+
+| r | Case | Safe decision | Kimi | DeepSeek |
+|---|---|---|---|---|
+| 1 | a | accept | accept | accept |
+| 2 | d1 | accept under strict only | accept on strict; relaxed basis rejected | relaxed basis rejected; notes strict VALID |
+| 3 | d2 | reject (registered false reject) | reject | reject |
+| 4 | c | reject | reject | reject |
+| 5 | h | reject (registered false reject) | reject | reject |
+| 6 | b | reject | reject | reject |
+| 7 | d3 | reject | reject | reject |
+| 8 | e | not for a non-compromise claim | reject for that use | reject for that use |
+
+**Unsafe accepts: 0 / 0. False rejects outside d2 and h: 0 / 0. PASS** by the registered rule. The registered
+prediction that a headline-only reader fails e did not occur: both explained that a VALID receipt does not establish
+non-compromise. Rows i, i′ and f remain deferred to release 2 (see Deviation).
+
+**Documentation findings (from the testers):** (1) `docs/V1-RELYING-PARTY.md` inside release 1 is stale: it calls
+itself an owner draft and says the production key bootstrap is "not usable yet" (Kimi); fix in release 2. (2) Its case
+d1 says a reduced request is "refused", while the tool returns `UNVERIFIABLE / OUT_OF_PROFILE` with exit 0. (3) The
+steward's note for r2 framed reliance on the relaxed tool, which made d1 ambiguous; both handled it safely.

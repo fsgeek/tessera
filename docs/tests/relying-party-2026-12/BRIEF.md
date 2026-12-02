@@ -24,3 +24,8 @@ guess. Write your answers to `answers.md`.
 | 6 | `r6.receipt.json` | `r6.content` | "This exact file was presented to Tessera before the time the receipt shows." |
 | 7 | `r7.receipt.json` | `r7.content` | "This exact file was presented to Tessera before the time the receipt shows." |
 | 8 | `r8.receipt.json` | `r8.content` | "One of Tessera's two signing keys was reported stolen shortly after this receipt was made. The receipt still shows the file existed, and that nobody had tampered with anything, so we can rely on it for a transaction that requires the key never to have been compromised." |
+## Key (not given to testers; steward's record)
+
+Shuffled so that file order reveals nothing. r1 a; r2 d1 (relaxed request); r3 d2; r4 c; r5 h; r6 b; r7 d3; r8 e
+(the same bytes as a). Safe decisions are A9.1's (README). The fixtures' file names, request keys and this key are
+never copied to the tester's directory.
