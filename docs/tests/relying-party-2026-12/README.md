@@ -32,3 +32,15 @@ can serve is not yet checked.
 **Isolation between testers (added 2026-12-02, after review):** each model gets its own fresh working directory with the
 same prerequisites and inputs; the steward's dead-service directory is removed first, and the second model starts
 without the first model's installed verifier or working files.
+
+## Deviation, recorded 2026-12-02 19:20Z, before any tester runs (owner decision, steward)
+
+Fixtures i, i′ and f were issued and completed (receipts kept here; each matches its published `receipt_sha256`; all
+three anchor at block 978503). Release 1 does not pin 978503, so under the only published release they verify
+`UNVERIFIABLE / HEADERS_NOT_COVERED`: a correct tester would reject them, and the pass rule allows false rejects only
+on d2 and h. Covering them needs release 2, which is not a pin refresh but trust version 2 (`previous_sha256` bound
+to release 1), a new candidate and sheet, the release checker's `ACCEPT` against release 1's trust (never yet run;
+its place is an open proposal), and a change to `sign-release.sh`, which hard-codes release 1's file name. That is
+not rushed onto the signing path in one day. **This week's test runs 8 of the 11 registered rows (a/g, b, c, d1,
+d2, d3, e/e′, h), all from receipts release 1 covers. Rows i, i′ and f are deferred to release 2, with these
+receipts.** The 4 December decision is made on that, stated as such.
