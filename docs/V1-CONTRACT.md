@@ -53,6 +53,9 @@ Each of these is a deliberate limit, not a missing feature.
   guarantees no detection or public exposure of a capture, of new receipts, or of a release given to one party.
 - **That DNSSEC shows publication before issue.**
 - **Anything after a Bitcoin reorganization of 6 or more blocks.**
+- **Continuous issuance.** Issuance runs in windows of at most 90 days. Between windows there is a period in which new
+  requests are refused, normally of more than nine days; its dates are announced in advance. Receipts already issued
+  are unaffected. (Registered text of A12.2 item 7, added 2026-12-03 by the steward; it had been missing.)
 - **Renewal, degraded modes, or wrappers.** These are refused (`UNVERIFIABLE`), including honest ones (cases d2, h:
   the two registered false rejects).
 - **One receipt per presentation.** A receipt id (SHA-256 of `A_sig`) names a receipt, not a presentation. Signing

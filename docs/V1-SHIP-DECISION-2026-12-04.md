@@ -84,3 +84,28 @@ In order:
 3. The successor window.
 4. `docs/ceremony/PROTOCOL-ISSUES.md`.
 5. The rest of the after-V1 list in `docs/handoff-2026-12-02-owner.md`.
+
+### Correction, 2026-12-03 (steward, the same day): the gap between windows is mandatory
+
+The author asked what the successor window's *not-before* date is. The answer corrects the decision above. Preparing a
+successor by about 9 January does **not** keep issuance running past January. Amendment 12.2 requires strictly
+sequential windows (`next.not-before > previous.not-after`), and the current window's not-after is
+**2027-02-01T00:00Z**. So:
+- **Acceptance stops anyway,** by 2027-01-23T00:00Z at the latest (the 216-hour stop, L1); signing stops by
+  2027-01-28.
+- **The successor opens no earlier than just after 2027-02-01T00:00Z.** It opens only after the fence of A12.2 item 5:
+  the old requests drained, the successor commit with k = 6 confirmations, the record published, the deployment, and
+  a validated snapshot. By the issuer's clock the gap is more than nine days, and its maximum is not promised.
+- **Every window repeats this:** a window lasts at most 90 days, so there's a gap of nine days or more at least once a
+  quarter, and each successor needs a root-signing session for its commit.
+- **What 9 January really is:** the date the client notice is due (14 days before the stop, A12.2 item 7). The notice
+  states the last acceptance time and the earliest date the successor can open. It is due whether or not a successor
+  is ready.
+- **What preparation is for:** a short gap rather than none. I found no registered not-before for preparation itself
+  (new keys, the rotation registration of item 8, the vectors). The successor commit and DNS record must wait for the
+  drain.
+
+The registered client-facing sentence of A12.2 item 7 was missing from `docs/V1-CONTRACT.md` §3 and from the service
+page. It is now in the contract (this commit). For the page, it goes with the exposure text, after the author has
+read it. The earlier "Continuation" bullet stands, read with this correction: "issuance stops at the window's close"
+is true in either case; what preparation decides is whether a successor follows the gap.

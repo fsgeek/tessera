@@ -34,10 +34,10 @@ Apacheta loses nothing if Tessera stops issuing.
 
 ## 4. Tessera's continuity is not yet promised
 
-V1 ships on 2026-12-04 as a bounded trial. The current issuance window ends around 2027-01-23 unless a successor
-window is prepared, which needs Tony's time in a busy month. Receipts already issued stay verifiable after the window
-closes. Until Tessera commits to a successor window, please treat it as an extra anchor, not the only one. Tessera
-will state its decision in `docs/V1-SHIP-DECISION-2026-12-04.md`.
+V1 shipped on 2026-12-03 (see the decision page). Issuance runs in windows of at most 90 days with a mandatory gap of more
+than nine days between them: acceptance stops by 2027-01-23 and a successor can open no earlier than 2027-02-01, if one
+is prepared (targeted, not promised). Receipts already issued stay verifiable. A daily anchor through Tessera will
+therefore have gaps of nine days or more each quarter, so please treat it as an extra anchor, not the only one.
 
 ## 5. Say what a sweep cannot show
 
