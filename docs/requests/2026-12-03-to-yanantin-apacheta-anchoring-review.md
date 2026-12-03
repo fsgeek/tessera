@@ -39,7 +39,23 @@ than nine days between them: acceptance stops by 2027-01-23 and a successor can 
 is prepared (targeted, not promised). Receipts already issued stay verifiable. A daily anchor through Tessera will
 therefore have gaps of nine days or more each quarter, so please treat it as an extra anchor, not the only one.
 
-## 5. Say what a sweep cannot show
+## 5. Never block Apacheta on Tessera
+
+Submit asynchronously from the sweep, and treat any refusal or outage as "skip, and include it in the next
+manifest". During a gap between windows Apacheta keeps operating and OTS keeps stamping. The first Tessera receipt
+after the gap covers what was written during it, with a later time; the OTS proofs keep the earlier times. Nothing
+in Apacheta's write path should wait on a receipt.
+
+## 6. Who benefits, said plainly
+
+For Apacheta's threat (a rewrite by someone with database access), the Bitcoin anchor does the work, and OTS already
+provides it. Within the ayllu Tessera is not a neutral third party, since the same gardener holds both, so its
+signatures add little against an insider. What Tessera adds is a published, offline verifier and a documented
+receipt contract. What Apacheta gives Tessera is more: a real client, daily load, and the first real test of a
+window change in January. So this is a favour to Tessera more than a need of Apacheta's. Decide on that basis, and
+keep the build cheap.
+
+## 7. Say what a sweep cannot show
 
 A rewrite before a document's first sweep, or between a write and the next sweep, can't be detected. Stating that
 is cheaper than having a reader assume otherwise.
