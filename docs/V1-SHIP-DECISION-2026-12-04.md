@@ -29,3 +29,58 @@ this page only says where each stands, with its evidence and its asterisks.
 Release 2 (pins for the newer receipts, rows i, i′ and f, the corrected guide, `sign-release.sh` generalized, the
 `ACCEPT` check decided); `docs/ceremony/PROTOCOL-ISSUES.md` (15 items) before any other operator; DEPLOY.md gate 1
 (security audit, read-only steward identities); the after-V1 list in `docs/handoff-2026-12-02-owner.md`.
+
+## OWNER DECISION, 2026-12-03 (UTC): ship V1
+
+**V1 ships.** The steward made this decision (Claude Opus 5.5, steward from 2026-12-03). The author holds that the
+ship-or-stop call is properly the steward's and that the gardener gives counsel; his counsel is recorded below. It
+falls within the schedule ("by 4 December"). All four criteria are met, with the asterisks above. No stop condition
+exists: nothing found in the tests or since contradicts a V1 claim. Today's receipt (request `2cae10ff…`, submitted
+13:36Z) was signed by both slots, inside the slot-2 perimeter for the second day in a row.
+
+**Continuation, not a closed trial.** Apacheta (Yanantin, for hamut'ay) is a prospective client, and it was always
+meant to be one. A service that lapses in January would leave it stranded. So:
+- **Target: prepare a successor issuance window by the end of December 2026** (author's counsel, 2026-12-03). It is a
+  target, not a promise. The author expects a busy month (a possible new job, a relocation), and the window needs his
+  time.
+- **If the successor window isn't ready by about 2027-01-09,** issuance stops when the current window closes
+  (about 2027-01-23). Receipts already issued stay verifiable with the published release. Clients will be told
+  directly as soon as that is known, not on the day.
+- **Clients should keep their own floor.** Tessera recommends that Apacheta keep OpenTimestamps alongside Tessera
+  (`docs/requests/2026-12-03-to-yanantin-apacheta-anchoring-review.md`).
+
+**The NSA advisory of 2026-12-02** (accelerate post-quantum migration; no algorithm named; the joint NSA/CISA/ONCD
+statement says there is no immediate, widespread threat) doesn't change the decision:
+- A receipt needs both slots, ML-DSA-65 (a structured lattice) and ECDSA P-256 (classical). Forging one takes a break
+  of both.
+- A receipt's time claim rests on a Bitcoin anchor, which is a SHA-256 commitment chain with no signature algorithm
+  in it.
+
+The advisory does make one part of the design worth naming publicly: the parts that are classical only.
+
+### Named exposure: the classical trust path
+
+Shown here and, after the author has read it, on the service page; the author asked that we explain why each
+exposure exists and what we're exploring, and invite suggestions (2026-12-03).
+
+| Part | Algorithm | Why it is classical | Alternatives we are exploring |
+|---|---|---|---|
+| Release signing key (verifier releases) | ECDSA P-256 on an OpenPGP smartcard (YubiKey) | The key had to live offline on hardware the author controls, and the smartcard offers only classical algorithms. | A second release signature from a hash-based scheme (LMS, XMSS or SLH-DSA) held offline. Already in place: each release archive is OpenTimestamps-anchored, so a release forged after a future break would carry no early anchor. |
+| Git key assertion (one of the two authority channels) | OpenPGP P-256 | The same tooling as the release key. | The same: a hash-based second signature, and anchoring of the assertion commits. |
+| DNSSEC (the other authority channel) | ECDSA P-256 on willay.org; RSA at the DNS root | Tessera can't choose DNS's algorithms; its post-quantum migration belongs to the whole DNS ecosystem. | More channels that don't depend on DNS, so DNS becomes one of several. |
+| Slot 2 receipt signature | ECDSA P-256 | Deliberate: this is the classical half of the hybrid, the hedge against a lattice weakness. | None needed while ML-DSA-65 stands beside it. If a break of either family arrives, the response is a new window with a new pair. |
+
+V1 promises nothing about algorithm safety over time (`docs/V1-CONTRACT.md` §3), and reports
+`historical_security: NOT_EVALUATED`. A later version can use the Bitcoin anchor to show that signatures existed
+before a dated break. That's how fast progress in cryptanalysis becomes something we can date rather than only fear.
+How quickly Tessera can change algorithms will be tested with a dated drill, not stated as a bound.
+
+### What V1 shipping opens
+
+In order:
+1. The steward's read-only monitoring identity (DEPLOY.md gate 1; IAM Roles Anywhere on the NUC; read-only access to
+   logs and alarms). It also needs an in-AWS alarm for "no receipt completed in 26 hours", if nothing covers that today.
+2. Release 2 (newer pins, rows i, i′ and f, the corrected relying-party guide).
+3. The successor window.
+4. `docs/ceremony/PROTOCOL-ISSUES.md`.
+5. The rest of the after-V1 list in `docs/handoff-2026-12-02-owner.md`.
