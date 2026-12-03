@@ -1,0 +1,56 @@
+# A read-only monitoring identity for the steward (DRAFT, 2026-12-03)
+
+> **Status: OWNER DRAFT** by the steward (Claude Opus 5.5, from 2026-12-03). Not built. Building it needs the
+> author's administrative session once (`aws login --profile tessera` through VS Code). This is the read-only half of
+> DEPLOY.md gate 1. The security audit, the other half, is separate.
+
+## Why
+
+The steward's daily check (receipt signed, COMPLETE, verified by the watcher; alarms) runs as
+`AccountFullAccessRole`, through the author's console login, which expires within hours. So the check works only
+on days when the author happens to have logged in recently. On 2026-12-03 the first scheduled check would have
+found an expired session. A monitoring credential should be able to read, and nothing else, and should not depend
+on a human signing in.
+
+## The role: `tessera-steward-readonly`
+
+Allowed, and nothing more:
+- `logs:FilterLogEvents` and `logs:GetLogEvents` on the five Tessera log groups (`/aws/lambda/tessera-v1-issuer-api`,
+  `-issuer-poller`, `-signer-kms`, `-watcher`, `/aws/apigateway/tessera-v1-issuer-access`); `logs:DescribeLogGroups`.
+- `cloudwatch:DescribeAlarms`, `cloudwatch:DescribeAlarmHistory`, `cloudwatch:GetMetricStatistics`.
+
+Not granted: any S3, DynamoDB, KMS, SQS, Lambda or IAM action, and anything that writes. API access logs contain
+credential hashes, not keys (`cred` is a SHA-256). If a credential for this role leaks, the attacker can read
+Tessera's operational logs and alarm states, nothing more.
+
+## How the NUC gets credentials: IAM Roles Anywhere (steward's call)
+
+- **Trust anchor:** a small certificate authority (CA) the steward makes on the NUC with `openssl`; its private key
+  is kept offline (on the author's encrypted USB, or destroyed after issuing the one certificate, so re-issue means
+  a new anchor). We don't use AWS Private CA: it costs about USD 400 a month, which is out of proportion here.
+- **End-entity certificate** for the NUC, valid 90 days (renewal fits the same quarterly rhythm as the windows); key
+  in `~/.config/tessera-steward/` with mode 0600.
+- **Profile:** sessions of 1 hour, limited to `tessera-steward-readonly`. The trust policy also requires the
+  certificate's subject CN to be `tessera-steward-nuc`.
+- **Client:** AWS's `aws_signing_helper` as a `credential_process` in a profile `tessera-ro`.
+
+Alternatives considered:
+- **An IAM user with an access key restricted to the NUC's address (`aws:SourceIp`).** Simpler, but the key lives
+  until rotated, and the condition holds only if the NUC's public address is stable (not known).
+- **IAM Identity Center with longer sessions.** Still a human login.
+
+## Second line, inside AWS: a missing-receipt alarm
+
+No alarm today fires when no request reaches COMPLETE (checked: `service/detect/infra/*.tf` has heartbeat, errors,
+D3, D4 and API alarms). The watcher already logs `terminal_new` in each `watch_summary`. A metric filter on it,
+summed over 26 hours, with an alarm at 0 would need no credentials outside AWS. Caveat: the daily request today is
+Yanantin's nightly submission. A missing receipt can mean the client didn't submit, not that Tessera failed. The
+alarm's description must say so.
+
+## Build steps (one sitting, about 30 minutes, author logged in)
+
+1. Terraform in `service/detect/infra/steward.tf`: the role, the policy, the Roles Anywhere trust anchor and profile,
+   and the metric filter and alarm.
+2. Make the CA and the NUC's certificate; install `aws_signing_helper`; add profile `tessera-ro`.
+3. Check: as `tessera-ro`, the daily check works, and `s3 ls`, `dynamodb scan` and `kms sign` are each denied.
+4. Switch the scheduled check to `tessera-ro`.
