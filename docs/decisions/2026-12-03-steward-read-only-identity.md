@@ -62,3 +62,21 @@ The steward's call: the CA private key was shredded on the NUC right after it is
 administrative session), which fits the quarterly window rhythm. One less secret to keep. An automated security
 review also removed an `apigateway:GET` grant before anything was applied: on `/apikeys` it would have returned
 client key values (`includeValues=true`).
+
+## Built, 2026-12-04
+
+- The organization's managed SCP denied `rolesanywhere:*` at 20:37Z (policy `p-z98d5s37`). The author's upgrade of
+  the management account's organization settings (about 21:00Z) replaced the managed SCPs, and the next call was
+  allowed. No SCP was edited by hand.
+- Created (targeted applies, `service/detect/infra`): trust anchor `15f96959-…`, profile `0f84e466-…`, role
+  `tessera-v1-steward-readonly`, its read policy, the `RequestsTerminal` metric filter, alarm
+  `tessera-v1-no-receipt-48h` (missing data = missing; D9 covers a silent watcher), and D7 rule
+  `tessera-v1-d7-rolesanywhere` (any trust-anchor, profile, CRL, notification or attribute-mapping change).
+- Profile `tessera-ro` on the NUC (`credential_process` with `aws_signing_helper` 1.7.0). Checked: logs and alarms
+  read; `s3 ls`, DynamoDB scan, API keys, KMS, SQS, log retention and `set-alarm-state` all refused.
+- **Applying this stack later:** a plain `terraform apply` would also change the watcher Lambda (an earlier apply
+  passed `runtime_version_arn` and `client_api_key_ids` by hand). Pass the required variables
+  (`alarm_email=aws-tessera@wamason.com`, `watcher_zip=../../watcher/dist/watcher.zip`,
+  `results_bucket=tessera-v1-issuer-results-0241cd18c7441abb3eaab257e8`,
+  `trail_bucket=tessera-v1-signer-kms-trail-13dedbd0aa681d7e13ea797992`), and either target the resources you mean to
+  change or first recover the watcher's two hand-passed values from its live configuration.

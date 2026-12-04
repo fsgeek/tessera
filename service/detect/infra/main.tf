@@ -18,7 +18,10 @@ locals {
     cloudwatch = { source = "aws.monitoring", names = ["DeleteAlarms", "DisableAlarmActions", "PutMetricAlarm", "SetAlarmState"] }
     logs       = { source = "aws.logs", names = ["DeleteLogGroup", "PutRetentionPolicy", "DeleteRetentionPolicy", "DeleteMetricFilter", "PutMetricFilter"] }
     sqs        = { source = "aws.sqs", names = ["SetQueueAttributes", "AddPermission", "RemovePermission", "DeleteQueue", "PurgeQueue"] }
-    dynamodb   = { source = "aws.dynamodb", names = ["DeleteTable", "UpdateTable", "UpdateTimeToLive", "UpdateContinuousBackups", "RestoreTableToPointInTime", "PutResourcePolicy"] }
+    # Roles Anywhere (added 2026-12-04 with the steward's read-only identity): a trust anchor or profile is a way to
+    # obtain credentials in this account, so any change to one is a control-plane event.
+    rolesanywhere = { source = "aws.rolesanywhere", names = ["CreateTrustAnchor", "UpdateTrustAnchor", "DeleteTrustAnchor", "EnableTrustAnchor", "DisableTrustAnchor", "CreateProfile", "UpdateProfile", "DeleteProfile", "EnableProfile", "DisableProfile", "ImportCrl", "UpdateCrl", "DeleteCrl", "EnableCrl", "DisableCrl", "PutNotificationSettings", "ResetNotificationSettings", "PutAttributeMapping", "DeleteAttributeMapping"] }
+    dynamodb      = { source = "aws.dynamodb", names = ["DeleteTable", "UpdateTable", "UpdateTimeToLive", "UpdateContinuousBackups", "RestoreTableToPointInTime", "PutResourcePolicy"] }
   }
   # Lambda event names carry an API-version suffix (e.g. UpdateFunctionCode20150331v2), so they are prefix-matched.
   d7_lambda_prefixes = ["UpdateFunctionCode", "UpdateFunctionConfiguration", "PublishVersion", "DeleteFunction", "AddPermission", "RemovePermission", "PutRuntimeManagementConfig", "PutFunctionConcurrency", "DeleteFunctionConcurrency", "CreateEventSourceMapping", "UpdateEventSourceMapping", "DeleteEventSourceMapping", "UpdateAlias", "CreateFunctionUrlConfig"]
