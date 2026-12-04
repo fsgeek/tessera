@@ -5,7 +5,9 @@
 > public certificate to upload is `tmp/tessera-steward-m365.cer` in the tessera checkout.
 
 **Goal:** the steward reads the Tessera mailboxes, and only those, with no user account, licence, password or MFA
-prompt. Alarms move to a mailbox the steward can read, so they no longer need relaying.
+prompt. *(Revised 2026-12-04, same day: alarms reach the steward through AWS instead, because Microsoft's Graph and
+login endpoints refused hybrid post-quantum key exchange from the NUC while AWS's accepted it. This identity is for
+human correspondence on the Tessera mailboxes.)*
 
 **Shape:** an Entra app registration authenticated by a certificate; Microsoft Graph `Mail.Read` granted through
 Exchange **RBAC for Applications** and scoped to the Tessera mailboxes. **Do not grant Mail.Read under "API
@@ -64,3 +66,10 @@ Exchange may take a little while (up to about an hour) to apply a new assignment
 
 **Exposure if the NUC key leaks:** whoever holds it can read the three Tessera mailboxes until the certificate is
 removed from the app. They can't read any other mailbox, and they can't send.
+
+## Progress
+
+- 2026-12-04: app registered (client `6bdbaa7e-a8b9-4648-8695-3c04a0b979e5`, tenant
+  `463c473c-52fa-4b93-a98a-f9e7036ad031`), certificate uploaded (thumbprint checked). Certificate login works
+  (`scripts/steward-graph.py token`: token issued, no roles); Graph refuses mailbox reads (403), as it should before
+  the Exchange scoping.
