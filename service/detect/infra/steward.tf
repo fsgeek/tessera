@@ -117,7 +117,7 @@ resource "aws_cloudwatch_metric_alarm" "no_receipt" {
   datapoints_to_alarm = 2
   threshold           = 1
   comparison_operator = "LessThanThreshold"
-  treat_missing_data  = "breaching"
+  treat_missing_data  = "missing" # the watcher emits a value every run; no data means the watcher is down, which is D9's
   alarm_actions       = [aws_sns_topic.alarms.arn]
 }
 
