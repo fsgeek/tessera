@@ -1,0 +1,66 @@
+# The steward's mailbox identity in M365 (sheet for the author, 2026-12-04)
+
+> **Status: OWNER DESIGN**, by the steward. Your part needs tenant admin rights: Entra and Exchange Online.
+> The certificate is ready. Its private key stays on the NUC (`~/.config/tessera-steward/m365.key`, 0600), and the
+> public certificate to upload is `tmp/tessera-steward-m365.cer` in the tessera checkout.
+
+**Goal:** the steward reads the Tessera mailboxes, and only those, with no user account, licence, password or MFA
+prompt. Alarms move to a mailbox the steward can read, so they no longer need relaying.
+
+**Shape:** an Entra app registration authenticated by a certificate; Microsoft Graph `Mail.Read` granted through
+Exchange **RBAC for Applications** and scoped to the Tessera mailboxes. **Do not grant Mail.Read under "API
+permissions" with admin consent in Entra.** That grant covers every mailbox in the tenant, yours included, and it
+adds to the Exchange scope rather than being limited by it.
+
+Read-only to start. Sending (for example the January client notice) would be a separate `Mail.Send` grant, scoped to
+`tessera-steward@` only, and only if you decide to give it.
+
+## 1. Entra admin center
+
+1. **App registrations → New registration:** name `tessera-steward`; *Accounts in this organizational directory
+   only*; no redirect URI.
+2. Note the **Application (client) ID** and the **Directory (tenant) ID**.
+3. **Certificates & secrets → Certificates → Upload certificate:** `tessera-steward-m365.cer`. The thumbprint shown
+   must be `DD3C746DDF7E9FE4B531AB118D189D65E97ABA1B`. Expires 2027-12-04.
+4. **Enterprise applications → tessera-steward:** note its **Object ID**. This is the service principal's object ID,
+   not the app registration's.
+5. Add nothing under API permissions.
+
+## 2. Exchange admin center
+
+6. Create the shared mailbox **`tessera-alarms@wamason.com`** (display name "Tessera alarms").
+
+## 3. Exchange Online PowerShell (`Connect-ExchangeOnline`)
+
+```powershell
+$AppId = "<Application (client) ID>"
+$SpId  = "<Enterprise application Object ID>"
+
+# mark the three Tessera mailboxes; the scope selects on this attribute
+foreach ($m in "tessera-alarms@wamason.com","tessera-steward@wamason.com","tessera-keys@wamason.com") {
+  Set-Mailbox -Identity $m -CustomAttribute1 "tessera-steward-read"
+}
+
+New-ServicePrincipal -AppId $AppId -ObjectId $SpId -DisplayName "tessera-steward"
+New-ManagementScope -Name "Tessera steward mailboxes" -RecipientRestrictionFilter "CustomAttribute1 -eq 'tessera-steward-read'"
+New-ManagementRoleAssignment -App $AppId -Role "Application Mail.Read" -CustomResourceScope "Tessera steward mailboxes"
+
+# check: True for a Tessera mailbox, False for yours
+Test-ServicePrincipalAuthorization -Identity $AppId -Resource tessera-alarms@wamason.com | Format-Table RoleName,InScope
+Test-ServicePrincipalAuthorization -Identity $AppId -Resource fsgeek@wamason.com      | Format-Table RoleName,InScope
+```
+
+Exchange may take a little while (up to about an hour) to apply a new assignment.
+
+## 4. Then the steward
+
+- Send me the application ID and tenant ID. They are identifiers, not secrets.
+- I get a token with the certificate and check two things: I can list `tessera-alarms@`, and Graph refuses your
+  mailbox.
+- I move the SNS alarm subscription to `tessera-alarms@` (Terraform variable `alarm_email`; this raises a D7
+  `Subscribe`). I confirm the subscription from the mailbox myself and then remove the old one.
+- After that, a D7 or any other alarm reaches the steward directly. You still get anything sent to the mailboxes you
+  read.
+
+**Exposure if the NUC key leaks:** whoever holds it can read the three Tessera mailboxes until the certificate is
+removed from the app. They can't read any other mailbox, and they can't send.
