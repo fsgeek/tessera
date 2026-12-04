@@ -2,7 +2,9 @@
 # (docs/decisions/2026-12-03-steward-read-only-identity.md; the read-only half of DEPLOY.md gate 1).
 #
 # The NUC authenticates with an X.509 certificate through IAM Roles Anywhere and receives one-hour credentials for a
-# role that can read Tessera's logs, metrics and alarm states, and nothing else.
+# role that can read Tessera's logs, metrics and alarm states, and nothing else. Deliberately no apigateway:GET: on
+# /apikeys it also allows ?includeValues=true, which returns client key secrets, and IAM cannot separate the two.
+# Key names come from Terraform state; a key made outside Terraform raises D7 (CreateApiKey).
 # The CA certificate is made locally (scripts/steward-ca.sh); only its public certificate is given here, read in place.
 
 variable "steward_ca_cert_path" {
@@ -74,11 +76,6 @@ data "aws_iam_policy_document" "steward_read" {
     sid       = "ReadAlarmsAndMetrics"
     actions   = ["cloudwatch:DescribeAlarms", "cloudwatch:DescribeAlarmHistory", "cloudwatch:GetMetricStatistics"]
     resources = ["*"]
-  }
-  statement {
-    sid       = "ListClientKeyNames"
-    actions   = ["apigateway:GET"]
-    resources = ["arn:aws:apigateway:${var.region}::/apikeys"]
   }
 }
 
