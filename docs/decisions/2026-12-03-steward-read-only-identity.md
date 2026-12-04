@@ -54,3 +54,11 @@ alarm's description must say so.
 2. Make the CA and the NUC's certificate; install `aws_signing_helper`; add profile `tessera-ro`.
 3. Check: as `tessera-ro`, the daily check works, and `s3 ls`, `dynamodb scan` and `kms sign` are each denied.
 4. Switch the scheduled check to `tessera-ro`.
+
+## Owner decision, 2026-12-04: the CA key is destroyed
+
+The steward's call: the CA private key was shredded on the NUC right after it issued the NUC's certificate (valid to
+2027-03-04). Renewal means a new CA and a new trust anchor (`scripts/steward-ca.sh`, then `terraform apply` in an
+administrative session), which fits the quarterly window rhythm. One less secret to keep. An automated security
+review also removed an `apigateway:GET` grant before anything was applied: on `/apikeys` it would have returned
+client key values (`includeValues=true`).
