@@ -22,4 +22,4 @@ req = urllib.request.Request("https://graph.microsoft.com/v1.0/" + sys.argv[2].l
 try:
     print(urllib.request.urlopen(req, timeout=30).read().decode()[:2000])
 except urllib.error.HTTPError as e:
-    print(e.code, e.read().decode()[:400])
+    print(e.code, e.read().decode())

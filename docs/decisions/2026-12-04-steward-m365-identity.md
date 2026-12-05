@@ -73,3 +73,12 @@ removed from the app. They can't read any other mailbox, and they can't send.
   `463c473c-52fa-4b93-a98a-f9e7036ad031`), certificate uploaded (thumbprint checked). Certificate login works
   (`scripts/steward-graph.py token`: token issued, no roles); Graph refuses mailbox reads (403), as it should before
   the Exchange scoping.
+- 2026-12-04: Exchange scoping done by the author (`Test-ServicePrincipalAuthorization`: InScope True for
+  `tessera-alarms@`, False for the author's mailbox). `tessera-alarms@` is a member of the `aws-tessera`
+  distribution group, so every AWS alarm reaches it. The alarm path is email after all: the alarms are already sent
+  as classical email, so reading them through Graph adds no exposure (the AWS log-group route was dropped).
+- 2026-12-05 00:37Z: **working.** The steward reads `tessera-alarms@` (the author's test message of 22:41Z); the
+  author's mailbox is still refused (403, no permissions granted). Graph showed nothing for about 2 h 45 min after the
+  assignment, even though Exchange's own test already said InScope True: expect that delay after any scope change.
+- Unverified, left open: whether Entra would have accepted an elliptic-curve certificate. RSA was used; neither is
+  post-quantum.
