@@ -1,7 +1,7 @@
-# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r2, 2026-12-07)
+# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r3, 2026-12-07)
 
 > **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
-> r2 answers Codex r1 (`docs/reviews/amendment-14/CODEX-r1.md`: seven HIGH, two MEDIUM; "sign after fixes"). Each
+> r3 answers Codex r2 (`CODEX-r2.md`, a scoped confirmation: "sign after fixes"; all fixes textual). r2 answered Codex r1 (`docs/reviews/amendment-14/CODEX-r1.md`: seven HIGH, two MEDIUM; "sign after fixes"). Each
 > finding was answered by narrowing a claim or **removing** mechanism where possible. The main removal: the second key
 > is authenticated **only out of band**, with no "continuity" route through a release, so the closed manifest needs
 > no new member and planned rotation is deferred to a later amendment.
@@ -21,8 +21,8 @@ of one key alone cannot then supply the other signature.
 **Not claimed:** protection for a relying party who still checks only P-256 (anyone using release 1's acquisition
 procedure); protection against a substituted checker or a substituted bootstrap; rollback resistance among genuine
 dual-signed releases. **Unchanged:** receipt formats, verifier rules, verdicts, the trust configuration and the window
-rules. After a P-256 break, receipts remain checkable by a relying party who retained independently authenticated
-verifier bytes (or an independently authenticated archive digest) and the receipt's original evidence, under the
+rules. After a P-256 break, receipts remain checkable by a relying party who retained the independently authenticated
+release archive (the verifier with its compiled trust configuration), or an independently authenticated digest of it, and the receipt's original evidence, under the
 original verification assumptions.
 
 ## A14.1 Registered text changed (quoted in full)
@@ -37,8 +37,9 @@ original verification assumptions.
 repository key or the issuing AWS account can use; the dated custody record names both keys and their access
 boundaries. Capture of an authority-channel credential grants no ability to sign a release, authorize a configuration
 hash, or replace the compiled trust root. CI is not the authenticity check. For a relying party running an
-independently obtained check that enforces both keys, distribution compromise requires valid signatures under both
-keys over the same archive; for any other relying party, it is as before. This is a stated boundary."
+independently obtained check that enforces both keys, with both keys authenticated out of band (R5, R5a),
+distribution compromise requires valid signatures under both keys over the same archive; for any other relying
+party, it is as before. This is a stated boundary."
 
 **(b) V1 Profile §5** (`V1-PROFILE.md:416-420`):
 > "Releases are signed by the **release key**, which neither the DNS credential, the repository key nor the issuing
@@ -67,14 +68,28 @@ is **preserved unchanged**: the OpenPGP signature format, rule O, the single-pri
 GnuPG 2.4.4 `gpgv` and its acceptance condition, the pre-execution requirement, R2's equalities, and the TEST
 rules.
 
-**(d) V1 Profile §15.9 R5** (`V1-PROFILE.md:1984-2003`), first bullet:
-> "A key or fingerprint that arrives with a release, on the same page as a release, or from the operational
-> environment authenticates nothing. … Such a key or fingerprint authenticates nothing, except a successor fingerprint
-> named by a conforming release verified under the currently authenticated key (Rotation, below)."
+**(d) V1 Profile §15.9 R5** (`V1-PROFILE.md:1984-2003`), first bullet, in full:
+> "The relying party's root of trust is the production key's **full v4 fingerprint**, obtained before and apart from
+> any release. A key or fingerprint that arrives with a release, on the same page as a release, or from the
+> operational environment authenticates nothing. The operational environment is assessed by actual roles,
+> credentials and release authorization, not by provider names; it includes at least the operational computer (the
+> NUC), this repository, DNS, the issuing AWS account and the GCP project that holds the slot-2 key, and another
+> provider's name does not by itself establish independence [AUTHOR COMMENT 2026-10-23, E9 row 6]. Such a key or
+> fingerprint authenticates nothing, except a successor fingerprint named by a conforming release verified under the
+> currently authenticated key (Rotation, below)."
 
-**Unchanged for the P-256 key.** **Not available for the SLH-DSA key:** its fingerprint is authenticated only by R5a.
-R5's "Initial bootstrap and rotation" and "Loss or compromise" bullets apply to the P-256 key as written. For the pair,
-A14.2 rule 4 adds to them.
+and R5's "Initial bootstrap and rotation" bullet: "A successor is authenticated by a conforming release verified under
+the currently authenticated key and naming the successor fingerprint in `release_key_successor`; subsequently acquired
+successor key material must match that fingerprint. The next release is signed by the successor."
+
+and the same successor sentence in Profile §5 (`V1-PROFILE.md:426-428`): "A successor is authenticated by a conforming
+release verified under the currently authenticated key and naming the successor fingerprint; subsequently acquired
+successor key material must match that fingerprint."
+
+**Becomes:** the first bullet is unchanged up to "independence [AUTHOR COMMENT …]." Its final sentence, and the
+successor sentences in R5 and §5, **apply to release 1's lineage only up to release 2. From release 2, the successor
+route is suspended for both keys:** `release_key_successor` must be null, and neither key can be replaced except by
+the loss-or-compromise route (A14.2 rule 4). The SLH-DSA key's fingerprint is authenticated only by R5a.
 
 ## A14.2 Registered change
 
@@ -91,7 +106,10 @@ A14.2 rule 4 adds to them.
      custody record before release 2: the **ORCID record** and the **Zenodo record** (each a separate record, each
      stating the same role ("Tessera verifier release key, second leg"), lineage (the release 1 lineage, from release
      2), algorithm and fingerprint). The DNSSEC TXT record may also carry it, but **does not count**: DNS is part of
-     the operational environment (R5).
+     the operational environment (R5). **A channel qualifies only if** neither its login credentials nor any
+     session for it are held in the operational environment, and it cannot be changed by any release authority. The
+     custody record states, before release 2, how each of the two is held. If either fails this test, release 2 waits
+     for a qualifying replacement channel.
    - The fingerprint and the policy ("from release 2, both keys required") are recorded in a dated **bootstrap
      record for the second leg**, which names release 1's bootstrap record by hash and is published and
      OpenTimestamps-stamped. As R5 says, publication and stamping date the record; they do not authenticate it.
@@ -99,9 +117,13 @@ A14.2 rule 4 adds to them.
      bootstrap record, the relying party stops until an authenticated resolution exists. The channels share one
      holder (the author). That is stated, not solved.
    - **The trust path for the checker itself:** a relying party performs the first acceptance of release 2 with
-     **its own tools** (an independently obtained `gpgv` and an OpenSSL ≥ 3.5, or equivalents) and the two
-     out-of-band fingerprints, **before** running any code from the archive, as release 1's published procedure
-     already does for P-256. The release tool inside release 2 is then trusted only because the archive containing
+     **its own tools** and the out-of-band fingerprints, **before** running any code from the archive, and that
+     acceptance must apply the **full** R3 and R3a predicates, not just two successful signature commands: exactly
+     one unarmored v4 signature packet by the authenticated primary key (rule O; `gpg --list-packets` with
+     independent tools), `gpgv` with a keyring holding only that key, an SLH-DSA file of exactly 29,792 bytes that
+     verifies under the authenticated SLH-DSA key (OpenSSL ≥ 3.5), and the key bytes' fingerprints checked. The
+     published procedure states these steps, as release 1's page does for P-256, and A14.3's evidence covers that
+     procedure, not only the embedded tool. The release tool inside release 2 is then trusted only because the archive containing
      it passed that check.
 3. **Release 1 remains what it was.** Its single-signature acceptance, under R3 as written, stays valid for release 1
    only. A relying party still using release 1's acquisition procedure is protected only by P-256. The relying-party
