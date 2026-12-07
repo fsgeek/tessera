@@ -59,6 +59,13 @@ author's answers are quoted and dated.
 Each of the three was set by the author after checking the fingerprint against his paper ceremony record. R5's
 two-channel rule is met.
 
+**Control of the two qualifying channels (for A14 R5a, the second release key).** The author, 2026-12-07: neither
+the ORCID nor the Zenodo account is logged in on wam-nuc, "nor have _ever_ been logged in" there. Neither account's
+credentials are held by the repository, DNS, the issuing AWS account or the GCP project. So both meet R5a's
+channel-control test. For A14 the DNS record (3) may carry the second key's fingerprint but does not count. Stated,
+not solved: Zenodo's record was created under the author's ORCID, so the two channels share one holder, and possibly
+one login path.
+
 ## Future direction: channels in other jurisdictions (owner decision, 2026-11-29)
 
 If Tessera is used, the fingerprint channels should spread across jurisdictions (the author, 2026-11-29: Brazil,
