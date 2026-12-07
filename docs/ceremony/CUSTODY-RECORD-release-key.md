@@ -62,9 +62,10 @@ two-channel rule is met.
 **Control of the two qualifying channels (for A14 R5a, the second release key).** The author, 2026-12-07: neither
 the ORCID nor the Zenodo account is logged in on wam-nuc, "nor have _ever_ been logged in" there. Neither account's
 credentials are held by the repository, DNS, the issuing AWS account or the GCP project. So both meet R5a's
-channel-control test. For A14 the DNS record (3) may carry the second key's fingerprint but does not count. Stated,
-not solved: Zenodo's record was created under the author's ORCID, so the two channels share one holder, and possibly
-one login path.
+channel-control test. For A14 the DNS record (3) may carry the second key's fingerprint but does not count. The two are
+linked only by the author's registration of his ORCID iD on his Zenodo account. ORCID is **not** used as a login for
+Zenodo: the two accounts have separate credentials (author, 2026-12-07). Stated, not solved: both channels share one
+holder, the author.
 
 ## Future direction: channels in other jurisdictions (owner decision, 2026-11-29)
 
