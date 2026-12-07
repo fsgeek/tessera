@@ -1,0 +1,312 @@
+You are reviewing a draft owner decision for Tessera, an attestation service, before it is carried out at an offline key sitting. Be adversarial and specific. You cannot read files; everything you need is inline below.
+
+Review for: (a) false or overstated claims, especially about what a P-256 break would and would not expose; (b) gaps in the plan (key generation, custody, fingerprint publication, the re-anchoring statement, dual-signed releases, the key-assertion cosignature); (c) whether "release 2 and later require both signatures" creates a new single point of failure or a downgrade path (e.g. a relying party with an old release tool, or a release with only one signature); (d) parameter choice SLH-DSA-SHA2-256s vs alternatives (LMS/XMSS stateful, 128s/192s); (e) anything the registered texts excerpted below forbid or require that the draft ignores.
+
+Answer with a numbered list of findings, each marked HIGH / MEDIUM / LOW, quoting the sentence you object to, then a short verdict. Do not rewrite the document.
+
+=== DRAFT DECISION ===
+# A hash-based authorship key beside the P-256 keys (OWNER DECISION DRAFT, 2026-12-05)
+
+> **Status: DRAFT** by the steward (Claude Opus 5.5). Carried out at the release-2 sitting (target end of December,
+> flexible). Codex reviews it before that sitting. Whether item 3 needs an amendment, beyond a dated decision, is
+> to be settled against the registered release-authority text (A9.5) before the sitting.
+
+## Why
+
+The NSA advisory of 2026-12-02 named no algorithm. The industry response that week (major companies backing NIST PQ
+adoption; Cloudflare moving its post-quantum deadline, authentication included, from 2029 to 2027) makes reliance
+on classical keys a live risk. Tessera's classical-only keys are the **release key** (YubiKey B, ECDSA P-256) and the
+**repository root key** (YubiKey A, P-256, the git key assertion), plus DNSSEC, which we don't control.
+
+**What a P-256 break would expose, and what it would not:**
+- **Not historical receipts.** A receipt needs ML-DSA-65 as well as P-256. Its time comes from a Bitcoin anchor that
+  can't be backdated. The verifier requires the key-assertion commit to be anchored at least six blocks before the
+  receipt, so a forged assertion would be anchored at the time of forgery. Every receipt, the key-assertion commit
+  and release 1's archive already have witnesses outside our control (Bitcoin via OpenTimestamps).
+- **Authorship going forward:** a forged future verifier release (one that answers `VALID_STRICT` to anything) or a
+  forged future key assertion. That is what this decision protects.
+
+## Decision
+
+1. **Generate an SLH-DSA key (FIPS 205) offline** at the release-2 sitting, on the live-boot machine, and keep it
+   offline on encrypted media in the same custody arrangement as the YubiKeys. Parameter set: **SLH-DSA-SHA2-256s**
+   (category 5; signatures about 30 KB, slow signing, which is irrelevant for something signed a few times a year).
+   It is stateless, so there is no state to lose on an offline key, unlike LMS or XMSS. Its fingerprint (SHA-256 of
+   the public key) goes into the same three channels as the release key (ORCID, Zenodo, the willay.org DNSSEC TXT).
+2. **Re-anchoring statement** (in the spirit of RFC 4998, renewing protection before an algorithm weakens): at the
+   same sitting the new key signs a short statement naming today's chain heads: the repository HEAD, the
+   key-assertion commit, release 1's archive SHA-256, and the receipt ids issued so far. The statement and its
+   signature are OpenTimestamps-anchored and committed.
+3. **Release 2 and later carry both signatures** (P-256 on YubiKey B, and SLH-DSA), and `release_tool.py acquire`
+   requires both. This changes how releases are authorised, so it is recorded as a dated decision. An amendment is
+   added if A9.5's text requires one.
+4. **Key assertions:** the successor window's key-assertion commit gets an SLH-DSA cosignature (a detached signature
+   committed beside it). The V1 verifier does not check it; it is evidence for an adjudicator.
+5. **Not done:** moving the YubiKeys to RSA-4096. Shor's algorithm breaks RSA as it breaks P-256. RSA would help only
+   against a classical, curve-specific break, which is speculation, and it would cost a key ceremony. The hash-based
+   key covers both cases.
+6. **Federation** (V2): require k-of-n signatures from members whose algorithms rest on different hardness assumptions
+   (hash-based, lattice, classical), as sketched on 2026-12-03.
+
+## Checked so far
+
+- 2026-12-05, on the NUC (OpenSSL 3.5.5): SLH-DSA-SHA2-{128,192,256}{s,f} available. A 128s test key signed in
+  0.86 s (7,856-byte signature), verified, and refused a changed message. The test key was destroyed.
+- **Open:** the live-boot (Tails) image's OpenSSL version must support SLH-DSA (3.5 or later). Check at the
+  rehearsal. If it doesn't, bring a verified static OpenSSL build, or generate on a freshly booted, offline,
+  dedicated machine instead.
+
+=== V1 CONTRACT §2-§4 (guarantees, limits, failure model) ===
+## 2. Guarantees
+
+**Conditions.** Every guarantee assumes the registered cryptographic, key-use, authority, chain-history and
+distribution assumptions (A9:32–52, A9:128–136). In particular: nobody misused the service's signing capability,
+SHA-256 and OpenTimestamps hold, and the checker's verifier release is authentic.
+
+When those hold, a checker who has the receipt, the published verifier and its trust configuration can establish:
+
+| # | Guarantee | Source |
+|---|---|---|
+| G1 | **Exact bytes.** The receipt binds these exact bytes. Change one bit and the check fails. | C1 |
+| G2 | **Presented to Tessera.** The bytes were presented to the Tessera V1 service at some issuance. | C2 |
+| G3 | **Both signatures.** Both of the service's keys signed. A missing, stripped or swapped signature fails. | C3 |
+| G4 | **The keys were Tessera's.** DNSSEC (`_tessera-v1.wamason.com`, at the snapshot's own anchored time) and a signed git commit (at its own evidence time) named the keys for the service's domain. The git commit was in the Bitcoin chain at least 6 blocks before the receipt. | C4, A10.6 |
+| G5 | **Existed by a block.** The signed bytes and both signatures existed before a specific Bitcoin block: the lowest-height qualifying block in the presented proof, confirmed 6 deep. | C5, A10.1, A10.5 |
+| G6 | **A real-time bound, under an unchecked assumption.** A-UTC says at least one of that block and its 5 successors has a time stamp at most 2 hours behind when it was made. If A-UTC holds, the bytes existed before U (the latest of those 6 times, plus 2 hours). U is reported separately and never changes the verdict. | A10.1.1 |
+| G7 | **Window, two checks only.** The declared issue time is not before the keys' window opened, and the chain time T is not after it closed. This does not prove the signing happened inside the window. | C4, A10.2 |
+| G8 | **No Tessera needed.** The verdict depends only on the inputs above. | C6 |
+| G9 | **A typed verdict.** Once the trust configuration is authenticated, the verifier returns `VALID_STRICT`, `INVALID` or `UNVERIFIABLE`, with a reason code and `revocation: NOT_EVALUATED`, `historical_security: NOT_EVALUATED`, `standing: ABSENT/NOT_ISSUED_IN_PROFILE`. Missing required evidence prevents acceptance. A valid receipt still leaves everything in §3 unestablished. If the trust configuration is not authenticated, there is no receipt verdict. | C7; A9.5 trust-configuration authority; V1-PROFILE §5 (`TRUST_CONFIG_UNAUTHENTICATED`) |
+| G10 | **Honest receipts cannot be moved.** If an attacker takes over the DNS and git authority records while the service's own keys stay secret and unmisused, it cannot move honestly signed frames to other keys or bytes, or change their signer sets, whether they were signed before or after the takeover. | A10.4 |
+**No G11.** The service-key listing (A10.4.1) is not in V1, by the author's ruling of 2026-10-23 (E9 row 2,
+`docs/reviews/e9-packet/AUTHOR-RULINGS.md`; `docs/decisions/2026-10-19-listing-cut.md`). G10 holds while the independent release boundary of A9.5 holds.
+**New receipts under an attacker's own keys pass when both authority channels are captured.**
+
+## 3. Not guaranteed
+
+Each of these is a deliberate limit, not a missing feature.
+
+- **Who submitted the bytes**, or that a replayed receipt suits the current transaction (case f).
+- **What the bytes mean**, or that they are true. A contract inside the bytes is the checker's to verify (cases i, i′).
+- **That a key was not revoked** (cases e, e′).
+- **That an algorithm or a key was still safe** when it signed.
+- **Any lower time bound or priority.** "Existed by" is never "existed after" or "came first".
+- **Real time without A-UTC.** Without it, only chain order is claimed.
+- **Standing** of any kind.
+- **Separate control of the two keys.** One controller holds both. Capturing the issuing AWS account means both
+  slots can sign.
+- **Visibility.** Publishing the authority records is the issuer's duty; the verifier does not check it. V1
+  guarantees no detection or public exposure of a capture, of new receipts, or of a release given to one party.
+- **That DNSSEC shows publication before issue.**
+- **Anything after a Bitcoin reorganization of 6 or more blocks.**
+- **Continuous issuance.** Issuance runs in windows of at most 90 days. Between windows there is a period in which new
+  requests are refused, normally of more than nine days; its dates are announced in advance. Receipts already issued
+  are unaffected. (Registered text of A12.2 item 7, added 2026-12-03 by the steward; it had been missing.)
+- **Renewal, degraded modes, or wrappers.** These are refused (`UNVERIFIABLE`), including honest ones (cases d2, h:
+  the two registered false rejects).
+- **One receipt per presentation.** A receipt id (SHA-256 of `A_sig`) names a receipt, not a presentation. Signing
+  is randomized, so the same honest frames can carry more than one valid signature set and therefore more than one
+  valid receipt, each with its own T. Each still meets G1–G10. (Owner, 2026-10-19, from finding E-02 of the first
+  real run.)
+- **Stability of T and U across different proofs.** A different proof or pin set can select a different block.
+- **Protection for a checker who skips authenticating the verifier release** or runs a substituted one.
+
+## 4. Failure model
+
+| Failure or attacker | What still holds |
+|---|---|
+| Tessera disappears | Everything in §2, if the holder kept the receipt and the verifier release. Reconstruction after the project dies is not demonstrated. |
+| Attacker alters a receipt or moves its signatures | Rejected (G1, G3, G10). |
+| Attacker uses its own keys, authority records not captured | Rejected: the required authority evidence does not name them (G4). |
+| Attacker captures both DNS and git authority records | Honest receipts protected (G10). New receipts under its own keys **pass** (the listing was cut). |
+| Attacker captures the issuing AWS account | **Not protected.** It can issue receipts that verify. |
+| Attacker steals the release key | Not protected: it can publish releases with a trust configuration of its choosing. This is distribution compromise, which A9 excludes (A9:47–52). A checker who installs no later release is unaffected. |
+| Bitcoin miners lie about time | G5 holds (chain order). G6 holds only under A-UTC. |
+| Bitcoin reorganizes fewer than 6 blocks | G5 holds. |
+
+## 5. Pairing: where each guarantee is checked
+
+=== V1 PROFILE §5 trust configuration and release authority (excerpt) ===
+## 5. Trust configuration
+
+It ships with the verifier and is never read from the bundle. [A9:154; SPEC R-5.8:1217; SPEC R-2.17:262] It holds:
+
+| # | Item | Source |
+|---|---|---|
+| 1 | Root KSK-2017 | [A9:154-155; DD:66] |
+| 2 | Root KSK-2024 | [A9:154-155; DD:66] |
+| 3 | Repository entries: D = `wamason.com`, the repository key, an inclusive signing interval | OWNER PROFILE DECISION 2026-10-13 (section 6.3); A9.5 repository entries; [A9:68-69] |
+| 4 | A versioned set of pinned mainnet header hashes, authenticated by the release allowlist | [A9:155; DD:66]; A9.5 trust-configuration authority |
+| 5 | ~~The parameters δ, ε, k~~ | moved to the frozen spec catalog (section 1) [OWNER 2026-10-14, G12] |
+
+*Dated correction 2026-10-14:* item 5 previously read "The parameters δ, ε, k [A9:217; SPEC R-5.8:1217]". A
+trust-configuration release can be extended, so verdict-deciding parameters now live in the frozen spec catalog,
+which cannot. Item 3 previously read "The pair (D, repository root key)"; A9.5's repository entries also carry a
+signing interval.
+
+- **Authority: independent release allowlisting** (A9.5 "Trust-configuration authority", OWNER DECISION 2026-10-14).
+  The trust configuration is authenticated independently of the bundle and of both authority-channel credentials.
+  Each verifier release compiles in the SHA-256 of exactly one trust configuration; the config file itself carries no
+  signature. Releases are signed by the **release key**, which neither the DNS credential, the repository key nor the
+  issuing AWS account can use; the dated custody record names that key and its access boundary. Capture of any
+  authority-channel credential grants no ability to sign a release, authorize a configuration hash, or replace the
+  compiled trust root or policy catalog. CI is not the authenticity check. Compromise of the release key is
+  distribution compromise, a stated boundary (A9 "The boundaries"). [OWNER 2026-10-14, G08]
+  - A config whose SHA-256 is not the compiled hash, or that fails the section 15.5 schema, makes the verifier refuse
+    to run with exit error `TRUST_CONFIG_UNAUTHENTICATED`: no verdict.
+  - Bootstrap: the production release key's full v4 fingerprint is published through at least two channels
+    independent of the operational environment and recorded in the dated first-production-release bootstrap record
+    (section 15.9 R5; A10.4.2). The freeze record does not contain it. Initial bootstrap authenticates the first
+    production key. A successor is authenticated by a conforming release verified under the currently authenticated
+    key and naming the successor fingerprint; subsequently acquired successor key material must match that
+    fingerprint. Loss recovery starts a separately authenticated release lineage and does not establish continuity
+    with the old lineage (section 15.9 R5). [OWNER 2026-10-19, §14.2 item 2; A10.4.2 "Bootstrap record"; OWNER
+    2026-10-19, PR-05] *(Was, 2026-10-19: "A new release key is introduced only by a release signed by the current
+
+=== Release-key custody record ===
+# Custody record: the production release key (dated 2026-11-30)
+
+The dated public record of custody required by A10.4.2 and the custody procedure
+(`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md` §6, §8). It contains no secret and no physical location. The steward has not been told, and must not be told, where anything is kept; the
+author's answers are quoted and dated.
+
+## The key
+
+- **Fingerprint:** `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E`. One v4 ECDSA P-256 primary key, no subkeys
+  (profile §15.9 R3).
+- **Generated:** 2026-11-10, in the key ceremony (`docs/ceremony/2026-11-10-operator-data.md`), on the card, offline,
+  on the Pangolin under Tails.
+- **Access boundary:** the key is usable only with the card and its PIN, offline. Neither the DNS credential, the
+  repository key (`6BDA 2155 … F92A D30A`, YubiKey A), nor the issuing AWS account can use it (A10.4.2; registered row
+  34).
+
+## Custody mode
+
+- **Primary in use: the card.** YubiKey 5, OpenPGP function, ceremony letter **B**, serial 39975596, white tag
+  (`docs/V1-OPERATIONS-RUNBOOK.md` §1 maps the ceremony letters to the runbook's numbers; the release key has no
+  number).
+- **Backups:** two encrypted copies (LUKS2, aes-xts-plain64), each on its own medium, written and restored PASS at the
+  ceremony. They are kept in two different places, neither with the NUC; one is out of reach of a fire at home.
+  Off-site since **2026-11-11**, the day after the ceremony (author, 2026-11-29).
+
+- **Continuity:** recovery of both keys depends on the key holder alone; accepted for the V1 trial (author,
+  2026-12-02). Receipts already issued stay verifiable regardless.
+
+## Procedure and signing setup
+
+- **Procedure:** `docs/V1-RELEASE-PROCEDURE.md` at commit `79e485c`, SHA-256
+  `98633d5aa1508c199fd75e6623720b7131a036527052620dd4133b064e853048`, with owner decisions 1-7.
+- **Signing setup:** the Pangolin (System76), booted from a Tails stick that has only ever run Tails; Part 1 online
+  over Tor, Part 2 a fresh boot with the network off; INPUT and OUT sticks that have never been in the NUC; the
+  signing script `docs/ceremony/sign-release.sh` `9f249fcb…3bb9fd44`, run only after its hash matched the approved
+  change list. No `gpgv` in the session (decision 3). `baseline` and `sources` on a second machine over direct HTTPS
+  (decision 7).
+- **The credential check** (custody §5, written when a persistent laptop was planned): the signing machine runs only
+  amnesic Tails, with Persistent Storage never unlocked, so it holds no stored credentials between sessions.
+  Persistent Storage was never enabled on the Tails stick (the default; author, 2026-11-29). The Part 0 machine
+  (gazelle) signs nothing and holds no key; it reports two checks of public data, and shares nothing with the NUC
+  (author, 2026-11-29). The §5 credential check is not applied to it: "it's only used to verify public information
+  that we verified on other machines via other channels" (author, 2026-11-29).
+
+## Fingerprint channels (R5: at least two, independent of the operational environment)
+
+1. The author's ORCID record, `https://orcid.org/0000-0002-0651-5019`, verified three ways
+   (`docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md`).
+2. **Zenodo record `10.5281/zenodo.24683403`**, created by hand by the author on 2026-11-30 under his ORCID, not from
+   a GitHub release; Zenodo's links run outward to GitHub and ORCID, so neither can log in to it. The authoritative
+   record is this DOI, not any other Zenodo record. Checked by the steward from outside, 2026-11-30: creator ORCID
+   `0000-0002-0651-5019`; the fingerprint in the description; the key file byte-identical to
+   `docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc` (SHA-256 `1a817ae3…160cf6f3`).
+3. **DNS: `_tessera-release-key.willay.org` TXT `CADC96CF002355F8E83FE97FAFF80961D825035E`**, DNSSEC-signed. willay.org
+   is under a registrar account the operational environment does not hold (Namecheap DNS; moved off the Cloudflare
+   account that serves wamason.com on 2026-11-29/30). Checked by the steward, 2026-11-30: `delv` "fully validated"
+   through 1.1.1.1 and 9.9.9.9 (DS 18181 at `.org` matches the zone's KSK).
+
+Each of the three was set by the author after checking the fingerprint against his paper ceremony record. R5's
+two-channel rule is met.
+
+## Future direction: channels in other jurisdictions (owner decision, 2026-11-29)
+
+If Tessera is used, the fingerprint channels should spread across jurisdictions (the author, 2026-11-29: Brazil,
+China, India), held by an agent in each country, so that no one court, regulator or coerced person can change all of
+them. It is the author's principle for the signing channels, applied to publication (`docs/band-1-docket.md`,
+2026-09-06: "anything that requires all three to agree is socio-politically resistant to compromise"). Conditions:
+the agents are independent of each other and of the author (three agents taking instructions from one person are one
+channel); each channel is under its agent's own credentials; each agent checks the fingerprint against the author's
+paper or a signed statement before publishing it, rather than copying it.
+
+## Records
+
+- Rehearsals: 2026-11-26 (stopped at `gpgv`), 2026-11-28 (`docs/releases/v1-1/evidence/rehearsal-2026-11-28.md`).
+- First signing: release 1, 2026-11-29 (`docs/releases/v1-1/evidence/production-signing-2026-11-29.md`).
+- Open protocol issues: `docs/ceremony/PROTOCOL-ISSUES.md`.
+
+=== A3.6 algorithm agility (excerpt) ===
+## A3.6 Algorithm agility and the post-quantum path
+
+**The deferral ruled safe, and what makes it safe.** The PQ signature
+implementation is deferred from the proof of concept and **gates the
+production version** — the demonstrated capacity to add an algorithm
+is the registered "future resistant" claim, not a bet on which
+algorithm survives. (The cloud leg's path is integration, not
+construction: KMS ML-DSA support is already recorded in the original
+§3.1. The portable GPG leg is the real gap; OTS is the independent
+temporal anchor and does not fill a signing gap.) Hybrid classical+PQ
+dual signing is explicitly deferred to a deployment profile or later
+amendment — with a clear conscience, recorded here.
+
+**What Band 0 carries now:**
+
+1. **Identifier-binding invariant.** The algorithm identifier and all
+   parameters that affect interpretation are unambiguously parsed and
+   cryptographically bound to the exact signed object. No substitution
+   or alternative interpretation may preserve verification. P3 already
+   requires the identifier inside the signed bytes; P8's framing proof
+   and golden-vector design must identify its exact encoding. A
+   mandatory canonical-payload field is the current implementation
+   candidate because it preserves P8's four-field frame, but the
+   amendment does not freeze that tactic before the proof and vectors.
+   `[AUTHOR DECISION — revised -- 2026-08-08]` The adopted ruling required
+   A3 to pin the identifier's location (frame field vs payload field)
+   rather than leave it split across two property statements. As
+   proposed here, this section pins the **location** — inside the
+   canonical payload under P3's obligations; P8's four-field frame
+   layout is unchanged — and leaves open only the exact **encoding**,
+   which P8's framing proof and golden vectors must fix before Band 0
+   exit.
+2. **The verdict boundary (adopted, exact):** `UNVERIFIABLE` for
+   exactly one case — a well-formed, correctly bound, but unsupported
+   algorithm identifier. `INVALID` for: missing identifier;
+   identifier/signature encoding mismatch; malformed parameters; an
+   identifier prohibited by applicable policy; substitution of the
+   signed identifier; a known algorithm whose signature fails.
+3. **Landed twice:** a software red-bar suite verifying the
+   signing-provider interface with the PQ implementation stubbed; and
+   the formal model's P4-partition transition with a broken companion
+   — a verifier that fail-opens past an unknown algorithm must go red.
+4. **The canary never graduates:** one permanently reserved
+   unrecognized algorithm identifier remains in the test suite after a
+   real PQ provider lands, so the `UNVERIFIABLE` path is exercised
+   forever. A conformance vector ships in the bundle's fixed floor:
+   "a signature in an algorithm you do not know; the correct verdict
+   is `UNVERIFIABLE`."
+
+---
+
+=== A9.5 / A9.6 excerpts mentioning release, trust configuration, allowlist ===
+324-  is published but did not sign is informational, never a failure. The trust configuration records signing and
+325-  reliance periods separately from publication and revocation dates.
+326:- **Trust-configuration authority** (OWNER DECISION 2026-10-14, after `docs/reviews/spec-sufficiency/` F04). The
+327-  trust configuration is authenticated independently of the bundle and of both authority-channel credentials. Each
+328-  verifier release compiles in the hash of its configuration. Releases are authenticated by a key that neither the
+329-  DNS credential, the repository key nor the issuing AWS account can use; the dated custody record names that key
+330-  and its access boundary. Capture of an authority-channel credential grants no ability to sign a release,
+331-  authorize a configuration hash, or replace the compiled trust root. CI is not the authenticity check. Compromise
+332:  of the release key is distribution compromise, a stated boundary.
+333-- **Trust configuration is append-only** (OWNER DECISION 2026-10-13). Trust configuration entries are append-only: KSKs, header
+334-  pins and repository keys are never removed, and finalized period endpoints never change. Repository trust entries
+335-  name D, the key and an inclusive signing interval; the git assertion passes this trust check if some configured
+336-  entry for D verifies gpgsig and its interval contains the signed commit's own verified anchored time. Repository
+337-  entries have no KSK-style reliance extension. Unknown material cannot establish this required check. Append-only
+338-  extensions preserve previously usable trust witnesses; newly covered evidence can improve an earlier UNVERIFIABLE
+339-  result. Exact stable-field identity remains the contract for identical declared inputs. Closing an open period must
+340-  not retrospectively exclude evidence previously accepted under that entry; the pre-freeze configuration records the

@@ -48,3 +48,60 @@ on classical keys a live risk. Tessera's classical-only keys are the **release k
 - **Open:** the live-boot (Tails) image's OpenSSL version must support SLH-DSA (3.5 or later). Check at the
   rehearsal. If it doesn't, bring a verified static OpenSSL build, or generate on a freshly booted, offline,
   dedicated machine instead.
+
+## Revision r2 after Codex review r1 (2026-12-07; `docs/reviews/hash-based-key/CODEX-r1.md`)
+
+Findings are answered by narrowing a claim or stating a rule, not by adding mechanism, wherever that suffices.
+
+**Claims narrowed (findings 4, 5, 13):**
+- "Not historical receipts" becomes: a P-256 break alone cannot change the bytes or signer set of an already anchored,
+  honestly dual-signed receipt, **for a checker who retained the receipt and an already authenticated verifier
+  release**, while ML-DSA, SHA-256 and the chain history hold. A checker who reconstructs trust **after** the break
+  from a newly obtained P-256-signed release can be fooled. The anchor proves existence by a block. It does not
+  prove who published the release.
+- The six-block spacing does not date a forgery. Someone who breaks the repository root key (P-256) can forge a key
+  assertion, anchor it, wait out the spacing and issue **fresh** receipts under keys they control, provided they also
+  have a qualifying DNS witness. That is V1's existing capture residual (contract §2, "both authority channels
+  captured"), reachable by breaking the algorithm instead of capturing the account. It produces fresh receipts, not
+  receipts that look old.
+- The hash-based key protects release authentication only for checkers that already enforce the two-key policy, and
+  only while the SLH-DSA key stays secret.
+
+**Decided (findings 1, 2, 3, 6, 7):**
+- **An amendment (A14), not only a decision** (finding 1): mandatory dual authorisation changes A9.5's release
+  authority and Profile §5's compromise boundary. A14 is drafted, reviewed and signed by the author before release 2.
+- **Downgrade** (finding 2): the two-key policy and both fingerprints are published **outside the archive**, in the
+  three channels and in release 1's authenticated relying-party guide. An acquirer with the policy refuses a
+  release that lacks either signature, has an invalid one, or has signatures over different manifests. Both
+  signatures cover the same canonical release manifest: lineage, version, archive digest, trust-configuration digest.
+  A release-1 acquirer doesn't know the policy and remains P-256-only. The page and guide say so, and tell checkers to
+  update their acquirer by independently authenticated digest. There is no fallback to P-256-only once the policy is
+  known.
+- **Liveness** (finding 3): if either key is lost or unusable, no release is made under the remaining key alone. A new
+  lineage starts, with a new bootstrap. That is the existing loss rule, applied to both legs. A planned replacement
+  while both keys work is signed by both old keys. Holders of an authenticated verifier keep verifying historical
+  receipts.
+- **Bootstrap** (finding 6): the published record names the algorithm (SLH-DSA-SHA2-256s), the encoding (DER
+  SubjectPublicKeyInfo), the fingerprint (SHA-256 of that DER), the role (release, second leg) and the activation
+  (release 2). Release 2's own guide restates it. A checker who arrives after P-256 is suspect must confirm the
+  fingerprint in **two** of the three channels and should treat DNSSEC as an authenticator only if its chain's
+  algorithms are still trusted. The three channels share one holder (the author). That remains stated, not solved.
+- **Access boundary** (finding 7): the SLH-DSA key is a software key, exposed to the live-boot host while unlocked,
+  unlike the card's key. **Accepted for V1, and recorded in the custody record:** a compromised signing environment
+  could take both legs at once. Before production: a rehearsal on the exact boot image (OpenSSL provider present,
+  entropy ready); then a restore from each encrypted copy, checked by reproducing the fingerprint and verifying a test
+  signature.
+
+**Specified for the sheets (findings 8, 9, 10, 11, 12):**
+- Re-anchoring statement: exact signed bytes and a cutoff; it names the repository, commit ids (full hex), release 1's
+  archive digest and a canonical receipt inventory (or its hash, with the inventory committed). It records which
+  original witnesses were checked. It is separate adjudication evidence, not a receipt renewal (V1 refuses wrappers).
+- Key-assertion cosignature: a canonical statement naming the exact commit, repository, domain, window and
+  algorithm, signed and published in a **later** commit, and anchored. The V1 verifier does not enforce it.
+- Release signatures: pinned encoding and payload. Tests (written by another model family) cover a stripped
+  signature, mismatched manifests, substituted parameters and a legacy client. Acquisition failures are distinct from
+  receipt verdicts.
+- Parameter set kept: 256s (29,792-byte signatures; category 5 for this leg only). LMS/XMSS stay rejected: SP 800-208
+  requires non-exportable hardware generation, which conflicts with the encrypted-copy recovery we use.
+- Federation (finding 14): the V2 predicate must require diversity in **every** qualifying quorum, not just k-of-n.
+  This is noted in `docs/V2-CANDIDATES.md`.
