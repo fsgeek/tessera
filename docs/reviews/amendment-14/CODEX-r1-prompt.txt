@@ -1,0 +1,351 @@
+Review this draft pre-registration amendment (A14) for Tessera, an attestation service, before the author signs it. Be adversarial and specific. Everything is inline; you cannot read files.
+
+Check: (a) does it quote and change every registered sentence it must (A9.5 trust-configuration authority, Profile §5, §15.9 R3/R5), and does it contradict any registered text excerpted below; (b) downgrade paths: acquirers, release 1, rollback to an older release, a counterfeit acquirer; (c) the bootstrap of the second key: continuity vs out-of-band, conflicting records; (d) loss and replacement rules: can either key's holder or loss halt or subvert releases; (e) any claim that is false or promises more than holds. Prefer findings answerable by narrowing a claim over ones that add mechanism; say which. Numbered findings, each HIGH / MEDIUM / LOW, quote the sentence, then a one-line verdict: sign as is / sign after fixes / do not sign.
+
+=== DRAFT A14 ===
+# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r1, 2026-12-07)
+
+> **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
+> Source: `docs/decisions/2026-12-05-hash-based-authorship-key.md` (r2, after `docs/reviews/hash-based-key/CODEX-r1.md`).
+> The author's first commit containing the final text is its signing act (the A11 convention). Layered on the original
+> and Amendments 1–12 (A13 was withdrawn), none of which is edited. Every registered sentence this amendment changes is
+> quoted with its locator. All times are UTC.
+
+## A14.0 Why, in one paragraph
+
+Verifier releases are authenticated by one ECDSA P-256 key (YubiKey B). A break of P-256, classical or quantum, would
+let someone sign a counterfeit release that answers `VALID_STRICT` to anything. This would fool any checker who
+acquires a release after the break. Receipts already held with an already authenticated verifier are not affected.
+This amendment adds a second release signature from SLH-DSA (FIPS 205), whose security rests only on the hash
+function, and requires both. It changes no receipt verdict, no receipt format and no verifier rule. It changes only
+how a release is authenticated when it is acquired.
+
+## A14.1 Registered text changed
+
+- A9.5, "Trust-configuration authority" (`phase-0-prereg-amendment-9.md:326-332`): "Releases are authenticated by a
+  key that neither the DNS credential, the repository key nor the issuing AWS account can use; the dated custody
+  record names that key and its access boundary. … Compromise of the release key is distribution compromise, a stated
+  boundary."
+- V1 Profile §5 (`V1-PROFILE.md:416-420`): "Releases are signed by the **release key**, which neither the DNS
+  credential, the repository key nor the issuing AWS account can use … Compromise of the release key is distribution
+  compromise, a stated boundary".
+- V1 Profile §15.9 R3 (the release signature) and R5 (out-of-band authentication of the production key; successor
+  and loss rules, also restated at `V1-PROFILE.md:423-429`).
+
+## A14.2 Registered change
+
+1. **Two release keys, one role.** From release 2 on, a production verifier release is authenticated by **both**:
+   - the existing OpenPGP v4 ECDSA P-256 release key (R3 unchanged: a detached binary signature of type 0x00 over the
+     exact archive bytes);
+   - an **SLH-DSA-SHA2-256s** key (FIPS 205, pure mode, empty context string): a detached signature over the **same
+     exact archive bytes**.
+   Both signatures cover the whole archive, including its manifest and the compiled trust-configuration hash, so they
+   are bound to the same release. Neither key is usable by the DNS credential, the repository key or the issuing AWS
+   account. The custody record names both keys and their access boundaries.
+2. **Acquisition requires both.** An acquirer that knows the two-key policy (rule 4) accepts a production release only
+   if both signatures verify under the two authenticated keys. A missing signature, an invalid one, one that verifies
+   under any other key, or a signature over different bytes is refused, with the acquisition error `RELEASE_SIG`.
+   That error is distinct from every receipt verdict. There is no fallback to one signature.
+3. **The SLH-DSA key's identity.** Its fingerprint is the SHA-256 of its public key's DER SubjectPublicKeyInfo
+   encoding (lowercase hex). The algorithm identifier is SLH-DSA-SHA2-256s.
+4. **Bootstrap of the second key (amends R5).** The SLH-DSA key is authenticated in two independent ways:
+   - **Continuity:** release 2, signed by the currently authenticated P-256 key, names the SLH-DSA fingerprint and
+     states the two-key policy. A checker who authenticated release 1 thereby authenticates the second key.
+   - **Out of band:** the fingerprint and the policy are published in at least two channels independent of the
+     operational environment (today: ORCID, the Zenodo record, the DNSSEC-signed `_tessera-release-key.willay.org`
+     TXT), and in a dated bootstrap record. A checker arriving after P-256 is suspect must use this route, confirm
+     the fingerprint in two channels, and should rely on DNSSEC only if its chain's algorithms are still trusted.
+   The channels share one holder (the author). That is stated, not solved.
+5. **Successors and loss (amends R5).** A planned replacement of either key is named by a release signed by both
+   current keys. If either key is lost or unusable, no release is made under the remaining key alone. Loss recovery
+   starts a separately authenticated release lineage, as R5 already provides, with both keys new. A replacement
+   P-256-class key, when one is needed, is P-384 or stronger.
+6. **Release 1.** Release 1 stays valid under its own single signature. An acquirer that does not know the two-key
+   policy (any acquirer from release 1) checks only P-256. The relying-party guide and the service page say so, and
+   tell checkers to update their acquirer from release 2, authenticated by digest.
+7. **Stated boundary, revised.** Distribution compromise now requires compromise of **both** release keys, or of
+   the environment in which both are used together. The SLH-DSA key is a software key, held offline on encrypted media
+   and exposed to the signing host while unlocked. A compromised signing environment could therefore take both at one
+   sitting. Accepted for V1 and recorded in the custody record.
+
+## A14.3 Not changed
+
+Receipt formats, verifier rules, verdicts, the trust configuration's contents and rules, the window rules and the
+frozen verifier's behaviour on receipts. The repository root key's SLH-DSA cosignature on key assertions (decision
+item 4) is adjudication evidence only and is not registered here: the V1 verifier does not check it.
+
+## A14.4 Evidence required before release 2 ships
+
+- Tests written by a model family other than the implementer's: both signatures valid → accepted; each signature
+  missing, invalid, or by another key → `RELEASE_SIG`; the two signatures over different archives → `RELEASE_SIG`; a
+  wrong parameter set → `RELEASE_SIG`; a release-1-era acquirer → P-256 only, as stated in rule 6.
+- A rehearsal on the exact live-boot image: the OpenSSL provider present, key generation, signing and verification;
+  a restore from each encrypted copy that reproduces the fingerprint and verifies a test signature.
+
+=== A9.5 excerpt (phase-0-prereg-amendment-9.md:285-340) ===
+## A9.5 Strict-only, standalone; the receipt anchor — OWNER DECISIONS 2026-10-12 except where marked
+
+- **Dispatch.** Out-of-profile input gives `UNVERIFIABLE / OUT_OF_PROFILE` at dispatch; A4.2 precedence holds inside.
+- **H1a's suite.** Forge, tamper, backdate, break-chain, strip-one-signature, out-of-profile, the A9.1 mapping.
+  Degradation and wrapper instances move to their capabilities.
+- **Receipt anchor.** OTS stamps `SHA256(A_sig)`, tag `tessera-v1/receipt-anchor-sig`, which commits to both frames
+  and their exact detached signatures in manifest slot order (ENCODING-V1 §5, D-8, D-14). The verifier verifies the
+  committed signature bytes only. The frame-only layout is withdrawn, with no fallback.
+- **Issue order (D-15).** Fix manifest and metadata; build frames; sign; verify; **freeze** the signature bytes;
+  **stamp** `A_sig` (one stamp per receipt, R-3.42); obtain confirmation; ship. A signature made after T cannot fit
+  the anchor. A retry that changes any committed byte needs a fresh stamp. Signature identifiers stay independent
+  of signature bytes; the anchor digest may commit to them; nothing is normalized after stamping.
+- **Git stamp target (D-16).** The git channel's OTS stamp targets the **signed commit's object id**, never a tree,
+  blob or unsigned commit. The verifier recomputes the id, verifies `gpgsig`, follows commit→tree→blob, and checks
+  the stamped id. SHA-1 linkage remains a stated residual. The git evidence names its object format, and V1
+  accepts only `sha1`: the key-assertion repository stays in SHA-1 format at a host that supports it, whatever
+  git's default becomes (the author, 2026-10-13: Git 3 moves to SHA-256 in 2027; GitHub does not support it).
+  The pre-freeze bundle schema (V1-PROFILE §2.1, G-26) defines the git-evidence member `object_format` as the string
+  `"sha1"`. It is an evidence descriptor, not a new signed-frame or key-publication field. A missing descriptor gives
+  `UNVERIFIABLE / GIT_OBJECT_FORMAT_MISSING`; an unsupported value gives `UNVERIFIABLE / GIT_OBJECT_FORMAT`. The
+  verifier recomputes the SHA-1 object ids from the raw commit/tree/blob bytes, so this descriptor cannot override
+  their interpretation. For V1 the stamped message is exactly 40 lowercase ASCII hex digits naming the signed commit
+  id followed by one LF byte. The schema/check specification and conformance cases are fixed before the 30 Oct
+  profile freeze; no P8 frame or key-publication vector changes are required.
+- **Root-KSK rule.** The root DNSKEY set is valid at the snapshot's anchored time **if some trusted KSK whose reliance
+  period contains that time validates it**. Each KSK entry records signing-start, signing-end and a sourced reliance
+  lifetime L, with the reliance interval [signing-start, signing-end + L]. L is the registered acceptance-policy
+  value derived from the cited root DNSKEY RRSIG validity evidence; a largest observed lifetime is labelled observed,
+  not asserted to be a proven global maximum. A candidate must also satisfy cryptographic validation and the selected
+  RRSIG's inception/expiration checks at the snapshot's own verified anchored time. This extension permits authentic
+  pre-retirement evidence anchored later; it does not establish that signing occurred before retirement. A thief of
+  a retired KSK can manufacture eligible root evidence during the extension. Exposure is bounded by the reliance
+  endpoint in snapshot chain time, not by a finite UTC duration under A2.1. Historical authority-key safety and the
+  continuing anchor/history assumptions remain necessary and are not evaluated by V1. **AUTHOR ADOPTED, 2026-10-13**
+  (`docs/reviews/v1-profile/` F2; kind CORRECT: the withdrawn cutoff claimed a protection DNSSEC itself does not
+  supply, since resolvers accept a retired KSK's signatures until they expire). The author: *"I'd argue that the
+  'narrowing of protection' wasn't a real narrowing, it was us admitting the real level of protection given the
+  constraints of the project."* The rule is existential and order-independent: a candidate that fails is
+  informational, and the result is computed once, after every eligible key has been tried (F1). A trusted KSK that
+  is published but did not sign is informational, never a failure. The trust configuration records signing and
+  reliance periods separately from publication and revocation dates.
+- **Trust-configuration authority** (OWNER DECISION 2026-10-14, after `docs/reviews/spec-sufficiency/` F04). The
+  trust configuration is authenticated independently of the bundle and of both authority-channel credentials. Each
+  verifier release compiles in the hash of its configuration. Releases are authenticated by a key that neither the
+  DNS credential, the repository key nor the issuing AWS account can use; the dated custody record names that key
+  and its access boundary. Capture of an authority-channel credential grants no ability to sign a release,
+  authorize a configuration hash, or replace the compiled trust root. CI is not the authenticity check. Compromise
+  of the release key is distribution compromise, a stated boundary.
+- **Trust configuration is append-only** (OWNER DECISION 2026-10-13). Trust configuration entries are append-only: KSKs, header
+  pins and repository keys are never removed, and finalized period endpoints never change. Repository trust entries
+  name D, the key and an inclusive signing interval; the git assertion passes this trust check if some configured
+  entry for D verifies gpgsig and its interval contains the signed commit's own verified anchored time. Repository
+  entries have no KSK-style reliance extension. Unknown material cannot establish this required check. Append-only
+  extensions preserve previously usable trust witnesses; newly covered evidence can improve an earlier UNVERIFIABLE
+  result. Exact stable-field identity remains the contract for identical declared inputs. Closing an open period must
+  not retrospectively exclude evidence previously accepted under that entry; the pre-freeze configuration records the
+
+=== V1 Profile §5 (lines 396-445) ===
+## 5. Trust configuration
+
+It ships with the verifier and is never read from the bundle. [A9:154; SPEC R-5.8:1217; SPEC R-2.17:262] It holds:
+
+| # | Item | Source |
+|---|---|---|
+| 1 | Root KSK-2017 | [A9:154-155; DD:66] |
+| 2 | Root KSK-2024 | [A9:154-155; DD:66] |
+| 3 | Repository entries: D = `wamason.com`, the repository key, an inclusive signing interval | OWNER PROFILE DECISION 2026-10-13 (section 6.3); A9.5 repository entries; [A9:68-69] |
+| 4 | A versioned set of pinned mainnet header hashes, authenticated by the release allowlist | [A9:155; DD:66]; A9.5 trust-configuration authority |
+| 5 | ~~The parameters δ, ε, k~~ | moved to the frozen spec catalog (section 1) [OWNER 2026-10-14, G12] |
+
+*Dated correction 2026-10-14:* item 5 previously read "The parameters δ, ε, k [A9:217; SPEC R-5.8:1217]". A
+trust-configuration release can be extended, so verdict-deciding parameters now live in the frozen spec catalog,
+which cannot. Item 3 previously read "The pair (D, repository root key)"; A9.5's repository entries also carry a
+signing interval.
+
+- **Authority: independent release allowlisting** (A9.5 "Trust-configuration authority", OWNER DECISION 2026-10-14).
+  The trust configuration is authenticated independently of the bundle and of both authority-channel credentials.
+  Each verifier release compiles in the SHA-256 of exactly one trust configuration; the config file itself carries no
+  signature. Releases are signed by the **release key**, which neither the DNS credential, the repository key nor the
+  issuing AWS account can use; the dated custody record names that key and its access boundary. Capture of any
+  authority-channel credential grants no ability to sign a release, authorize a configuration hash, or replace the
+  compiled trust root or policy catalog. CI is not the authenticity check. Compromise of the release key is
+  distribution compromise, a stated boundary (A9 "The boundaries"). [OWNER 2026-10-14, G08]
+  - A config whose SHA-256 is not the compiled hash, or that fails the section 15.5 schema, makes the verifier refuse
+    to run with exit error `TRUST_CONFIG_UNAUTHENTICATED`: no verdict.
+  - Bootstrap: the production release key's full v4 fingerprint is published through at least two channels
+    independent of the operational environment and recorded in the dated first-production-release bootstrap record
+    (section 15.9 R5; A10.4.2). The freeze record does not contain it. Initial bootstrap authenticates the first
+    production key. A successor is authenticated by a conforming release verified under the currently authenticated
+    key and naming the successor fingerprint; subsequently acquired successor key material must match that
+    fingerprint. Loss recovery starts a separately authenticated release lineage and does not establish continuity
+    with the old lineage (section 15.9 R5). [OWNER 2026-10-19, §14.2 item 2; A10.4.2 "Bootstrap record"; OWNER
+    2026-10-19, PR-05] *(Was, 2026-10-19: "A new release key is introduced only by a release signed by the current
+    one", which recovery contradicted.)* *(Was: "the
+    release public key is published with the verifier's documentation and relying-party text, and its fingerprint is
+    in the freeze record.")*
+  - `version` starts at `"1"` and increases by 1; `previous_sha256` is 64 zeros for version 1, else the prior config's
+    hash. Every report carries the config version and hash as diagnostics; reproducing a verdict exactly (A9.4) uses
+    the release that compiled that hash.
+  - Required test: a captured repository signer (and, separately, a captured DNS credential and the issuing AWS
+    account) signs a config adding its own KSK, repository key and pins; the verifier refuses it.
+  - **OPEN:** release-key custody, holder and access boundary (section 14.2 item 1; gate: the first public verifier
+    release, A10.4.2). The release artefact and release-signature format are section 15.9. [OWNER 2026-10-19,
+    §14.2 item 2]
+  - *Dated correction 2026-10-14:* the 2026-10-13 resolutions draft proposed a dedicated trust-config key giving the
+    config a detached rule-O signature, with append-only enforced in CI. Withdrawn: key inequality does not establish
+    independence, and CI cannot stop an attacker who bypasses it (`CODEX-REVIEW-RESOLUTIONS.md` F04).
+
+
+=== V1 Profile §15.9 (lines 1888-2010) ===
+Source: `docs/V1-FREEZE-OPEN.md` §3 (proposal R1–R6) as adjusted by its "Owner decisions" (2026-10-19); A10.4.2
+(rows 34 and 36); the custody draft `docs/V1-RELEASE-KEY-CUSTODY-DRAFT.md` §2–§3. **Frozen at the 30 Oct freeze:** the
+envelope below (archive, release manifest, signature, TEST/production rules, bootstrap rule). **Not frozen:** the
+verifier's code bytes and its inventory, which each release binds (owner decision 1), and the production key,
+ceremony, bootstrap record and rehearsal, which come after the freeze and before the first public verifier release
+(A10.4.2). None of this is a bundle-verifier rule.
+
+**R1. A release is one archive.**
+- One file, `tessera-verifier-v1-<n>.parts` (production) or `tessera-verifier-v1-TEST-<n>.parts` (TEST); `<n>` is the
+  canonical decimal release number.
+- Its bytes are the section 15.8 part format (header grammar, sorted paths). Every part except `RELEASE.json` is
+  copied from the named **source commit** (verbatim tracked regular-file blob bytes). `RELEASE.json` is generated
+  deterministically from those bytes and the declared release metadata; `source_commit` identifies their source
+  commit. The independent assembler reproduces the complete archive, including that generated manifest, and it is
+  compared by hash [OWNER 2026-10-19, PR-02] *(Was: "verbatim tracked regular-file blob bytes at one named source
+  commit. Nothing is generated during assembly; the archive is rebuilt from the source commit and compared by
+  hash", which required `RELEASE.json`, a tracked file, to name the commit containing it)* (the section 15.8 assembler and independent byte-agreement check), which is the input the
+  custody procedure's review-and-build step (A10.4.2 C01) needs.
+- Required parts: `RELEASE.json` (R2); `trust.json`, the exact section 15.5 bytes; `catalog.json`, the exact frozen
+  catalog bytes; `release_constants.py` (R2); the dependency lock (R6); the vendored SHA-1DC source with
+  `SHA1DC-PIN.md`; `install.sh`; the relying-party text; the verifier code. No other part carries authority.
+- The archive is unpacked only after R3 succeeds. Scripts run as `bash install.sh`, so no file mode is needed.
+  *(The custody draft's `.tar` is replaced: the part format has one byte string per file set.)*
+
+**R2. The release manifest and how the trust configuration and catalog bind.**
+- `RELEASE.json` is one closed JCS object with exactly these keys: `format` (`"tessera-v1-release/1"`), `namespace`
+  (`"PRODUCTION"` or `"TEST"`), `release` (= `<n>`), `profile` (`"tessera-v1-strict"`), `source_commit` (40 lowercase
+  hex), `trust_config_sha256`, `trust_config_version`, `catalog_sha256`, `freeze_record_sha256`, `parts` (an object
+  mapping every other part's path to the 64-lowercase-hex SHA-256 of its bytes, exactly the archive's other paths),
+  and `release_key_successor` (40 uppercase hex v4 fingerprint, or null). All values are strings except `parts` (an
+  object of strings) and a null successor. `parts` is how a release binds its verifier code (owner decision 1).
+- **Binding equalities**, checked before signing and again by `install.sh`; any failure means no installation:
+  every `parts` entry equals the hash of that part and the path sets are equal; SHA-256(`trust.json`) =
+  `trust_config_sha256` = `release_constants.TRUST_SHA256`; SHA-256(`catalog.json`) = `catalog_sha256` =
+  `release_constants.CATALOG_SHA256`, and `release_constants.CATALOG_BYTES` equals `catalog.json`; the `version`
+  inside `trust.json` = `trust_config_version`; `release_constants.NAMESPACE` = `namespace`. Under `PRODUCTION`,
+  `catalog_sha256` equals the catalog hash in the freeze record whose SHA-256 is `freeze_record_sha256`.
+- Run time is unchanged: a `--trust` file whose hash is not `TRUST_SHA256`, or that fails section 15.5, is
+  `TRUST_CONFIG_UNAUTHENTICATED`, no verdict. Each new release's `trust.json` passes the release checker (section 5
+  release invariants, EA-12) against the previous release's.
+- **No machine-specific facts in the signed archive.** `release_constants.py` holds only `NAMESPACE`,
+  `TRUST_SHA256`, `CATALOG_SHA256`, `CATALOG_BYTES` and `UNICODE_VERSION` (`"16.0.0"`), all independent of the build
+  machine. Facts about one installation (the interpreter's `unicodedata` file hash, whether SHA-1DC built) are
+  written by `install.sh` into a per-installation record `install.json`, outside the archive and unsigned; the
+  verifier checks them at start (Python 3.14, Unicode 16.0.0, SHA-1DC present, else the existing startup refusals)
+  and reports the SHA-256 of `install.json` as a diagnostic. `install.json` carries no authority. *(Closes the
+  triage's departure: `build_release.py` wrote `UNICODE_MODULE_SHA256` and `SHA1DC_AVAILABLE` from the build
+  machine into the release.)*
+
+**R3. The release signature.**
+- A **detached, binary (unarmored) OpenPGP v4 signature of type 0x00** over the exact archive bytes, file
+  `<archive>.sig`, ECDSA P-256 with SHA-256, satisfying rule O's grammar and policy (section 8). The signing session
+  checks it against rule O before it leaves the session.
+- The release key is **one v4 ECDSA P-256 primary key with no subkeys**, identified by its full v4 fingerprint. A
+  signature by any other key, or by a subkey, authenticates nothing.
+- The signature covers the whole archive, code included. The key never signs a hash written as text.
+- **Acceptance.** Accept only if a trusted acquisition-side checker first validates exactly one unarmored
+  signature against rule O's grammar and section 8 policy, confirms the authenticated primary-key identity (the
+  currently authenticated production key under R5: the bootstrapped key or an authenticated successor), and the
+  pinned `gpgv` verifies the exact archive bytes with a keyring holding **only** that key. Installation then
+  requires R2's equalities. The checker must be available before executing the acquired archive. [OWNER
+  2026-10-19, PR-04, PR-05] *(Was: "Accept iff the pinned `gpgv` exits 0 on `<archive>.sig <archive>` with a keyring
+  holding only the production key whose full fingerprint was obtained by R5"; `gpgv` also exits 0 on a
+  new-format-header signature, on two concatenated signatures and on armored signatures, which rule O rejects.)*
+  The manifest entry `gpgv` pins the upstream GnuPG 2.4.4 source (digest of the tarball) [OWNER 2026-10-19, item 15; source formal/dependency-sources/MANIFEST.md]. It does not certify
+  distribution builds (the owner machine's Ubuntu `2.4.4-2ubuntu17.6` is patched; its bytes differ). A distribution
+  build is acceptable only if it reproduces the upstream behaviour (exit status) on the release-format test vectors.
+  **The pin is upstream GnuPG 2.4.4** [OWNER DECISION 2026-10-23, E9 packet E9-05]. [OWNER 2026-10-19, PR-12, superseded] *(Was: "The version is the one observed;
+  R3/R6 have not yet fixed it, so it remains an owner choice", beside an unqualified pin.)*
+- **TEST releases use this same format** with a TEST key over the whole TEST archive, code included. The
+  `tessera-v1-test-release/1` record (two hashes, raw r‖s, SPKI-hash signer) is withdrawn as a release: it did not
+  cover the verifier code. It survives only as the section 3.5 instrument interface for the conformance and
+  differential harnesses, which is never a release and which an installed verifier refuses (R4). *(Closes the
+  triage's departure on TEST signature coverage.)*
+
+**R4. Production is the default; TEST is explicit.**
+- Every release before the first public verifier release is a **TEST release**: `namespace` `"TEST"`, a `TEST` file
+  name, signed by a TEST release key in the R3 format. TEST keys are throwaway v4 P-256 keys and may live on the
+  operational computer. A TEST public key is never published as the release key, never named in the freeze record,
+  the bootstrap record or relying-party text, and never named in any `release_key_successor` (A10 row 36).
+- The production key signs only `"PRODUCTION"`; a TEST key signs only `"TEST"`. The signing session checks this.
+- **Production refusal is by key, not by label.** A TEST signature fails R3 because the production keyring holds only
+  the production key. The label prevents honest mistakes; it is not a security check.
+- **Mode comes from the installed archive, never from the command line.** There is no `--production` flag. An
+  installed verifier whose `NAMESPACE` is not exactly `"TEST"` is a production verifier: it refuses
+  `--test-release`, `--test-release-key` and every `TESSERA_V1_TEST_*` variable with `TEST_AUTHORITY_REFUSED` and
+  no verdict, whatever else the command line or environment says. Omitting a flag can therefore never select TEST.
+- **The explicit TEST provisioning path** is one of: (a) an installed TEST archive (`NAMESPACE = "TEST"`),
+  acquired by R3 against a TEST keyring the operator names explicitly; or (b) the section 3.5 instrument interface,
+  usable only from a source checkout with no installed release, where the TEST release, TEST key and catalog must
+  all be supplied; with none supplied it refuses (`TRUST_CONFIG_UNAUTHENTICATED`). *(Closes the triage's departure:
+  production mode was a CLI flag, so an invocation without it accepted TEST provisioning.)*
+- **Rehearsal (A10 row 36), before the first public verifier release:** an otherwise correct archive signed only by
+  a TEST key is refused by the R3/R5 acquisition procedure, including when the TEST public key is offered as the
+  key; and an installed production verifier refuses the section 3.5 interface.
+
+**R5. Out-of-band authentication of the production key** (owner decision 2).
+- The relying party's root of trust is the production key's **full v4 fingerprint**, obtained before and apart from
+  any release. A key or fingerprint that arrives with a release, on the same page as a release, or from the
+  operational environment authenticates nothing. The operational environment is assessed by actual roles,
+  credentials and release authorization, not by provider names; it includes at least the operational computer
+  (the NUC), this repository, DNS, the issuing AWS account and the GCP project that holds the slot-2 key, and
+  another provider's name does not by itself establish independence [AUTHOR COMMENT 2026-10-23, E9 row 6]. Such a
+  key or fingerprint authenticates nothing, except a
+  successor fingerprint named by a conforming release verified under the currently authenticated key (Rotation,
+  below). [OWNER 2026-10-19, PR-05]
+- **Frozen rule:** the fingerprint is published through **at least two channels independent of the operational
+  environment**, named in the custody record before the first public verifier release (A10.4.2). The channels are
+  the author's to name. *(Owner recommendation for then, not frozen: a Zenodo record under the author's ORCID plus
+  one offline printed copy.)* A relying party who did not obtain the fingerprint this way relies on authenticated
+  first acquisition as an assumption, which the relying-party text states (A10.4.2: "does not protect a user who …
+  acquires a substituted initial key").
+- The fingerprint is recorded in the dated **first-production-release bootstrap record**, which names the freeze
+  record by hash and the production key, and is published and OpenTimestamps-stamped. Publication and stamping give
+  a dated public record; they are not authentication. The freeze record does not contain the fingerprint.
+- **Initial bootstrap and rotation** [OWNER 2026-10-19, PR-05]. Initial bootstrap authenticates the first
+  production key. A successor is authenticated by a conforming release verified under the currently authenticated
+  key and naming the successor fingerprint in `release_key_successor`; subsequently acquired successor key material
+  must match that fingerprint. The next release is signed by the successor.
+- **Loss or compromise.** V1 has no assured recovery. New releases stop. Loss recovery starts a separately
+  authenticated release lineage, with new out-of-band publication under this rule and a new dated bootstrap record,
+  and does not establish continuity with the old lineage. Genuine old releases stay available. [OWNER 2026-10-19,
+  PR-05] *(Was: "a replacement key needs new out-of-band publication under this rule and a new dated bootstrap
+
+=== Prior review of the underlying decision (Codex r1) ===
+# Codex review r1 of docs/decisions/2026-12-05-hash-based-authorship-key.md (2026-12-07)
+
+Run: `codex exec --skip-git-repo-check -s read-only` from the scratchpad, material inline (draft, V1-CONTRACT §2-4, V1-PROFILE §5 excerpt, custody record, A3.6, A9 release/allowlist excerpts; 25 KB prompt). Output kept verbatim below.
+
+1. **HIGH** — “An amendment is added if A9.5’s text requires one.” **Treat mandatory dual authorization as a registered change before release 2.** Keeping the existing P-256 signature preserves the current key check, but the new rule changes which releases can authenticate a trust configuration and whether compromise of the P-256 release key alone suffices. A9.5 and V1 Profile §5 describe a single release key and its compromise boundary. The excerpts support registering the change and updating the profile, custody record, and acquisition rules together. They do not establish the exact amendment procedure or show the rest of R5.
+
+2. **HIGH** — “Release 2 and later carry both signatures (P-256 on YubiKey B, and SLH-DSA), and `release_tool.py acquire` requires both.” **An old acquirer can still accept a P-256-only counterfeit release, including a counterfeit acquirer.** The relying party needs an authenticated policy outside the candidate archive that pins both keys and enforces the release-2 transition. Bind both signatures to the same canonical release manifest, including lineage, version, artifact digest, and trust-configuration digest. Reject a missing, invalid, unsupported, or mismatched signature and any fallback to P-256-only acquisition. Specify which historical releases may still be opened by independently authenticated digest and how a checker prevents rollback to an older release during an update.
+
+3. **HIGH** — “Release 2 and later carry both signatures (P-256 on YubiKey B, and SLH-DSA), and `release_tool.py acquire` requires both.” **Either signing leg can halt future issuance of verifier releases.** A lost key, failed restore, unavailable implementation, or unavailable sole custodian can block a conforming release. The custody record already accepts sole-holder dependency for V1, but the draft leaves the new two-key rotation and recovery rules open. Specify how a planned replacement is authorized while both keys work and what happens after either key is lost. Under the supplied profile, loss recovery starts a separately authenticated lineage. Quietly accepting the surviving signature would create a downgrade. Holders with an already authenticated verifier and its evidence can continue historical verification under the contract’s conditions.
+
+4. **HIGH** — “Not historical receipts.” **The claim holds only for retained evidence under its original authentication assumptions.** A P-256 break alone cannot change the exact bytes or signer set in an already anchored, honestly dual-signed receipt, assuming ML-DSA, the commitments, and the qualifying chain history hold. But a checker reconstructing trust later from a newly obtained P-256-signed verifier or trust configuration can be fooled. A genuine release 1 archive anchor is useful if the checker can independently authenticate which digest was actually published. An anchor proves existence by a block under the chain assumptions. It neither authenticates the publisher nor proves the key was safe when used.
+
+5. **HIGH** — “The verifier requires the key-assertion commit to be anchored at least six blocks before the receipt, so a forged assertion would be anchored at the time of forgery.” **The spacing check cannot establish when forgery happened or prevent fresh counterfeit receipts.** The proof gives an existence-by bound. An attacker can forge an assertion, anchor it, wait out the spacing requirement, and then anchor receipts under attacker-controlled service keys if the DNS authority also supplies a qualifying witness and the repository signing interval permits it. The attacker supplies its own ML-DSA key and need not break the genuine one. This is the V1 listing-cut residual. Whether a P-256 break also compromises relevant DNSSEC evidence depends on the algorithms in the actual validation chains.
+
+6. **HIGH** — “Its fingerprint (SHA-256 of the public key) goes into the same three channels as the release key (ORCID, Zenodo, the willay.org DNSSEC TXT).” **Publication leaves the transition bootstrap unspecified.** Define the canonical public-key encoding and algorithm identifier, bind the fingerprint to its release role and activation point, and record the exact authoritative entries. Have an authenticated current-key release name the new fingerprint and the mandatory policy, with an explicit independent bootstrap procedure for checkers who first arrive after P-256 is suspect. Define how they resolve conflicting records and obtain the key bytes. Confirm the new records meet R5’s operational-independence test. Three outlets under one author do not provide three independent custodians, and DNSSEC counts as a post-break authenticator only if its applicable validation chain still holds.
+
+7. **HIGH** — “Generate an SLH-DSA key (FIPS 205) offline at the release-2 sitting, on the live-boot machine, and keep it offline on encrypted media in the same custody arrangement as the YubiKeys.” **The software key has a different access boundary from the card.** When unlocked for signing, it is available to the host. A compromised signing environment could copy it and also obtain a P-256 signature while the card is present. Record the actual access boundary and decide whether to accept that common-mode risk. Before using production material, rehearse the exact boot image, verified binary and provider, entropy readiness, media handling, and export of public material. Restore the encrypted backups independently and show that the restored keys reproduce the recorded fingerprint and verify a test signature. A 128s smoke test on the NUC does not qualify that ceremony. [OpenSSL SLH-DSA documentation](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-SLH-DSA/)
+
+8. **MEDIUM** — “The statement and its signature are OpenTimestamps-anchored and committed.” **This adds a dated endorsement of a defined snapshot.** It cannot retroactively authenticate the old keys or establish that the inventory is complete. Freeze the cutoff and exact signed bytes. Name the repository, commit identifier format, release lineage and archive digest, and preserve a canonical receipt inventory or a commitment with retained inclusion evidence. State which original witnesses were checked and retain them alongside the finalized OTS proof and the new key’s authentication evidence. The V1 contract refuses receipt renewals and wrappers, so the statement has to stand as separate adjudication evidence.
+
+9. **MEDIUM** — “The successor window’s key-assertion commit gets an SLH-DSA cosignature (a detached signature committed beside it).” **Specify the signed object and how the adjudicator authenticates it.** Bind the exact existing commit to the repository, service domain, successor window, and algorithm in a canonical statement. Publish the detached signature in a later commit or separate evidence object so it can cover the original commit without circularity. Anchor the cosignature itself if its existence by a block matters. Give the adjudicator an authenticated key and an explicit rule for an absent or invalid cosignature. The V1 verifier will still apply A9.5’s `gpgsig` and anchored signing-interval checks, so this adds no machine-enforced protection against a forged successor assertion.
+
+10. **MEDIUM** — “Release 2 and later carry both signatures (P-256 on YubiKey B, and SLH-DSA), and `release_tool.py acquire` requires both.” **Specify the signature formats and keep acquisition failures distinct from receipt verdicts.** Pin canonical encoding, signature mode and context, key identifiers, and exact payload for each signature. Test mismatched manifests, stripped signatures, substituted parameters, and legacy clients. A3.6’s identifier-binding and fail-closed rules apply to the registered receipt profile, including its reserved unknown-algorithm canary. The acquisition check needs its own failure behavior. The change also leaves in force A9.5’s append-only trust entries and finalized intervals, plus Profile §5’s compiled hash for exactly one configuration and frozen verdict parameters.
+
+11. **MEDIUM** — “Parameter set: **SLH-DSA-SHA2-256s** (category 5; signatures about 30 KB, slow signing, which is irrelevant for something signed a few times a year).” **256s is defensible for infrequent, long-lived signatures if the owner wants category 5 for this signing leg.** SHA2-128s is category 1 at 7,856 bytes, SHA2-192s is category 3 at 16,224 bytes, and SHA2-256s is category 5 at 29,792 bytes. The signing cadence makes 256s plausible, but rehearse actual signing, verification, and packaging. Category 5 describes the signature scheme. It does not set the strength of the SHA-256 fingerprints, external artifact commitments, or timestamp evidence. [FIPS 205](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf)
+
+12. **LOW** — “It is stateless, so there is no state to lose on an offline key, unlike LMS or XMSS.” **The relevant advantage is rollback-safe restoration of signing state.** LMS and XMSS require preventing reuse of one-time signing indices across crashes, copies, and restores. A controlled hardware signer can manage that and may offer smaller signatures, but the SP 800-208 profile requires non-exportable hardware key generation and signing, which clashes with the proposed encrypted-copy recovery model. SLH-DSA removes the signing-counter hazard, while media and passphrase loss remain possible. [NIST SP 800-208](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf)
+
+13. **MEDIUM** — “The hash-based key covers both cases.” **It preserves a release-authentication barrier against either kind of P-256 break for checkers already enforcing the two-key policy.** It leaves the V1 repository check, DNSSEC, and timestamp assumptions in place. The barrier also depends on the SLH-DSA key staying secret and the checker having authenticated it before relying on it.
+
+14. **LOW** — “**Federation** (V2): require k-of-n signatures from members whose algorithms rest on different hardness assumptions (hash-based, lattice, classical), as sketched on 2026-12-03.” **A plain threshold can be satisfied entirely within one algorithm family.** If cross-family resistance is the objective, the acceptance predicate must enforce it across every qualifying quorum, with separate control of member keys and a defined rule for rotation and unavailable members.

@@ -1,78 +1,129 @@
-# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r1, 2026-12-07)
+# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r2, 2026-12-07)
 
 > **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
-> Source: `docs/decisions/2026-12-05-hash-based-authorship-key.md` (r2, after `docs/reviews/hash-based-key/CODEX-r1.md`).
-> The author's first commit containing the final text is its signing act (the A11 convention). Layered on the original
-> and Amendments 1–12 (A13 was withdrawn), none of which is edited. Every registered sentence this amendment changes is
-> quoted with its locator. All times are UTC.
+> r2 answers Codex r1 (`docs/reviews/amendment-14/CODEX-r1.md`: seven HIGH, two MEDIUM; "sign after fixes"). Each
+> finding was answered by narrowing a claim or **removing** mechanism where possible. The main removal: the second key
+> is authenticated **only out of band**, with no "continuity" route through a release, so the closed manifest needs
+> no new member and planned rotation is deferred to a later amendment.
+> Source decision: `docs/decisions/2026-12-05-hash-based-authorship-key.md`. The author's first commit containing the
+> final text is its signing act (the A11 convention). Layered on the original and Amendments 1–12 (A13 was withdrawn),
+> none of which is edited. Every registered sentence this amendment changes is quoted in full with its locator. All
+> times are UTC.
 
-## A14.0 Why, in one paragraph
+## A14.0 What it does, and what it does not claim
 
-Verifier releases are authenticated by one ECDSA P-256 key (YubiKey B). A break of P-256, classical or quantum, would
-let someone sign a counterfeit release that answers `VALID_STRICT` to anything. This would fool any checker who
-acquires a release after the break. Receipts already held with an already authenticated verifier are not affected.
-This amendment adds a second release signature from SLH-DSA (FIPS 205), whose security rests only on the hash
-function, and requires both. It changes no receipt verdict, no receipt format and no verifier rule. It changes only
-how a release is authenticated when it is acquired.
+From release 2, a production verifier release is authenticated by two keys from unrelated families: the existing
+ECDSA P-256 key (YubiKey B) and a new SLH-DSA key, whose security rests only on the hash function. A relying party
+who runs an **independently obtained** acquisition check that enforces both signatures, with both keys authenticated
+out of band, accepts a release only if it carries both valid signatures over the same archive. A break or compromise
+of one key alone cannot then supply the other signature.
 
-## A14.1 Registered text changed
+**Not claimed:** protection for a relying party who still checks only P-256 (anyone using release 1's acquisition
+procedure); protection against a substituted checker or a substituted bootstrap; rollback resistance among genuine
+dual-signed releases. **Unchanged:** receipt formats, verifier rules, verdicts, the trust configuration and the window
+rules. After a P-256 break, receipts remain checkable by a relying party who retained independently authenticated
+verifier bytes (or an independently authenticated archive digest) and the receipt's original evidence, under the
+original verification assumptions.
 
-- A9.5, "Trust-configuration authority" (`phase-0-prereg-amendment-9.md:326-332`): "Releases are authenticated by a
-  key that neither the DNS credential, the repository key nor the issuing AWS account can use; the dated custody
-  record names that key and its access boundary. … Compromise of the release key is distribution compromise, a stated
-  boundary."
-- V1 Profile §5 (`V1-PROFILE.md:416-420`): "Releases are signed by the **release key**, which neither the DNS
-  credential, the repository key nor the issuing AWS account can use … Compromise of the release key is distribution
-  compromise, a stated boundary".
-- V1 Profile §15.9 R3 (the release signature) and R5 (out-of-band authentication of the production key; successor
-  and loss rules, also restated at `V1-PROFILE.md:423-429`).
+## A14.1 Registered text changed (quoted in full)
+
+**(a) A9.5, "Trust-configuration authority"** (`phase-0-prereg-amendment-9.md:326-332`):
+> "Releases are authenticated by a key that neither the DNS credential, the repository key nor the issuing AWS
+> account can use; the dated custody record names that key and its access boundary. Capture of an authority-channel
+> credential grants no ability to sign a release, authorize a configuration hash, or replace the compiled trust root.
+> CI is not the authenticity check. Compromise of the release key is distribution compromise, a stated boundary."
+
+**Becomes:** "From release 2, releases are authenticated by two keys, neither of which the DNS credential, the
+repository key or the issuing AWS account can use; the dated custody record names both keys and their access
+boundaries. Capture of an authority-channel credential grants no ability to sign a release, authorize a configuration
+hash, or replace the compiled trust root. CI is not the authenticity check. For a relying party running an
+independently obtained check that enforces both keys, distribution compromise requires valid signatures under both
+keys over the same archive; for any other relying party, it is as before. This is a stated boundary."
+
+**(b) V1 Profile §5** (`V1-PROFILE.md:416-420`):
+> "Releases are signed by the **release key**, which neither the DNS credential, the repository key nor the issuing
+> AWS account can use; the dated custody record names that key and its access boundary. Capture of any
+> authority-channel credential grants no ability to sign a release, authorize a configuration hash, or replace the
+> compiled trust root or policy catalog. CI is not the authenticity check. Compromise of the release key is
+> distribution compromise, a stated boundary (A9 "The boundaries")."
+
+**Becomes:** the same, with "the **release key**" replaced by "the **release keys** (§15.9 R3, R3a)", "names that key"
+by "names both keys", and the last sentence by the last two sentences of (a)'s replacement.
+
+**(c) V1 Profile §15.9 R3, "Acceptance"** (`V1-PROFILE.md:1944-1949`):
+> "Accept only if a trusted acquisition-side checker first validates exactly one unarmored signature against rule O's
+> grammar and section 8 policy, confirms the authenticated primary-key identity (the currently authenticated
+> production key under R5: the bootstrapped key or an authenticated successor), and the pinned `gpgv` verifies the
+> exact archive bytes with a keyring holding **only** that key. Installation then requires R2's equalities. The
+> checker must be available before executing the acquired archive."
+
+**Becomes, for release 2 and later:** the same, followed by: "**and** R3a's SLH-DSA signature verifies over the same
+exact archive bytes under the SLH-DSA key authenticated by R5a. Both must pass, in either order, before anything in the
+archive is executed or unpacked. A missing, extra, malformed or invalid signature of either kind refuses the release
+with the acquisition error `RELEASE_SIG`. That error is distinct from every receipt verdict, and there is no fallback
+to one signature. A release whose number is 1 is not accepted by this procedure, whatever it claims; release 1 is
+checked only by retained bytes or an independently authenticated archive digest (its bootstrap record)." The rest of R3
+is **preserved unchanged**: the OpenPGP signature format, rule O, the single-primary-key rule, the pinned upstream
+GnuPG 2.4.4 `gpgv` and its acceptance condition, the pre-execution requirement, R2's equalities, and the TEST
+rules.
+
+**(d) V1 Profile §15.9 R5** (`V1-PROFILE.md:1984-2003`), first bullet:
+> "A key or fingerprint that arrives with a release, on the same page as a release, or from the operational
+> environment authenticates nothing. … Such a key or fingerprint authenticates nothing, except a successor fingerprint
+> named by a conforming release verified under the currently authenticated key (Rotation, below)."
+
+**Unchanged for the P-256 key.** **Not available for the SLH-DSA key:** its fingerprint is authenticated only by R5a.
+R5's "Initial bootstrap and rotation" and "Loss or compromise" bullets apply to the P-256 key as written. For the pair,
+A14.2 rule 4 adds to them.
 
 ## A14.2 Registered change
 
-1. **Two release keys, one role.** From release 2 on, a production verifier release is authenticated by **both**:
-   - the existing OpenPGP v4 ECDSA P-256 release key (R3 unchanged: a detached binary signature of type 0x00 over the
-     exact archive bytes);
-   - an **SLH-DSA-SHA2-256s** key (FIPS 205, pure mode, empty context string): a detached signature over the **same
-     exact archive bytes**.
-   Both signatures cover the whole archive, including its manifest and the compiled trust-configuration hash, so they
-   are bound to the same release. Neither key is usable by the DNS credential, the repository key or the issuing AWS
-   account. The custody record names both keys and their access boundaries.
-2. **Acquisition requires both.** An acquirer that knows the two-key policy (rule 4) accepts a production release only
-   if both signatures verify under the two authenticated keys. A missing signature, an invalid one, one that verifies
-   under any other key, or a signature over different bytes is refused, with the acquisition error `RELEASE_SIG`.
-   That error is distinct from every receipt verdict. There is no fallback to one signature.
-3. **The SLH-DSA key's identity.** Its fingerprint is the SHA-256 of its public key's DER SubjectPublicKeyInfo
-   encoding (lowercase hex). The algorithm identifier is SLH-DSA-SHA2-256s.
-4. **Bootstrap of the second key (amends R5).** The SLH-DSA key is authenticated in two independent ways:
-   - **Continuity:** release 2, signed by the currently authenticated P-256 key, names the SLH-DSA fingerprint and
-     states the two-key policy. A checker who authenticated release 1 thereby authenticates the second key.
-   - **Out of band:** the fingerprint and the policy are published in at least two channels independent of the
-     operational environment (today: ORCID, the Zenodo record, the DNSSEC-signed `_tessera-release-key.willay.org`
-     TXT), and in a dated bootstrap record. A checker arriving after P-256 is suspect must use this route, confirm
-     the fingerprint in two channels, and should rely on DNSSEC only if its chain's algorithms are still trusted.
-   The channels share one holder (the author). That is stated, not solved.
-5. **Successors and loss (amends R5).** A planned replacement of either key is named by a release signed by both
-   current keys. If either key is lost or unusable, no release is made under the remaining key alone. Loss recovery
-   starts a separately authenticated release lineage, as R5 already provides, with both keys new. A replacement
-   P-256-class key, when one is needed, is P-384 or stronger.
-6. **Release 1.** Release 1 stays valid under its own single signature. An acquirer that does not know the two-key
-   policy (any acquirer from release 1) checks only P-256. The relying-party guide and the service page say so, and
-   tell checkers to update their acquirer from release 2, authenticated by digest.
-7. **Stated boundary, revised.** Distribution compromise now requires compromise of **both** release keys, or of
-   the environment in which both are used together. The SLH-DSA key is a software key, held offline on encrypted media
-   and exposed to the signing host while unlocked. A compromised signing environment could therefore take both at one
-   sitting. Accepted for V1 and recorded in the custody record.
+1. **R3a. The SLH-DSA release signature.** A detached signature by an **SLH-DSA-SHA2-256s** key (FIPS 205, pure mode,
+   empty context string) over the exact archive bytes, file `<archive>.slhdsa.sig`, containing exactly the raw
+   signature: **29,792 bytes**, nothing before or after. It covers the whole archive, code included. The key never
+   signs a hash written as text. The signing session verifies it before it leaves the session.
+2. **R5a. Out-of-band authentication of the SLH-DSA key.**
+   - The key's identity is its **fingerprint**: the lowercase hex SHA-256 of its public key's DER
+     SubjectPublicKeyInfo encoding. The public key bytes are published as `release-slhdsa-<fingerprint>.pub.der`
+     beside each release, and in the dated bootstrap record below. **A relying party checks the fingerprint of the
+     bytes it actually uses.**
+   - The fingerprint is published in **two channels independent of the operational environment**, named in the
+     custody record before release 2: the **ORCID record** and the **Zenodo record** (each a separate record, each
+     stating the same role ("Tessera verifier release key, second leg"), lineage (the release 1 lineage, from release
+     2), algorithm and fingerprint). The DNSSEC TXT record may also carry it, but **does not count**: DNS is part of
+     the operational environment (R5).
+   - The fingerprint and the policy ("from release 2, both keys required") are recorded in a dated **bootstrap
+     record for the second leg**, which names release 1's bootstrap record by hash and is published and
+     OpenTimestamps-stamped. As R5 says, publication and stamping date the record; they do not authenticate it.
+   - **Disagreement stops acquisition:** if the two qualifying channels disagree with each other or with the
+     bootstrap record, the relying party stops until an authenticated resolution exists. The channels share one
+     holder (the author). That is stated, not solved.
+   - **The trust path for the checker itself:** a relying party performs the first acceptance of release 2 with
+     **its own tools** (an independently obtained `gpgv` and an OpenSSL ≥ 3.5, or equivalents) and the two
+     out-of-band fingerprints, **before** running any code from the archive, as release 1's published procedure
+     already does for P-256. The release tool inside release 2 is then trusted only because the archive containing
+     it passed that check.
+3. **Release 1 remains what it was.** Its single-signature acceptance, under R3 as written, stays valid for release 1
+   only. A relying party still using release 1's acquisition procedure is protected only by P-256. The relying-party
+   guide and the service page say so.
+4. **Loss, compromise, halt.** If either key is lost, unusable, **or suspected compromised**, no release is made
+   under the other key alone, and new releases stop (R5 "Loss or compromise", applied to the pair). Recovery starts
+   a separately authenticated lineage with **both** keys new, fresh out-of-band publication, a new dated bootstrap
+   record, and no claim of continuity. **Either key's holder, or the loss of either key, can therefore halt releases.
+   Accepted.** Releases are rare, existing releases keep working, and the halt is safer than continuing on one leg.
+   Planned rotation of either key is **not** provided by this amendment.
+5. **The signing environment.** The SLH-DSA key is a software key, held offline on encrypted media. While it is
+   unlocked, the signing host can read it, and it can also ask the P-256 token to sign bytes of its choosing for as
+   long as the token is present and unlocked. A compromised signing host can therefore obtain both signatures over
+   bytes it chooses, at one sitting. **Accepted for V1**, and recorded in the custody record with that exact
+   description. It is mitigated by the live-boot procedure, not eliminated.
 
-## A14.3 Not changed
+## A14.3 Evidence required before release 2 ships
 
-Receipt formats, verifier rules, verdicts, the trust configuration's contents and rules, the window rules and the
-frozen verifier's behaviour on receipts. The repository root key's SLH-DSA cosignature on key assertions (decision
-item 4) is adjudication evidence only and is not registered here: the V1 verifier does not check it.
-
-## A14.4 Evidence required before release 2 ships
-
-- Tests written by a model family other than the implementer's: both signatures valid → accepted; each signature
-  missing, invalid, or by another key → `RELEASE_SIG`; the two signatures over different archives → `RELEASE_SIG`; a
-  wrong parameter set → `RELEASE_SIG`; a release-1-era acquirer → P-256 only, as stated in rule 6.
-- A rehearsal on the exact live-boot image: the OpenSSL provider present, key generation, signing and verification;
-  a restore from each encrypted copy that reproduces the fingerprint and verifies a test signature.
+Tests written by a model family other than the implementer's, against the real acquisition path (pre-execution):
+both signatures valid → accepted; each signature missing, extra, malformed, invalid, or by another key →
+`RELEASE_SIG`; the two signatures over different archives → `RELEASE_SIG`; a 29,793-byte or truncated SLH-DSA file →
+`RELEASE_SIG`; a candidate claiming to be release 1 → refused on this path; a substituted release tool inside a
+correctly signed-by-one-key archive → refused before execution; disagreeing bootstrap fingerprints → stop. Plus a
+rehearsal on the exact live-boot image (OpenSSL provider present, key generation, signing, verification) and a
+restore from each encrypted copy that reproduces the fingerprint and verifies a test signature.
