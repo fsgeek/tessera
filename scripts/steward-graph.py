@@ -33,8 +33,15 @@ if sys.argv[1:2] == ["alarms"]:
     for m in msgs:
         sender = (m.get("from") or {}).get("emailAddress", {}).get("address", "").lower()
         dom = sender.rsplit("@", 1)[-1]
-        ar = " ".join(h["value"] for h in (m.get("internetMessageHeaders") or []) if h["name"].lower() == "authentication-results").lower()
-        authed = (f"dmarc=pass" in ar and dom in ar) or ("spf=pass" in ar and "dkim=pass" in ar and dom in ar)
+        # Trust only the TOPMOST Authentication-Results header: Exchange Online prepends its own on receipt, and any
+        # lower one may have been written by the sender. Parse it into fields; require dmarc=pass with header.from
+        # EXACTLY the sender's domain, and compauth=pass where Exchange reports it. No substring matching.
+        ars = [h["value"] for h in (m.get("internetMessageHeaders") or []) if h["name"].lower() == "authentication-results"]
+        top = ars[0].lower() if ars else ""
+        fields = dict(re.findall(r"\b(dmarc|compauth)=(\w+)", top))
+        hfrom = re.search(r"\bheader\.from=([^\s;]+)", top)
+        authed = (fields.get("dmarc") == "pass" and hfrom is not None
+                  and hfrom.group(1).rstrip(".") == dom and fields.get("compauth", "pass") == "pass")
         # SNS sends for every AWS account: an attacker can subscribe this address to their own topic. So SNS mail
         # must also name OUR topic in its x-amz-sns-topic-arn header, or the subject is withheld.
         hdr = {h["name"].lower(): h["value"] for h in (m.get("internetMessageHeaders") or [])}
