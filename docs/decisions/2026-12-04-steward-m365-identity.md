@@ -82,3 +82,6 @@ removed from the app. They can't read any other mailbox, and they can't send.
   assignment, even though Exchange's own test already said InScope True: expect that delay after any scope change.
 - Unverified, left open: whether Entra would have accepted an elliptic-curve certificate. RSA was used; neither is
   post-quantum.
+- 2026-12-08: **read-only confirmed by test, not just by role name.** A no-op write (PATCH `isRead` to its current
+  value) on `tessera-alarms@` was refused (403 ErrorAccessDenied), and so was `sendMail` (403, the permission check
+  fails before the empty recipient list is validated). Reads work.
