@@ -119,7 +119,16 @@ filter, cheapest first.
    mail is the notification.
 6. **An audit trail.** Each agent records what it read and what it did because of it (message id, time, action), so
    a compromise can be traced back to the message.
-7. **One alarm for the unexpected.** A message from a sender the agent has never seen, or any request touching
+7. **Calendar invites are a second injection channel.** Exchange normally adds an invite to the calendar
+   automatically, as a tentative event, so an attacker's text lands in the calendar without anyone opening the mail.
+   (Seen on 2026-12-08: Microsoft Defender flagged a malicious Teams-meeting invite delivered to a wamason.com mailbox.)
+   For agents' mailboxes, turn automatic processing off:
+   ```powershell
+   Set-CalendarProcessing -Identity «mailbox» -AutomateProcessing None
+   ```
+   Agents never act on calendar entries they didn't create. A security alert email is itself untrusted: check it in
+   the Defender portal reached directly, never through the alert's links.
+8. **One alarm for the unexpected.** A message from a sender the agent has never seen, or any request touching
    credentials, keys, permissions or schedules, is reported to the gardener and not acted on.
 
 Each identity reads only its own label's mailboxes (the one rule that matters, above), so an agent compromised
