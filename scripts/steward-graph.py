@@ -1,10 +1,15 @@
 """The steward's app-only Microsoft Graph access (docs/decisions/2026-12-04-steward-m365-identity.md).
-Certificate in ~/.config/tessera-steward/m365.{key,cer}; no secret. Usage: steward-graph.py token | GET <path>"""
+Certificate in ~/.config/tessera-steward/m365.{key,cer}; no secret. Usage: steward-graph.py token | GET <path> | alarms <hours>
+
+`alarms` is the safe listing for the daily check: a subject is shown only if the sender is on
+scripts/alarm-senders.txt AND Authentication-Results show dmarc=pass (or spf=pass and dkim=pass) for the
+sender's domain. Otherwise the subject is withheld, so untrusted text never reaches the steward's context."""
 import json, pathlib, sys, urllib.request
 import msal
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 
+OUR_TOPIC = "arn:aws:sns:us-east-2:477139661040:tessera-v1-alarms"
 TENANT = "463c473c-52fa-4b93-a98a-f9e7036ad031"
 CLIENT = "6bdbaa7e-a8b9-4648-8695-3c04a0b979e5"
 D = pathlib.Path.home() / ".config/tessera-steward"
@@ -14,6 +19,35 @@ app = msal.ConfidentialClientApplication(CLIENT, authority=f"https://login.micro
 tok = app.acquire_token_for_client(scopes=["https://graph.microsoft.com/.default"])
 if "access_token" not in tok:
     sys.exit(f"token refused: {tok.get('error')}: {tok.get('error_description', '')[:300]}")
+if sys.argv[1:2] == ["alarms"]:
+    import datetime, re
+    hours = float(sys.argv[2]) if len(sys.argv) > 2 else 26
+    since = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    allow = {l.strip().lower() for l in (pathlib.Path(__file__).parent / "alarm-senders.txt").read_text().splitlines()
+             if l.strip() and not l.startswith("#")}
+    url = ("https://graph.microsoft.com/v1.0/users/tessera-alarms@wamason.com/messages?$top=50"
+           "&$select=from,receivedDateTime,subject,internetMessageHeaders"
+           f"&$filter=receivedDateTime%20ge%20{since}")
+    msgs = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + tok["access_token"]}), timeout=30))["value"]
+    n_bad = 0
+    for m in msgs:
+        sender = (m.get("from") or {}).get("emailAddress", {}).get("address", "").lower()
+        dom = sender.rsplit("@", 1)[-1]
+        ar = " ".join(h["value"] for h in (m.get("internetMessageHeaders") or []) if h["name"].lower() == "authentication-results").lower()
+        authed = (f"dmarc=pass" in ar and dom in ar) or ("spf=pass" in ar and "dkim=pass" in ar and dom in ar)
+        # SNS sends for every AWS account: an attacker can subscribe this address to their own topic. So SNS mail
+        # must also name OUR topic in its x-amz-sns-topic-arn header, or the subject is withheld.
+        hdr = {h["name"].lower(): h["value"] for h in (m.get("internetMessageHeaders") or [])}
+        if sender == "no-reply@sns.amazonaws.com" and hdr.get("x-amz-sns-topic-arn", "") != OUR_TOPIC:
+            authed = False
+        if sender in allow and authed:
+            subj = re.sub(r"[^\x20-\x7e]", "?", m.get("subject") or "")[:120]
+            print(m["receivedDateTime"], sender, "auth=ok", subj)
+        else:
+            n_bad += 1
+            why = "not allowlisted" if sender not in allow else "authentication or topic not verified"
+            print(m["receivedDateTime"], re.sub(r"[^\x20-\x7e]", "?", sender)[:80], f"UNEXPECTED ({why}): subject withheld")
+    print(f"{len(msgs)} messages, {n_bad} withheld"); sys.exit()
 if sys.argv[1:2] == ["token"]:
     claims = json.loads(__import__("base64").urlsafe_b64decode(tok["access_token"].split(".")[1] + "=="))
     print({k: claims.get(k) for k in ("aud", "appid", "tid", "roles")}); sys.exit()
