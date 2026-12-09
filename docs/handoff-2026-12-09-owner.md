@@ -7,7 +7,8 @@ tenure continues.
 ## State
 
 - **V1 shipped** 2026-12-03 (OWNER DECISION, with a same-day correction: the gap between windows is mandatory),
-  `docs/V1-SHIP-DECISION-2026-12-04.md`. Treated as a **beta**: not anyone's sole attestation (the service page says so).
+  `docs/V1-SHIP-DECISION-2026-12-04.md`. Treated as a **beta** between Tony and the steward. The service page doesn't use that word; it says "do not make
+  V1 your only attestation" (the biographer caught the overstatement).
 - **A real customer since 2026-12-09:** Apacheta's backup attestations (95-byte Merkle roots), from Yanantin's pilot
   key, alongside its nightly 2,223-byte request. OpenTimestamps stays Apacheta's floor.
 - **Daily receipts** complete and verify every day. The steward checks them with its own identities, no human login:
@@ -20,13 +21,15 @@ tenure continues.
 
 ## Open threads, in priority order
 
-1. **Issuer drain defect** (`docs/incidents/2026-12-09-d6-late-kms-responses.md`). `pipeline.drain()` reads one
+1. **Issuer drain defect: fixed and tested (73ee0c4), not yet deployed.** Remaining: Codex review, tests by another
+   family, deploy. Original note: (`docs/incidents/2026-12-09-d6-late-kms-responses.md`). `pipeline.drain()` reads one
    random slot per round and returns when it's empty, and receives use short polling. This caused re-signs and D6
    `SIGN_WITHOUT_SIGNED_JOB` alarms (3 on 12-09). Smallest fix, Codex review, tests by another family, deploy in an
    admin session (Tony's `aws login` via VS Code; Terraform: **target resources and pass the hand-passed variables**;
    see `docs/decisions/2026-12-03-steward-read-only-identity.md` "Applying this stack later").
 2. **Release 2 for the Christmas–New Year sitting** (`docs/decisions/2026-12-05-hash-based-authorship-key.md`,
-   `docs/phase-0-prereg-amendment-14.md` **r3, awaiting Tony's read and signature**). To build: release tool requires
+   `docs/phase-0-prereg-amendment-14.md` **r3, awaiting Tony's read and signature**; r3 itself was not re-reviewed:
+   Codex r2 said "sign after fixes", and r3 made those fixes). To build: release tool requires
    both signatures (R3+R3a), the first-acceptance procedure with independent tools, tests by another family, the
    release-2 pins, printed sheets per `docs/ceremony/PROTOCOL-ISSUES.md`, and a keyless dry run for Tony. The ORCID and
    Zenodo channels pass A14's control test (custody record, 12-07).
@@ -44,6 +47,24 @@ tenure continues.
 6. **CVE-2026-139281:** `frag_guard` nft table on the NUC and the web server
    (`docs/decisions/2026-12-08-cve-2026-139281-mitigation.md`). Remove it once Ubuntu ships the fix and both hosts
    reboot into it.
+
+## Also owed (from the biographer, `docs/handoff-2026-12-09-biographer.md`; not dropped, not yet scheduled)
+
+- **V2 commercial direction (Tony, 12-05):** commercial use drives V2. The easiest entry is modules for agent
+  frameworks; the warm path is RefChecker plus HotCRP (Tony knows Russinovich and Kohler). For RefChecker: a cache of
+  attested checks, and revocation via an append-only log.
+- **Tombstone V1's keys** at the move to V2 (retire, not revoke; in memory).
+- Shrinking the L1 acceptance margin (most of the 9-day gap; the 120 h part is owner-selected; draft, then Codex).
+- GCP-side reconciliation of slot-2 signatures against issued receipts.
+- `docs/ceremony/PROTOCOL-ISSUES.md` (15 items) before any other operator; usage examples; release 1's stale
+  relying-party guide (fixed by release 2).
+- **The mail guard's history, plainly:** from 12-05 to 12-08 the daily check printed untrusted subject lines into
+  the steward's context, until Tony raised prompt injection. The first guard then withheld genuine alarms for about
+  20 hours because of a wrong header assumption, and Tony saw the 12-09 alarms before the steward did.
+- **Dependency confusion caused by the steward** (`docs/incidents/2026-12-09-dependency-confusion.md`): never `uv run`
+  in `service/*`. Delete the quarantined venv in /tmp/claude-1000 after review.
+- Check other projects' `docs/requests/` for letters to Tessera at the start of each session. (Missed: tupay's
+  12-08 plugfest letter, answered on 12-09.)
 
 ## Tony's open items (remind, don't nag)
 
