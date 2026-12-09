@@ -5,8 +5,8 @@
 
 **What happened (from the logs, read with tessera-ro):**
 - 14:15Z: the day's normal request (2,223 bytes, Yanantin's pilot key) completed normally (COMPLETE at 17:46Z).
-- 18:36:33Z: a **second** request from the same key, **95 bytes**, `181213e1…`. Most likely Yanantin's first
-  Apacheta Merkle-root submission (an inference, not yet confirmed with Yanantin).
+- 18:36:33Z: a **second** request from the same key, **95 bytes**, `181213e1…`. **Confirmed by the author:
+  the Apacheta backup attestations**, Tessera's first real customer use beyond the nightly pilot.
 - The KMS signer signed both frames at 18:36:36Z. The GCP slot's responses were drained at 18:46Z, but the KMS
   responses were not received. The issuer timed out and re-requested KMS at 19:06 and again (attest only) at 19:36.
   Each was a new SQS message (receive_count 1), and each produced a new randomized ML-DSA signature.
@@ -26,7 +26,7 @@ makes it worse. Earlier days worked partly because both queues held responses at
 for an accepted request from a known key. D6 did its job: an unexplained signature was raised within minutes of its
 45-minute matching window.
 
-**Fix (not yet made):** the smallest change, reviewed by Codex, with tests by another model family, then deployed in
+**Fix (not yet made; now prioritised, since a live customer sends two requests a day):** the smallest change, reviewed by Codex, with tests by another model family, then deployed in
 an admin session. Candidates: an empty receive tries the next slot within the same budget before ending the drain;
 and/or long polling of 1-2 s (`WaitTimeSeconds`), whose cost the ILC-I7 budget must include. Until then, expect an
 occasional D6 of this shape whenever one slot's responses arrive alone. Each one gets traced, as here.
