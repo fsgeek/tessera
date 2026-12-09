@@ -43,9 +43,10 @@ if sys.argv[1:2] == ["alarms"]:
         authed = (fields.get("dmarc") == "pass" and hfrom is not None
                   and hfrom.group(1).rstrip(".") == dom and fields.get("compauth", "pass") == "pass")
         # SNS sends for every AWS account: an attacker can subscribe this address to their own topic. So SNS mail
-        # must also name OUR topic in its x-amz-sns-topic-arn header, or the subject is withheld.
+        # must also carry OUR topic in x-amz-sns-subscription-arn ("<topic arn>:<subscription id>"), or the subject is
+        # withheld. (Checked on real alarms 2026-12-09: SNS sets subscription-arn, not a topic-arn header.)
         hdr = {h["name"].lower(): h["value"] for h in (m.get("internetMessageHeaders") or [])}
-        if sender == "no-reply@sns.amazonaws.com" and hdr.get("x-amz-sns-topic-arn", "") != OUR_TOPIC:
+        if sender == "no-reply@sns.amazonaws.com" and not hdr.get("x-amz-sns-subscription-arn", "").startswith(OUR_TOPIC + ":"):
             authed = False
         if sender in allow and authed:
             subj = re.sub(r"[^\x20-\x7e]", "?", m.get("subject") or "")[:120]
