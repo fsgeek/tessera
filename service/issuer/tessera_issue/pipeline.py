@@ -456,9 +456,14 @@ def drain(iss, max_batches=50, share_s=float("inf")):
     slots = list(iss.signers.items())
     receive_worst = max((_queue_worst(s) for _, s in slots), default=0)
     handle_worst = max((_handle_worst(iss, s) for _, s in slots), default=0)
+    empty = set()                                  # slots whose last receive in this drain came back empty
     for _ in range(max_batches):
-        received = []
-        first = iss.rng.randrange(len(slots)) if slots else 0       # see the docstring: no parity, no state
+        received, read = [], []
+        # Incident 2026-12-09: the round's first slot is chosen at random among slots not yet seen empty in this
+        # drain. Previously an empty first slot ended the drain, so under budgets that admit one receive per round the
+        # other slot's responses could wait many polls (docs/incidents/2026-12-09-d6-late-kms-responses.md).
+        candidates = [k for k, (s, _) in enumerate(slots) if s not in empty]
+        first = candidates[iss.rng.randrange(len(candidates))] if candidates else 0   # no parity, no state
         for k_slot, (slot, signer) in enumerate(slots[first:] + slots[:first]):
             i = (first + k_slot) % len(slots)
             if k_slot and d.available() < receive_worst + handle_worst:
@@ -468,9 +473,15 @@ def drain(iss, max_batches=50, share_s=float("inf")):
             except OutOfBudget as e:
                 iss.note("drain: no time for the next receive:", slot, e)
                 break
+            read.append((slot, bool(batch)))
             received += [(age, i, j, slot, signer, handle, body) for j, (handle, body, age) in enumerate(batch)]
+        for slot, got in read:
+            (empty.discard if got else empty.add)(slot)
         if not received:
-            return n
+            # stop when nothing could be read, every slot has been seen empty, or the drain's share is used up
+            if not read or len(empty) >= len(slots) or over():
+                return n
+            continue
         # oldest first across slots; equal sent times interleave the slots (each batch's own order, then slot), so a
         # tie never favours one slot
         received.sort(key=lambda r: (r[0][0], r[2], r[1]))
