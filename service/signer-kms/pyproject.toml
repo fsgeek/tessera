@@ -20,3 +20,8 @@ packages = ["tessera_sign_kms"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv.sources]
+# Pin the local verifier. Without this, `uv run`/`uv sync` resolves "tessera-verify" from PyPI, where an unrelated
+# package of that name exists (dependency confusion, 2026-12-09: docs/incidents/2026-12-09-dependency-confusion.md).
+tessera-verify = { path = "../verifier", editable = true }
