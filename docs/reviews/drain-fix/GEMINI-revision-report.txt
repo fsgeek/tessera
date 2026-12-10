@@ -1,0 +1,11 @@
+Updated [test_drain_independent.py](file:///home/tony/projects/tessera/service/issuer/tests/test_drain_independent.py) and ran `.venv/bin/pytest tests/test_drain_independent.py -v` (`21 passed in 0.49s`).
+
+### Changes per test
+
+1. **[test_drain_terminates_after_every_slot_seen_empty](file:///home/tony/projects/tessera/service/issuer/tests/test_drain_independent.py#L195-L214)**
+   - **What changed:** Updated the second-phase expected receive sequence from `[("gpg", 0), ("kms", 2), ("kms", 0)]` to `[("gpg", 0), ("kms", 2), ("gpg", 0), ("kms", 0)]`, and updated its docstring/comment (and module docstring property 2) to state "seen empty since the last progress". All other assertions (the all-empty `[("gpg", 0), ("kms", 0)]` case, `out2["drained"] == 2`, and KMS signatures recorded) are unchanged.
+   - **Why:** After round 2 receives 2 messages from `kms`, `empty` is cleared on progress, so `gpg` becomes eligible again in round 3 (`("gpg", 0)`) and drain terminates after round 4 (`("kms", 0)`) once every slot has been seen empty since the last progress.
+
+2. **[test_slot_seen_empty_early_in_drain_then_receiving_messages_is_drained_in_same_poll](file:///home/tony/projects/tessera/service/issuer/tests/test_drain_independent.py#L445-L482)** (`[kms]` and `[gpg]`, renamed from `..._is_drained_next_poll`)
+   - **What changed:** Replaced the two-poll assertions (`out1["drained"] == 2`, `2` responses left on `late_slot`, then `poll 2` draining the remaining `2`) with single-poll assertions: recorded `receives` and asserted `receives == [(late_slot, 0), (busy_slot, 2), (late_slot, 2), (late_slot, 0), (busy_slot, 0)]`, `out1["drained"] == 4`, both response queues empty (`== 0`), all 4 job signatures recorded, and `rec["stage"] == "stamp"` after poll 1. Updated the test name, docstring, comment, and module docstring property 4 accordingly.
+   - **Why:** Under the revised design, progress on `busy_slot` in round 2 clears `empty`, making `late_slot` eligible again in round 3 of the same drain so its newly-arrived responses are drained and the request advances to `stamp` within poll 1 rather than waiting for poll 2. (Cross-poll non-starvation when poll 1's share is exhausted by an ongoing flood remains covered unchanged by `test_slot_seen_empty_in_poll1_is_eligible_again_in_poll2_despite_ongoing_flood`.)

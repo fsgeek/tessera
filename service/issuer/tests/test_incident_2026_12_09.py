@@ -33,3 +33,61 @@ def test_an_empty_first_slot_does_not_end_the_drain(monkeypatch):
     pipeline.poll(loc.iss)
     kms = {k: v for k, v in att(get(loc, rid))["jobs"].items() if "kms" in k}
     assert kms and all(v["sig_sha256"] for v in kms.values()), kms
+
+
+def _record_receives(loc, log):
+    """Wrap each slot's receive to record (slot, number of messages) in order."""
+    for slot, signer in loc.iss.signers.items():
+        real = signer.receive
+
+        def rec(n=10, _real=real, _slot=slot):
+            out = _real(n)
+            log.append((_slot, len(out)))
+            return out
+        signer.receive = rec
+
+
+def test_receive_order_is_empty_gpg_then_kms_in_the_same_poll(monkeypatch):
+    """Codex r1 finding 5: assert the sequence, not only the eventual signatures."""
+    monkeypatch.setitem(SLOW, "sqs", 0)
+    loc, _ = aws_wire("sqs")
+    submit(loc, str(uuid.uuid4()))
+    pipeline.poll(loc.iss)
+    loc.workers["kms"].process()
+    loc.iss.rng = PickLast()
+    log = []
+    _record_receives(loc, log)
+    pipeline.poll(loc.iss)
+    assert log[:2] == [("gpg", 0), ("kms", 2)], log
+
+
+def test_a_slot_seen_empty_becomes_eligible_again_after_progress(monkeypatch):
+    """Codex r1 finding 2: GPG is empty at first, then its response arrives while KMS stays busy. It must be read in
+    the same drain, not only in the next poll."""
+    import json
+    monkeypatch.setitem(SLOW, "sqs", 0)
+    loc, _ = aws_wire("sqs")
+    _, rid = submit(loc, str(uuid.uuid4()))
+    pipeline.poll(loc.iss)
+    junk = json.dumps({"request_id": "req-" + "0" * 40, "status": "SIGNED", "sig_b64": "AAAA"})
+    for _ in range(25):                          # KMS stays busy: three rounds of junk responses
+        loc.workers["kms"].responses.send(junk)
+    loc.iss.rng = type("R", (), {"randrange": lambda self, n: n - 1 if n > 1 else 0})()
+    log, answered = [], [False]
+    _record_receives(loc, log)
+    gpg = loc.iss.signers["gpg"]
+    real = gpg.receive
+
+    def gpg_receive(n=10):
+        out = real(n)
+        if not answered[0]:                      # after the first (empty) read, GPG's answers arrive
+            answered[0] = True
+            loc.workers["gpg"].process()
+        return out
+    gpg.receive = gpg_receive
+    pipeline.poll(loc.iss)
+    assert log[0] == ("gpg", 0), log
+    assert any(s == "gpg" and k > 0 for s, k in log), log
+    jobs = {k: v for k, v in att(get(loc, rid))["jobs"].items() if "gpg" in k}
+    assert jobs and all(v["sig_sha256"] for v in jobs.values()), jobs
+

@@ -1,0 +1,400 @@
+Review a small bug fix in Tessera's issuer (an attestation service). Be adversarial and specific. Everything is inline; you cannot read files.
+
+The incident and root cause are described below, then the diff, then the whole drain() function after the fix, then the reproducing test. Check: (a) is the root cause right and does the fix address it; (b) can the new loop fail to terminate, exceed the drain's share of the invocation (ILC-I2-04), or violate ILC-I6 (oldest first across slots) or ILC-I7 (room for one message's complete handling before a further receive); (c) can it starve a slot in a new way (e.g. a slot seen empty early that receives messages later in the same drain); (d) does the test really reproduce production (one receive per round under the AWS worst-case budgets) and is anything important untested; (e) prefer the smallest change: say if anything could be removed. Numbered findings, each HIGH / MEDIUM / LOW, quoting code; end with: deploy as is / deploy after fixes (name them) / do not deploy.
+
+=== INCIDENT ===
+# 2026-12-09: two D6 SIGN_WITHOUT_SIGNED_JOB alarms; late KMS responses, not misuse
+
+**Alarms:** D6 `SIGN_WITHOUT_SIGNED_JOB` notices at 19:27:38Z and 19:57:39Z (watcher findings for kms:Sign at
+18:36:36Z and 19:06:36Z). A third is expected for the 19:36:35Z Sign.
+
+**What happened (from the logs, read with tessera-ro):**
+- 14:15Z: the day's normal request (2,223 bytes, Yanantin's pilot key) completed normally (COMPLETE at 17:46Z).
+- 18:36:33Z: a **second** request from the same key, **95 bytes**, `181213e1…`. **Confirmed by the author:
+  the Apacheta backup attestations**, Tessera's first real customer use beyond the nightly pilot.
+- The KMS signer signed both frames at 18:36:36Z. The GCP slot's responses were drained at 18:46Z, but the KMS
+  responses were not received. The issuer timed out and re-requested KMS at 19:06 and again (attest only) at 19:36.
+  Each was a new SQS message (receive_count 1), and each produced a new randomized ML-DSA signature.
+- The 19:06 manifest response was used at 19:16Z, and the **18:36 attest response** (`7dff…`) at **19:46Z**, 70
+  minutes after signing. The request then advanced to stamp (19:46Z) and evidence (19:56Z).
+- The unused signatures (manifest `7c5d…` from 18:36; attest `bdc8…` from 19:06 and `8c55…` from 19:36) are what D6
+  reports: genuine signatures by our signer over our own frames, never used in any receipt.
+
+**Root cause (from the code; not yet confirmed by a test):** `pipeline.drain()`. Under the AWS worst-case budgets,
+ILC-I7 admits **one receive per round**, from a slot chosen at random. `if not received: return n` then ends the
+whole drain when that one queue is empty, so the other slot's queue isn't read in that poll. Today the GCP response
+queue was empty and the KMS queue held the responses. Polls kept picking the empty one, and the attempt's timeout fired.
+`SqsQueue.receive` uses `WaitTimeSeconds=0` (short polling), which can return nothing even when messages wait, and
+makes it worse. Earlier days worked partly because both queues held responses at the same time.
+
+**Security assessment:** no misuse. Every Sign was by `tessera-v1-signer-kms-role`, over frames the issuer created
+for an accepted request from a known key. D6 did its job: an unexplained signature was raised within minutes of its
+45-minute matching window.
+
+**Fix (not yet made; now prioritised, since a live customer sends two requests a day):** the smallest change, reviewed by Codex, with tests by another model family, then deployed in
+an admin session. Candidates: an empty receive tries the next slot within the same budget before ending the drain;
+and/or long polling of 1-2 s (`WaitTimeSeconds`), whose cost the ILC-I7 budget must include. Until then, expect an
+occasional D6 of this shape whenever one slot's responses arrive alone. Each one gets traced, as here.
+
+**Also fixed today:** the steward's mail guard withheld these genuine alarms because SNS mail carries
+`x-amz-sns-subscription-arn` (topic ARN + subscription id), not a topic-arn header. The guard now checks that header
+for our topic.
+
+=== DIFF ===
+commit 73ee0c481ac4cec068d6f8c223d54d52c4805c2c
+Author: Project Tessera <tessera@wamason.com>
+Date:   Wed Dec 9 20:41:11 2026 +0000
+
+    Issuer drain: an empty slot no longer ends the drain (incident 2026-12-09)
+    
+    Under production budgets one receive fits per round and the round's slot is random; an empty first slot returned
+    from drain, leaving the other slot's responses for later polls (KMS waited 40-70 min; re-signs raised D6). Now the
+    next round's slot is chosen among slots not yet seen empty in this drain, and the drain stops only when nothing
+    could be read, every slot was seen empty, or its share is used up.
+    
+    Reproduced first by test_incident_2026_12_09 (failed before: drained 0, still signing). Full suite 264 passed.
+    Not deployed: Codex review and tests by another model family come first.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/service/issuer/tessera_issue/pipeline.py b/service/issuer/tessera_issue/pipeline.py
+index 1cc1651..63f8c4c 100644
+--- a/service/issuer/tessera_issue/pipeline.py
++++ b/service/issuer/tessera_issue/pipeline.py
+@@ -456,9 +456,14 @@ def drain(iss, max_batches=50, share_s=float("inf")):
+     slots = list(iss.signers.items())
+     receive_worst = max((_queue_worst(s) for _, s in slots), default=0)
+     handle_worst = max((_handle_worst(iss, s) for _, s in slots), default=0)
++    empty = set()                                  # slots whose last receive in this drain came back empty
+     for _ in range(max_batches):
+-        received = []
+-        first = iss.rng.randrange(len(slots)) if slots else 0       # see the docstring: no parity, no state
++        received, read = [], []
++        # Incident 2026-12-09: the round's first slot is chosen at random among slots not yet seen empty in this
++        # drain. Previously an empty first slot ended the drain, so under budgets that admit one receive per round the
++        # other slot's responses could wait many polls (docs/incidents/2026-12-09-d6-late-kms-responses.md).
++        candidates = [k for k, (s, _) in enumerate(slots) if s not in empty]
++        first = candidates[iss.rng.randrange(len(candidates))] if candidates else 0   # no parity, no state
+         for k_slot, (slot, signer) in enumerate(slots[first:] + slots[:first]):
+             i = (first + k_slot) % len(slots)
+             if k_slot and d.available() < receive_worst + handle_worst:
+@@ -468,9 +473,15 @@ def drain(iss, max_batches=50, share_s=float("inf")):
+             except OutOfBudget as e:
+                 iss.note("drain: no time for the next receive:", slot, e)
+                 break
++            read.append((slot, bool(batch)))
+             received += [(age, i, j, slot, signer, handle, body) for j, (handle, body, age) in enumerate(batch)]
++        for slot, got in read:
++            (empty.discard if got else empty.add)(slot)
+         if not received:
+-            return n
++            # stop when nothing could be read, every slot has been seen empty, or the drain's share is used up
++            if not read or len(empty) >= len(slots) or over():
++                return n
++            continue
+         # oldest first across slots; equal sent times interleave the slots (each batch's own order, then slot), so a
+         # tie never favours one slot
+         received.sort(key=lambda r: (r[0][0], r[2], r[1]))
+
+=== drain() AFTER THE FIX, with helpers ===
+# ------------------------------------------------------------------------------------------------ E-02 drain
+def _position(iss):
+    cur = iss.requests.cursor_get()
+    return cur if isinstance(cur, dict) else {}
+
+
+def _queue_worst(signer):
+    return getattr(getattr(signer, "responses", None), "request_worst_s", 0)
+
+
+def _handle_worst(iss, signer):
+    """ILC-I7..I9: the worst case of one message's COMPLETE handling, from the adapters' per-request worst cases:
+    every guarded request _take makes on its longest path (a redelivery that finds nothing done) - the signer-request
+    index lookup, the record read, the used-log read, the used-log write and its append-only second write on a
+    repeat, and the guarded record save (6 DynamoDB); the verified-object check, the frame read and the signature
+    object write (3 S3) - and the acknowledgement (1 SQS). (A guarded save that loses a race re-reads and retries;
+    not counted.)"""
+    req = getattr(iss.requests, "request_worst_s", 0)
+    res = getattr(iss.results, "request_worst_s", 0)
+    return 6 * req + 3 * res + _queue_worst(signer)
+
+
+def drain(iss, max_batches=50, share_s=float("inf")):
+    """Read every slot's response queue. Every response is logged (request id, slot, status, frame hash when the
+    id is known, signature hash) whether or not it is used, and then deleted from the queue.
+
+    ILC-I6 (owner decision: OLDEST FIRST). Each round receives batches from the slots (each receive a guarded
+    request; see below for when it stops), then handles the received messages across slots in order of their sent
+    time (SQS SentTimestamp), oldest first. A message left unhandled becomes visible again and grows older. Handling is
+    within the drain share (ILC-I2-04): a cooperative allocation checked between messages, never before a round's
+    oldest message. Starvation-free with probability 1 only under the capacity condition stated below.
+
+    Receiving goes on to the next slot only while that receive PLUS one message's complete worst-case handling
+    (_handle_worst) still fit (ILC-I7); otherwise the round handles what it has, oldest first, the first message always
+    (to completion, ack included, as far as the per-request guard admits each call). With the AWS adapters' worst
+    cases that rule admits one receive per round, so the slot received from first is chosen at random each round
+    (iss.rng): a fixed or schedule-derived first slot could keep receiving from the same (possibly empty) queue,
+    while a random one reaches every slot with probability 1, with no remembered state. Residual: if an invocation
+    cannot fit one receive plus one message's complete handling, progress waits for faster dependencies (the stated
+    capacity limit, DESIGN.md)."""
+    n, d = 0, _deadline(iss)
+    start = d.clock()
+
+    def over():
+        return d.clock() - start >= share_s or d.available() < MIN_REQUEST_S
+    slots = list(iss.signers.items())
+    receive_worst = max((_queue_worst(s) for _, s in slots), default=0)
+    handle_worst = max((_handle_worst(iss, s) for _, s in slots), default=0)
+    empty = set()                                  # slots whose last receive in this drain came back empty
+    for _ in range(max_batches):
+        received, read = [], []
+        # Incident 2026-12-09: the round's first slot is chosen at random among slots not yet seen empty in this
+        # drain. Previously an empty first slot ended the drain, so under budgets that admit one receive per round the
+        # other slot's responses could wait many polls (docs/incidents/2026-12-09-d6-late-kms-responses.md).
+        candidates = [k for k, (s, _) in enumerate(slots) if s not in empty]
+        first = candidates[iss.rng.randrange(len(candidates))] if candidates else 0   # no parity, no state
+        for k_slot, (slot, signer) in enumerate(slots[first:] + slots[:first]):
+            i = (first + k_slot) % len(slots)
+            if k_slot and d.available() < receive_worst + handle_worst:
+                break                              # ILC-I7: keep room for one message's COMPLETE handling
+            try:
+                batch = signer.receive(10)
+            except OutOfBudget as e:
+                iss.note("drain: no time for the next receive:", slot, e)
+                break
+            read.append((slot, bool(batch)))
+            received += [(age, i, j, slot, signer, handle, body) for j, (handle, body, age) in enumerate(batch)]
+        for slot, got in read:
+            (empty.discard if got else empty.add)(slot)
+        if not received:
+            # stop when nothing could be read, every slot has been seen empty, or the drain's share is used up
+            if not read or len(empty) >= len(slots) or over():
+                return n
+            continue
+        # oldest first across slots; equal sent times interleave the slots (each batch's own order, then slot), so a
+        # tie never favours one slot
+        received.sort(key=lambda r: (r[0][0], r[2], r[1]))
+        for k, (age, _, _, slot, signer, handle, body) in enumerate(received):
+            if k and over():
+                return n                       # the rest become visible again after the visibility timeout
+            try:
+                _take(iss, slot, signer, body, receives=age[2])
+                signer.ack(handle)
+                n += 1
+            except OutOfBudget as e:
+                iss.note("drain out of time:", slot, e)
+                return n
+            except Exception as e:  # noqa: BLE001  not acknowledged: the queue delivers it again
+                iss.note("response", slot, "not taken:", type(e).__name__, e)
+        if over():
+            return n
+    return n
+
+
+# G1: every reason the two signers can answer with (service/signer-kms signer.py and policy; service/signer-gcp
+
+=== poll() caller and budgets ===
+DIAG_MAX = 1 << 20
+
+# ILC-I-02: units of remote work are pre-checked against the clients' computed worst cases (defaults when a client
+# does not say); the safety mechanism is deadline.py's per-request guard, these only avoid starting a unit that cannot
+# finish. MIN_REQUEST_S: another request is started only with at least this much left.
+MIN_REQUEST_S = 60
+DRAIN_SHARE = 1 / 3              # ILC-I2-04: at most this share of an invocation drains signer responses
+ENUM_PAGE = 10                   # ILC-I2-04: active requests read per page
+MTP_SPAN = 11                                # median-time-past window (Bitcoin consensus)
+
+
+class StageError(Exception):
+    pass
+
+
+class Superseded(StageError):
+    """A guarded write failed: the record changed since this invocation read it (or fenced it)."""
+
+
+def _deadline(iss):
+    return deadline.CURRENT.get() or deadline.Deadline(iss.clock, float("inf"), 0)
+
+
+def _tip_worst(iss):
+    f = getattr(iss.headers, "tip_worst_s", None)
+    return f() if f else 2 * deadline.HTTP_WORST_S
+
+
+def _height_worst(iss):
+    f = getattr(iss.headers, "height_worst_s", None)
+    return f() if f else 4 * deadline.HTTP_WORST_S
+
+
+def _tip(iss):
+    deadline.ensure(_tip_worst(iss), "tip")
+    return iss.headers.tip()
+
+
+# ------------------------------------------------------------------------------------------------ the poller
+def poll(iss, budget_s=None):
+    """One scheduled tick under one deadline (ILC-I-02; its clock is monotonic, ILC-I2-01). Work classes share the
+    invocation (ILC-I2-04): draining signer responses may use at most DRAIN_SHARE of it; requests then get the rest.
+    Requests are enumerated in bounded pages from a DURABLE continuation position (RequestStore.active_page and the
+    poller cursor), and the position is moved past a request BEFORE it is worked on, so neither a long active list
+    nor a request that exhausts (or kills) an invocation takes the others' turns. -> summary dict."""
+    d = deadline.Deadline(getattr(iss, "elapsed_clock", None) or iss.clock,          # ILC-I2-01: monotonic
+                          iss.budget_s if budget_s is None else budget_s, POLL_RESERVE_S)
+    out = {"drained": 0, "advanced": {}, "cleaned": 0, "committed": 0}
+    try:
+        return _poll(iss, d, out)
+    finally:
+        try:                                           # G1: a logging fault never replaces an exception or a return
+            logs.emit("poll_summary", **out)
+        except BaseException:  # noqa: BLE001
+            pass
+
+
+def _poll(iss, d, out):
+    with deadline.Installed(d):
+        try:
+            out["drained"] = drain(iss, share_s=DRAIN_SHARE * d.limit)
+            _serve_requests(iss, d, out)
+            if d.available() >= MIN_REQUEST_S:
+                out["cleaned"] = cleanup(iss)
+        except OutOfBudget as e:                       # out of time outside a request's turn: resumed next poll
+            iss.note("poll out of time:", e)
+            out["out_of_time"] = True
+    return out
+
+
+def _serve_requests(iss, d, out):
+18:POLL_BUDGET_S = 290                 # the invocation's usable time (lambda_app lowers it to the time actually left)
+19-POLL_RESERVE_S = 10                 # kept free after the last request: returning the poll's summary
+20-HTTP_TIMEOUT_S = 20                 # one calendar or explorer request, total (ots.urllib_transport caps the total)
+21-# CF3-01, ILC-I-02: the SDK's own time per AWS request (connection, response wait, retries and back-off). Passed to
+22-# botocore.config.Config; deadline.AWS_WORST_S is computed from it.
+23:AWS_CLIENT_CONFIG = {"connect_timeout": 3, "read_timeout": 8,
+24-                     "retries": {"mode": "standard", "total_max_attempts": 3}}
+25-RETENTION_S = 30 * 24 * HOUR        # S5: lookup and retrieval for 30 days after the request ends
+26-WRITE_LEASE_S = 15 * 60             # CF-02: the longest a Lambda invocation can run (AWS maximum); every issuer write
+27-                                    # happens inside one, so none lands later than this after its writer saw the request
+28:SIGNER_RETRY_S = 30 * 60            # re-send an unanswered signer request (same request id) after 30 min
+29-
+30-
+31-
+32-NOTE_TOKEN = __import__("re").compile(r"\A[A-Za-z0-9_ .:#,;()-]{1,80}\Z")   # G1: literal tags, codes, rid
+
+=== REPRODUCING TEST ===
+"""Incident 2026-12-09 (docs/incidents/2026-12-09-d6-late-kms-responses.md).
+
+Production budgets admit one receive per drain round (AWS_WORST_S = 73 s; a receive plus one message's worst-case
+handling is 11 x 73 s, more than the 290 s poll). The round's slot is chosen at random. When the chosen slot's queue
+was empty, `drain` returned, so the other slot's waiting responses were not read in that poll. On 12-09 the GPG queue
+was empty and KMS responses waited 40-70 minutes; the issuer re-requested KMS signatures (SIGNER_RETRY_S) and the
+unused ones raised D6 SIGN_WITHOUT_SIGNED_JOB.
+"""
+import uuid
+
+from tessera_issue import pipeline
+
+from helpers import submit
+from test_lifecycle import att, get
+from test_lifecycle_confirm import SLOW, aws_wire
+
+
+class PickLast:
+    """A deterministic stand-in for iss.rng: always the last candidate, so the first round reads GPG (the empty
+    queue, second in signer order) and any later round reads whatever remains."""
+    def randrange(self, n):
+        return n - 1
+
+
+def test_an_empty_first_slot_does_not_end_the_drain(monkeypatch):
+    monkeypatch.setitem(SLOW, "sqs", 0)
+    loc, _ = aws_wire("sqs")
+    _, rid = submit(loc, str(uuid.uuid4()))
+    pipeline.poll(loc.iss)                       # frames -> signing: requests go to both slots
+    loc.workers["kms"].process()                 # only KMS answers; the GPG response queue stays empty
+    assert list(loc.iss.signers) == ["kms", "gpg"]
+    loc.iss.rng = PickLast()                     # the round's first (and, under these budgets, only) read is GPG
+    pipeline.poll(loc.iss)
+    kms = {k: v for k, v in att(get(loc, rid))["jobs"].items() if "kms" in k}
+    assert kms and all(v["sig_sha256"] for v in kms.values()), kms
+
+=== EXISTING FAIRNESS TESTS (still passing) ===
+
+# ================================================================================================ ILC-I4-01
+def test_ILCI4_01_an_empty_first_queue_under_a_reduced_budget_does_not_starve_the_other_signer(monkeypatch):
+    """Codex's reduced-budget probe (docs/reviews/issuer-lifecycle-impl/CODEX-CONFIRM-4.md): only valid GPG replies
+    wait; every SQS request takes 60 s; every poll has a 190 s budget. Oldest-first draining (ILC-I6) receives from
+    every slot, then handles the oldest message first, so GPG is served."""
+    monkeypatch.setitem(SLOW, "sqs", 0)
+    loc, _ = aws_wire("sqs")
+    _, rid = submit(loc, str(uuid.uuid4()))
+    pipeline.poll(loc.iss)
+    for wk in loc.workers.values():
+        wk.process()
+    for handle, body, _sent in loc.iss.signers["kms"].receive():  # KMS delivered; only GPG replies wait
+        pipeline._take(loc.iss, "kms", loc.iss.signers["kms"], body)
+        loc.iss.signers["kms"].ack(handle)
+    for signer in loc.iss.signers.values():
+        signer.responses.client._client._delay = 60
+    for _ in range(12):
+        pipeline.poll(loc.iss, budget_s=190)
+        if all(v["sig_sha256"] for v in att(get(loc, rid))["jobs"].values()):
+            break
+    assert all(v["sig_sha256"] for k, v in att(get(loc, rid))["jobs"].items() if "gpg" in k)
+
+
+# ================================================================================================ ILC-I6 (oldest first)
+def test_ILCI6_the_lock_in_probe_collects_GPG(monkeypatch):
+    """Codex's parity lock-in probe (CODEX-CONFIRM-5.md), kept after the slot-ordering mechanism was removed: start
+    readings that all fell into slot-0 windows, KMS traffic replenished before every poll. The GPG responses are the
+    oldest messages, so they are handled."""
+    monkeypatch.setitem(SLOW, "sqs", 20)
+    loc, _ = aws_wire("sqs")
+    _, rid = submit(loc, str(uuid.uuid4()))
+    pipeline.poll(loc.iss)
+    for wk in loc.workers.values():
+        wk.process()
+    base = ((int(loc.clock()) // 1200) + 1) * 1200
+    junk = json.dumps({"request_id": "req-" + "0" * 40, "status": "SIGNED", "sig_b64": "AAAA"})
+    for i in range(12):
+        loc.clock.t = base + 599 + 600 * i + (0 if i % 2 == 0 else 2)
+        for _ in range(100):
+            loc.workers["kms"].responses.send(junk)
+        pipeline.poll(loc.iss)
+        if all(v["sig_sha256"] for k, v in att(get(loc, rid))["jobs"].items() if "gpg" in k):
+            break
+    assert all(v["sig_sha256"] for k, v in att(get(loc, rid))["jobs"].items() if "gpg" in k)
+
+
+def test_ILCI6_one_slow_response_on_one_slot_cannot_starve_the_other(monkeypatch):
+    """Codex's overrun counterexample (CODEX-CONFIRM-6.md): handling one KMS response costs 240 s (four 60 s
+    requests), KMS junk is replenished before every poll and placed ahead of the valid GPG replies. Every slot is
+    received from before anything is handled, and the oldest message is handled first: the GPG replies, which only
+    grow older, are collected within a bounded number of polls."""
+    monkeypatch.setitem(SLOW, "sqs", 0)
+    loc, _ = aws_wire("sqs")
+    _, rid = submit(loc, str(uuid.uuid4()))
+    pipeline.poll(loc.iss)
+    for wk in loc.workers.values():
+        wk.process()
+    object.__setattr__(loc.iss.requests.c, "_client", SlowClient(loc.iss.requests.c._client, loc.clock, 60, []))
+    for signer in loc.iss.signers.values():
+        signer.responses.client._client._delay = 60
+    for slot, signer in loc.iss.signers.items():
+        real = signer.receive
+
+        def receive(n=10, slot=slot, real=real):
+            loc.iss.requests.c._client._delay = 60 if slot == "kms" else 0
+            return real(n)
+        signer.receive = receive
+    loc.workers["kms"].responses.msgs.clear()
+    junk = json.dumps({"request_id": "req-" + "0" * 40, "status": "SIGNED", "sig_b64": "AAAA"})
+    for i in range(12):
+        loc.workers["kms"].responses.send(junk)
+        loc.clock.advance(1200 - loc.clock() % 1200)     # every poll starts in a same-parity window (as Codex's)
+        pipeline.poll(loc.iss)
+        if all(v["sig_sha256"] for k, v in att(get(loc, rid))["jobs"].items() if "gpg" in k):
+            break
+    assert all(v["sig_sha256"] for k, v in att(get(loc, rid))["jobs"].items() if "gpg" in k)
+
+

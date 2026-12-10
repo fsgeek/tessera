@@ -456,12 +456,13 @@ def drain(iss, max_batches=50, share_s=float("inf")):
     slots = list(iss.signers.items())
     receive_worst = max((_queue_worst(s) for _, s in slots), default=0)
     handle_worst = max((_handle_worst(iss, s) for _, s in slots), default=0)
-    empty = set()                                  # slots whose last receive in this drain came back empty
+    empty = set()                                  # slots seen empty since this drain last made progress
     for _ in range(max_batches):
-        received, read = [], []
-        # Incident 2026-12-09: the round's first slot is chosen at random among slots not yet seen empty in this
-        # drain. Previously an empty first slot ended the drain, so under budgets that admit one receive per round the
-        # other slot's responses could wait many polls (docs/incidents/2026-12-09-d6-late-kms-responses.md).
+        received, read_any = [], False
+        # Incident 2026-12-09: the round's first slot is chosen at random among slots not seen empty since the last
+        # round that made progress. Previously an empty first slot ended the drain, so under budgets that admit one
+        # receive per round the other slot's responses could wait many polls
+        # (docs/incidents/2026-12-09-d6-late-kms-responses.md; review docs/reviews/drain-fix/CODEX-r1.md).
         candidates = [k for k, (s, _) in enumerate(slots) if s not in empty]
         first = candidates[iss.rng.randrange(len(candidates))] if candidates else 0   # no parity, no state
         for k_slot, (slot, signer) in enumerate(slots[first:] + slots[:first]):
@@ -473,13 +474,18 @@ def drain(iss, max_batches=50, share_s=float("inf")):
             except OutOfBudget as e:
                 iss.note("drain: no time for the next receive:", slot, e)
                 break
-            read.append((slot, bool(batch)))
+            read_any = True
+            if not batch:
+                empty.add(slot)
             received += [(age, i, j, slot, signer, handle, body) for j, (handle, body, age) in enumerate(batch)]
-        for slot, got in read:
-            (empty.discard if got else empty.add)(slot)
-        if not received:
-            # stop when nothing could be read, every slot has been seen empty, or the drain's share is used up
-            if not read or len(empty) >= len(slots) or over():
+        if received:
+            empty.clear()                          # progress: every slot is eligible again (Codex r1 finding 2)
+        else:
+            # stop when nothing could be read, every slot has been seen empty, or the share is used up. A retry after
+            # an empty read is not reserved against the share: the drain can overrun its share by at most one receive
+            # per slot before every slot has been seen empty. That bound is stated, not enforced (Codex r1 finding 3:
+            # narrowed rather than adding mechanism; the first message of a round already may overrun, ILC-I7).
+            if not read_any or len(empty) >= len(slots) or over():
                 return n
             continue
         # oldest first across slots; equal sent times interleave the slots (each batch's own order, then slot), so a

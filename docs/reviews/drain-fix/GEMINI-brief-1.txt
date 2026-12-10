@@ -1,0 +1,16 @@
+You are the independent test author for one bug fix in /home/tony/projects/tessera/service/issuer (Python). Another model family wrote the fix and its own test. Your tests must come from the behaviour described below, not from that test.
+
+RULES (strict):
+- Do NOT open service/issuer/tests/test_incident_2026_12_09.py, and do not read git history or diffs (no `git log`, `git show`, `git diff`).
+- Write exactly ONE new file: service/issuer/tests/test_drain_independent.py. Modify nothing else. Make no network calls and touch no cloud account (there are no credentials; the tests use in-memory fakes).
+- Run only: cd /home/tony/projects/tessera/service/issuer && .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_drain_independent.py
+- If you believe the code is wrong, leave the failing test in place and say so plainly.
+
+WHAT TO TEST: `drain(iss, ...)` in tessera_issue/pipeline.py (read its docstring and code). The issuer polls periodically. Each poll drains every signing slot's SQS response queue ("kms" and "gpg") within a share of the poll's time budget. Under production worst-case budgets (real adapters: AWS_WORST_S per request), only ONE receive fits per round, and the round's first slot is chosen at random (iss.rng). Required behaviour after the fix:
+1. If the chosen slot's queue is empty while the other slot has responses, the drain must still read the other slot in the same poll (production bug: it stopped, leaving KMS responses unread for 40-70 minutes).
+2. The drain must terminate: stop when every slot has been seen empty in this drain, when nothing could be read, or when its time share is used up.
+3. Messages are still handled oldest first across slots (ILC-I6), and a flood on one slot must not starve the other.
+4. A slot seen empty early in a drain that later has messages must not be starved across polls.
+Use the existing harness: tests/test_lifecycle_confirm.py provides `aws_wire(kind)` (an issuer whose clients are the real adapters over in-memory fakes; `SLOW` sets per-request delay), tests/helpers.py provides `submit`, tests/test_lifecycle.py provides `att`, `get`. `loc.workers[slot].process()` makes one stand-in signer answer its requests. You may set `loc.iss.rng` to a deterministic object with `randrange(n)`.
+
+End with a short list: each test and the property it protects, and whether all pass.
