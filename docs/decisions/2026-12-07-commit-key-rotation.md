@@ -13,7 +13,7 @@
   the deferred enclave/HSM model". Yanantin relies on V1 (beta). 90 days is a step toward monthly, chosen to match the
   quarterly rhythm of the windows and certificates. **Owed, not done:** the enclave/HSM model for commit signing.
   Recorded here, not pretended. The author may shorten the TTL further.
-- **Needs the author:** add the new public key to the GitHub account (Settings → SSH and GPG keys), so commits from
+- **Done by the author, 2026-12-07:** the new public key added to the GitHub account (Settings → SSH and GPG keys), so commits from
   now on show "Verified". Until then they are signed but show as unverified on GitHub.
 - **Calendar:** Tyst-2 expires 2027-03-07. Rotate before then. The steward's AWS certificate expires 2027-03-04, in the
   same week.

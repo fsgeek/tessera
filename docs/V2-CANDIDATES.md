@@ -27,3 +27,12 @@ its own design, review and, where it changes registered text, an amendment.
 Not V2 work but due before or around it: `docs/ceremony/PROTOCOL-ISSUES.md` (before any other operator); the
 successor window and its client notice (by 2027-01-09); release 2 with the hash-based key; a durable timer on the NUC
 for the steward's daily check.
+
+## Direction (author, 2026-12-05): V2 is driven by commercial use
+
+Arenas named: agentic contracts (the easiest entry: modules for existing agent frameworks, then promote them; no
+contacts, few entrenched players); academic references (RefChecker plus HotCRP, a warm path through Russinovich and
+Kohler; the need is a **cache** of attested reference checks plus **revocation**, which leads to the append-only log
+and C-7); regulatory compliance (the Titan motivation) and law, both through strategic partners. Funding note: the
+independence that makes federation valuable makes it unattractive to investors. The likely shape is a protocol plus
+members who each earn their own living, like notaries, CT logs or Let's Encrypt.

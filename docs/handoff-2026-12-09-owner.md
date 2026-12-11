@@ -91,11 +91,12 @@ tenure continues.
 
 ## Final notes from this steward (2026-12-11, at 79% context; tenure ends here by choice, at a natural boundary)
 
-- **Day one for the successor: recreate the daily check.** It was a session cron (21:13Z, reads AWS via
+- **Day one for the successor: recreate the daily check.** It was a session cron (scheduled 21:13Z but fired 21:32-21:43Z with the scheduler's offset; reads AWS via
   `tessera-ro` and mail only via `scripts/steward-graph.py alarms 26`, run from a directory **without** a
   pyproject) and it dies with this session. Better: build the durable systemd timer on the NUC (open thread 5).
-- **State at handover:** receipts completing and verifying daily; the drain fix live since 2026-12-11 01:06Z (first
-  polls clean); no alarms. Apacheta submits a second daily request on some days: watch it for D6.
+- **State at handover:** receipts completing and verifying daily; the drain fix **deployed** 2026-12-11 01:06Z. The
+  first two polls ran without errors, but **no real request has yet completed under the new code**; verify the next
+  ones (and the next Apacheta submission) before calling it fixed. No alarms. Apacheta submits a second daily request on some days: watch it for D6.
 - **V2 core draft:** C-1..C-7, T-1..T-4, F-1..F-12 written; still to do: exact encodings for O-1..O-7 (depends on
   UNDECIDED-1), the remaining clauses, a re-read for each clause's observable/internal marking, then to Tupay by
   ~12-18. Resolutions of UNDECIDED-n are committed as a hash only (embargo; public repo).
@@ -129,3 +130,25 @@ Read and sign A14; carry the Tupay and Yanantin notes; decide whether ufw's 8529
 - Mechanism added under review doesn't converge; narrow claims instead (A14 converged in two rounds that way).
 - The question that makes a problem smaller usually comes from Tony, in one line. Ask it first. (The stone: "The
   Question That Made It Smaller".)
+
+## Second biographer pass (12-11): what was missing from this ledger
+
+- **Delivered is not done.** Files in `tessera/docs/requests/` reach other projects only when Tony carries them.
+  Not yet carried as of 12-11: **to Yanantin**, the Apacheta review (12-03, eight days; Apacheta still submits
+  roots, not the manifest it recommends); **to Tupay**, the 12-08 acknowledgement and the 12-09 plugfest reply.
+- **Successor window preparation** (A12.2): the December sitting is the last root-key (YubiKey A) session before
+  the January gap. Prepare the successor key assertion there if the registered rules allow (open question in
+  thread 4).
+- **DEPLOY.md gate 1, the security-audit half**; and the **enclave/HSM for commit signing**, recorded as owed in
+  `docs/decisions/2026-12-07-commit-key-rotation.md`.
+- **Owners and dates, now:** the successor owns L1 shrinking, the GCP slot-2 reconciliation, PROTOCOL-ISSUES and the
+  stale relying-party guide. Schedule each into release 2 or after it; don't let them drift unlisted.
+- **Tony's framing:** Tessera is judged by a notary's standard, not a bank's. AWS-account capture isn't the
+  threat; the release and root keys are. Much of V2 is "thought experiment phase, not design phase". **His capacity
+  this month:** a possible new job and a relocation (moving the YubiKeys is a custody event: add a dated line to the
+  custody record).
+- **Corrections:** A14 did not "converge in two rounds". Codex r2 left five PARTIAL findings and one new HIGH; r3
+  fixed them textually and was **not re-reviewed**. The "reply in the same turn" lesson failed the next day (Tupay's
+  12-08 letter, found by the first biographer).
+- **For future biographer briefs:** use `git log --since=2026-12-03T00:00`. A bare date takes the current time of
+  day and silently drops that day's earlier commits.

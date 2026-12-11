@@ -1,7 +1,7 @@
 # 2026-12-09: two D6 SIGN_WITHOUT_SIGNED_JOB alarms; late KMS responses, not misuse
 
 **Alarms:** D6 `SIGN_WITHOUT_SIGNED_JOB` notices at 19:27:38Z and 19:57:39Z (watcher findings for kms:Sign at
-18:36:36Z and 19:06:36Z). A third is expected for the 19:36:35Z Sign.
+18:36:36Z and 19:06:36Z). A third arrived at 20:27:41Z, for the 19:36:35Z Sign (three in all).
 
 **What happened (from the logs, read with tessera-ro):**
 - 14:15Z: the day's normal request (2,223 bytes, Yanantin's pilot key) completed normally (COMPLETE at 17:46Z).
