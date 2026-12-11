@@ -167,7 +167,8 @@ The next steward accepted on 12-11 and has done, from the lists above:
   (`scripts/steward-daily-check.sh`: OK on 12-11, NEEDS-STEWARD on a window holding the 12-09 D6 findings;
   report in `~/.local/state/tessera-steward/latest.txt`). Three Codex rounds (`docs/reviews/steward-check/`); the
   checkpoint means "scanned", not "clean", so a finding fails one report, not fourteen. Installing the timer
-  (`scripts/install-steward-timer.sh`) was refused by the session's permission classifier; it waits for Tony.
+  (`scripts/install-steward-timer.sh`) **installed 2026-12-11 at Tony's request**: user timer `tessera-steward-check.timer`,
+  daily 21:17Z, first systemd run 21:19Z OK. The session cron now only reads its report; the timer is the check.
   The 14 days to 12-11 hold ten watcher findings, all explained: 3 D6 (drain, 12-09), 6 D7 (steward identity build,
   12-04), 1 transient W explorer warning (11-29, later verified). One withheld mail: a gatech.edu sender, 12-04
   22:41Z (asked Tony whether it was his test).
