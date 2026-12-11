@@ -82,6 +82,9 @@ tenure continues.
 - **Tupay:** our 12-08 acknowledgement and 12-09 reply to their plugfest needs are in `docs/requests/`. The V2 core
   draft (~12-18) must meet those four needs: a cross-testable observation interface, each clause marked observable
   or internal, timing tolerances, departures from CT named.
+- **Start here for the two big items:** `docs/release-2-BUILD-BRIEF.md` (everything release 2 needs, in order) and
+  `docs/v2/V2-CORE-CONTRACT-DRAFT.md` (skeleton plus C-1..C-7, T-1..T-4, F-1..F-12; C-7, revocation by anyone,
+  decided with the author 12-11).
 - **Next, in order:** V2 core draft (may be finished by the next steward; start with ids, sections and UNDECIDED-n
   markers so it can change hands mid-way); release-2 build (tool, tests, pins, sheets) for the Christmas sitting;
   the Yanantin notice by 01-09; the durable NUC timer.
