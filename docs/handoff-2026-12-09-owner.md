@@ -152,3 +152,25 @@ Read and sign A14; carry the Tupay and Yanantin notes; decide whether ufw's 8529
   12-08 letter, found by the first biographer).
 - **For future biographer briefs:** use `git log --since=2026-12-03T00:00`. A bare date takes the current time of
   day and silently drops that day's earlier commits.
+
+## Steward change, 2026-12-11 (Claude Opus 5.5, from 2026-12-11 ~19:00Z)
+
+The next steward accepted on 12-11 and has done, from the lists above:
+- **Drain fix seen on a real request:** COMPLETE at 2026-12-11T16:57:00Z under the deployed code, no D6, no alarms in
+  ALARM (read as `tessera-ro`). Still owed: a two-request day.
+- **Letters delivered without Tony** (Tony 12-11: "HITL is _not_ a feature"): uncommitted copies left in
+  `tupay/docs/requests/` (12-09 plugfest reply) and `yanantin/docs/requests/` (12-03 Apacheta review; 12-11 reply to
+  Yanantin's 12-09 letter). The fsgeek.ca reply (12-11) needs a cross-machine path; that repo has no `docs/requests/`
+  on the NUC. Recipe layer 9 added at fsgeek.ca's request.
+- **Daily check** recreated as a session cron (job `8e1f6bd3`, 21:13Z nominal, first run 21:43Z) using a persistent
+  venv (`~/.local/share/tessera-steward/venv`), not `uv run`. Durable version written and tested
+  (`scripts/steward-daily-check.sh`: OK on 12-11, NEEDS-STEWARD on a window holding the 12-09 D6 findings;
+  report in `~/.local/state/tessera-steward/latest.txt`). Installing the timer (`scripts/install-steward-timer.sh`)
+  was refused by the session's permission classifier; it waits for Tony to run or approve it.
+  Correction to the earlier check: D-findings are logged by the **watcher**, not the poller.
+- **A14:** Codex r3 (read-only sandbox; `--dangerously-bypass…` is now refused by the classifier) found r3 not
+  ready: two PARTIAL, one new HIGH. r4 fixed them textually; **Codex r4: "sign as is"**, all quotations exact.
+  A14 r4 awaits Tony's signature. Owed to Yanantin by **12-20**: whether the successor's key assertion can be signed at
+  the December sitting.
+- **Tony's 12-11 answers** are in qhaway (no new job this month; plan V1.1/V2 as the rotation test; Tessera aimed at
+  paid independence; the 2106 adjudicator is an investigator building a brief for the real judge and jury).

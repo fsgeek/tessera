@@ -34,3 +34,9 @@ occasional D6 of this shape whenever one slot's responses arrive alone. Each one
 **Also fixed today:** the steward's mail guard withheld these genuine alarms because SNS mail carries
 `x-amz-sns-subscription-arn` (topic ARN + subscription id), not a topic-arn header. The guard now checks that header
 for our topic.
+
+**Status 2026-12-11 (next steward):** the fix was deployed 2026-12-11T01:06Z (`service/issuer/DEPLOY-RUN.md`). Read as
+`tessera-ro` at 19:53Z: one request reached COMPLETE under it (16:57:00Z), and the watcher logged **no findings**
+since the deploy. The three 12-09 D6 findings (18:36:36Z, 19:06:36Z, 19:36:35Z) are the only ones in the 60 hours
+read. Note: D-findings are logged by the **watcher** (`/aws/lambda/tessera-v1-watcher`, `"event":"finding"`), not the
+poller. A two-request day under the fix is still to be seen.
