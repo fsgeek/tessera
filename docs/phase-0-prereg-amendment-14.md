@@ -1,6 +1,10 @@
-# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r3, 2026-12-07)
+# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r4, 2026-12-11)
 
 > **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
+> r4 (2026-12-11, the next steward) answers Codex r3 (`docs/reviews/amendment-14/CODEX-r3.md`, "sign after fixes"): R3's
+> identity parenthetical and R5's loss-or-compromise bullet are now replaced explicitly (A14.1(c), (e)); first
+> acceptance carries the `gpgv` pin and a rule O rejection vector, and reads one private archive copy throughout
+> (A14.2(2), A14.3). All textual; no mechanism added.
 > r3 answers Codex r2 (`CODEX-r2.md`, a scoped confirmation: "sign after fixes"; all fixes textual). r2 answered Codex r1 (`docs/reviews/amendment-14/CODEX-r1.md`: seven HIGH, two MEDIUM; "sign after fixes"). Each
 > finding was answered by narrowing a claim or **removing** mechanism where possible. The main removal: the second key
 > is authenticated **only out of band**, with no "continuity" route through a release, so the closed manifest needs
@@ -58,7 +62,8 @@ by "names both keys", and the last sentence by the last two sentences of (a)'s r
 > exact archive bytes with a keyring holding **only** that key. Installation then requires R2's equalities. The
 > checker must be available before executing the acquired archive."
 
-**Becomes, for release 2 and later:** the same, followed by: "**and** R3a's SLH-DSA signature verifies over the same
+**Becomes, for release 2 and later:** the same, except that the parenthetical reads "(the currently authenticated
+production key under R5: the bootstrapped key; from release 2 no successor is authenticated, A14.1(d))", followed by: "**and** R3a's SLH-DSA signature verifies over the same
 exact archive bytes under the SLH-DSA key authenticated by R5a. Both must pass, in either order, before anything in the
 archive is executed or unpacked. A missing, extra, malformed or invalid signature of either kind refuses the release
 with the acquisition error `RELEASE_SIG`. That error is distinct from every receipt verdict, and there is no fallback
@@ -89,7 +94,17 @@ successor key material must match that fingerprint."
 **Becomes:** the first bullet is unchanged up to "independence [AUTHOR COMMENT …]." Its final sentence, and the
 successor sentences in R5 and §5, **apply to release 1's lineage only up to release 2. From release 2, the successor
 route is suspended for both keys:** `release_key_successor` must be null, and neither key can be replaced except by
-the loss-or-compromise route (A14.2 rule 4). The SLH-DSA key's fingerprint is authenticated only by R5a.
+the loss-or-compromise route (A14.1(e)). The SLH-DSA key's fingerprint is authenticated only by R5a.
+
+**(e) V1 Profile §15.9 R5, "Loss or compromise"** (`V1-PROFILE.md:2007-2009`), as registered:
+> "V1 has no assured recovery. New releases stop. Loss recovery starts a separately authenticated release lineage,
+> with new out-of-band publication under this rule and a new dated bootstrap record, and does not establish
+> continuity with the old lineage. Genuine old releases stay available."
+
+**Becomes, from release 2:** the same, applied to the **pair**: it is triggered when **either** key is lost, unusable
+**or suspected compromised**; no release is made under the other key alone; and the new lineage has **both** keys new,
+each published out of band under R5 and R5a, with a new dated bootstrap record for each. A14.2 rule 4 states the
+consequence.
 
 ## A14.2 Registered change
 
@@ -120,8 +135,12 @@ the loss-or-compromise route (A14.2 rule 4). The SLH-DSA key's fingerprint is au
      **its own tools** and the out-of-band fingerprints, **before** running any code from the archive, and that
      acceptance must apply the **full** R3 and R3a predicates, not just two successful signature commands: exactly
      one unarmored v4 signature packet by the authenticated primary key (rule O; `gpg --list-packets` with
-     independent tools), `gpgv` with a keyring holding only that key, an SLH-DSA file of exactly 29,792 bytes that
-     verifies under the authenticated SLH-DSA key (OpenSSL ≥ 3.5), and the key bytes' fingerprints checked. The
+     independent tools), **the pinned upstream GnuPG 2.4.4 `gpgv`** (R3) with a keyring holding only that key, **refusal
+whenever rule O rejects even if `gpgv` accepts**, an SLH-DSA file of exactly 29,792 bytes that
+     verifies under the authenticated SLH-DSA key (OpenSSL ≥ 3.5), and the key bytes' fingerprints checked. **Every check and any unpacking read one private copy of the archive**,
+     written once to a directory only the relying party can write, with its SHA-256 printed before the checks and
+     compared before unpacking (release 1's private-copy discipline, `docs/releases/v1-1/SUMMARY.md`, Publication);
+     nothing is re-read from the download path. The
      published procedure states these steps, as release 1's page does for P-256, and A14.3's evidence covers that
      procedure, not only the embedded tool. The release tool inside release 2 is then trusted only because the archive containing
      it passed that check.
@@ -146,6 +165,8 @@ Tests written by a model family other than the implementer's, against the real a
 both signatures valid → accepted; each signature missing, extra, malformed, invalid, or by another key →
 `RELEASE_SIG`; the two signatures over different archives → `RELEASE_SIG`; a 29,793-byte or truncated SLH-DSA file →
 `RELEASE_SIG`; a candidate claiming to be release 1 → refused on this path; a substituted release tool inside a
-correctly signed-by-one-key archive → refused before execution; disagreeing bootstrap fingerprints → stop. Plus a
+correctly signed-by-one-key archive → refused before execution; disagreeing bootstrap fingerprints → stop; a P-256 signature that `gpgv` accepts but rule O rejects → `RELEASE_SIG`;
+the archive replaced at the download path after the checks → unpacking uses the checked private copy, or refuses.
+The independent first-acceptance procedure is tested against the same vectors. Plus a
 rehearsal on the exact live-boot image (OpenSSL provider present, key generation, signing, verification) and a
 restore from each encrypted copy that reproduces the fingerprint and verifies a test signature.
