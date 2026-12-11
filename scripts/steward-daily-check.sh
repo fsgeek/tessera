@@ -25,13 +25,14 @@ if [ -n "${1:-}" ]; then FROM=$(( NOW - $1*3600 ))
 else
   last=$(cat "$STATE/last-ok" 2>/dev/null || echo "$NOW")   # no checkpoint yet: the 26 h minimum
   FROM=$(( last - 3600 )); min=$(( NOW - 26*3600 )); max=$(( NOW - 14*86400 ))
-  [ "$FROM" -gt "$min" ] && FROM=$min; [ "$FROM" -lt "$max" ] && FROM=$max
+  CLIPPED=0; [ "$FROM" -gt "$min" ] && FROM=$min; [ "$FROM" -lt "$max" ] && { FROM=$max; CLIPPED=1; }
 fi
 START=$(( FROM * 1000 ))
 TMP=$(mktemp "$STATE/.check.XXXXXX") || exit 2
 bad=0
 {
   echo "Tessera daily check $(date -u +%FT%TZ), window from $(date -u -d @"$FROM" +%FT%TZ)"
+  [ "${CLIPPED:-0}" = 1 ] && { echo "WINDOW CLIPPED to 14 days: the last good run is older; earlier events unchecked"; bad=1; }
   echo "== identity"
   arn=$("$AWS" sts get-caller-identity --query Arn --output text) || bad=1
   echo "$arn"; case "$arn" in "$WANT_ARN_PREFIX"*) ;; *) echo "WRONG IDENTITY"; bad=1 ;; esac
@@ -46,7 +47,8 @@ bad=0
   else echo "poller query FAILED"; bad=1; fi
   echo "== watcher findings, D1-D7"                 # D6 and the other detections are logged by the watcher
   if f=$(msgs watcher '"finding"'); then
-    hits=$(printf '%s\n' "$f" | grep -E '"event": *"finding"'); n=$(printf '%s' "$hits" | grep -c .)
+    hits=$(printf '%s\n' "$f" | { grep -E '"event"[[:space:]]*:[[:space:]]*"finding"'; [ $? -le 1 ]; }) || bad=1
+    n=$(printf '%s' "$hits" | grep -c .)
     echo "findings: $n"; printf '%s\n' "$hits" | grep -oE '"code": *"[A-Z_0-9]*"' | sort | uniq -c
     [ "$n" = 0 ] || bad=1
   else echo "watcher query FAILED"; bad=1; fi
@@ -65,16 +67,20 @@ bad=0
         --query 'AlarmHistoryItems[].[Timestamp,AlarmName,HistorySummary]' --output text); then
     printf '%s\n' "$h"; printf '%s' "$h" | grep -q 'to ALARM' && bad=1
   else echo "alarm history query FAILED"; bad=1; fi
-  hours=$(( (NOW - FROM + 3599) / 3600 ))
-  echo "== alarm mail (${hours} h, guarded)"
-  if mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms "$hours" 2>&1); then
+  since=$(date -u -d @"$FROM" +%FT%TZ)                 # the same absolute start as the AWS queries
+  echo "== alarm mail (since $since, guarded)"
+  if mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms "$since" 2>&1); then
     echo "$mail"; echo "$mail" | grep -Eq '^[0-9]+ messages, 0 withheld$' || bad=1
   else echo "$mail" | tail -3; echo "mail query FAILED"; bad=1; fi
   echo "== result: $([ $bad = 0 ] && echo OK || echo NEEDS-STEWARD)"
 } > "$TMP" 2>&1 || bad=1
-OUT="$STATE/$(date -u +%F).txt"
-mv -f "$TMP" "$OUT" || exit 2                       # rename replaces a planted symlink rather than following it
-ln -sfn "$(basename "$OUT")" "$STATE/latest.txt" || exit 2
+if [ -n "${1:-}" ]; then                            # a manual test run never touches the scheduled reports
+  OUT="$STATE/manual-$(date -u +%FT%H%M%SZ).txt"; mv -f "$TMP" "$OUT" || exit 2
+else
+  OUT="$STATE/$(date -u +%F).txt"
+  mv -f "$TMP" "$OUT" || exit 2                     # rename replaces a planted symlink rather than following it
+  ln -sfn "$(basename "$OUT")" "$STATE/latest.txt" || exit 2
+fi
 [ $bad = 0 ] && [ -z "${1:-}" ] && { echo "$NOW" > "$STATE/last-ok" || exit 2; }
 exit $bad
 }

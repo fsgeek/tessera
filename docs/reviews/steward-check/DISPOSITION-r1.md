@@ -22,3 +22,17 @@ Also (from the steward's own test, 12-11): the body is wrapped in `main()` so an
 run can't shift bash's read offset; tested by inserting 500 bytes mid-run (unaffected). Validated against history:
 the 60 h window holding the 12-09 D6 findings fails; a 14-day window finds all ten findings of that period (3 D6,
 6 D7 from the 12-04 identity build, 1 transient `W` explorer warning, 11-29, later verified: no D8).
+
+## Codex r2 (same day): "install after fixes"
+
+| r2 item | Disposition |
+|---|---|
+| NEW HIGH Graph cutoff recomputed later than `FROM` | Fixed: the check passes its absolute window start; `steward-graph.py alarms` accepts `YYYY-MM-DDTHH:MM:SSZ`. |
+| NEW HIGH manual run overwrites the scheduled report | Fixed: a run with an hours argument writes `manual-<time>.txt` and never touches the dated report, `latest.txt` or `last-ok`. |
+| PARTIAL 14-day cap clips silently | Fixed: a clipped window prints `WINDOW CLIPPED` and fails (tested with a 20-day-old checkpoint). |
+| PARTIAL whitespace before the colon | Fixed: `"event"[[:space:]]*:[[:space:]]*"finding"`. |
+| PARTIAL matcher error on `hits` | Fixed: only grep's status 1 is tolerated. |
+| PARTIAL profile-configured endpoints | Accepted: `~/.aws/config` is the steward's own file; the ARN check still binds account and role. |
+| PARTIAL late log arrival beyond the 1 h overlap | Accepted: CloudWatch ingestion delay is normally minutes. |
+| PARTIAL per-write failures inside the block | Accepted: a write failure inside the block leaves a short report in a temp file; any query failure already fails. |
+| PARTIAL local code as the steward | Accepted, as in r1. |

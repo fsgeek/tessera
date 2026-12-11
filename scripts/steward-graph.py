@@ -21,8 +21,11 @@ if "access_token" not in tok:
     sys.exit(f"token refused: {tok.get('error')}: {tok.get('error_description', '')[:300]}")
 if sys.argv[1:2] == ["alarms"]:
     import datetime, re
-    hours = float(sys.argv[2]) if len(sys.argv) > 2 else 26
-    since = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    arg = sys.argv[2] if len(sys.argv) > 2 else "26"
+    if arg.endswith("Z"):   # an absolute UTC start, e.g. 2026-12-10T18:33:33Z (the daily check passes its window start)
+        since = datetime.datetime.strptime(arg, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ")
+    else:
+        since = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=float(arg))).strftime("%Y-%m-%dT%H:%M:%SZ")
     allow = {l.strip().lower() for l in (pathlib.Path(__file__).parent / "alarm-senders.txt").read_text().splitlines()
              if l.strip() and not l.startswith("#")}
     url = ("https://graph.microsoft.com/v1.0/users/tessera-alarms@wamason.com/messages?$top=50"
