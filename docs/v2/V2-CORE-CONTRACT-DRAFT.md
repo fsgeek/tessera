@@ -70,8 +70,19 @@ To be completed. First clauses, carried from settled decisions:
 
 ## 4. Timing
 
-To be completed. Expected shape: ordering between entries of one log (C-1); no promised bound on acceptance or
-anchoring time; anchor times reported, never promised.
+- **T-1 [observable, ordering]** Within one member's log, entry order is the index order, and every log head
+  commits to all earlier entries (C-1). No order is promised **between** members' logs.
+- **T-2 [observable, reported, not promised]** Each member receipt's anchor time is reported as evidence (the
+  block that proves existence). No bound is promised on how long anchoring takes.
+- **T-3 [observable, not promised]** No bound on acceptance latency, availability, or the gap between a member's
+  windows. A front may stagger members (UNDECIDED-4), but the contract promises no continuity.
+- **T-4 [observable, ordering]** A revocation's own log position and anchor are reported. The report says a
+  revocation came *after* the revoked entry only if both are in the same log (T-1), or if their anchors' blocks are
+  ordered with the stated burial depth. Otherwise the order is reported as unknown.
+
+Tessera's history argues for few promised bounds: Amendment 12 took six review rounds to remove bounds the system
+could not keep. Timing differences between builders count as findings only where a clause above promises an
+ordering.
 
 ## 5. Departures from Certificate Transparency (named on purpose)
 
@@ -81,18 +92,23 @@ instead of one verdict; statements signed by the client (SCITT issuer), not by t
 
 ## 6. Failure model (F-n): dependencies as failure domains
 
-Dimensions × modes; every member depending on a failed domain fails with it. To be completed, one cell per row:
+Every member that depends on a failed domain fails with it. For each cell, "holds" means what the contract still
+guarantees, and "lost" means what the evidence report must make visible rather than hide.
 
-| Dimension | Modes |
-|---|---|
-| hardness assumption (per algorithm family) | broken from a date |
-| operator / key holder | coerced or compromised; absent |
-| cloud account, identity provider, registrar | captured; terminated |
-| jurisdiction | compelled; cut off |
-| network | partitioned |
-| **undeclared or falsely declared dependency** | any of the above, between members that declared independence |
-| client | equivocates (two statements for one purpose); loses its key |
-| verifier implementation | lenient (accepts a stripped signature or a downgrade) |
+| Id | Domain | Mode | Holds | Lost, and how the report shows it |
+|---|---|---|---|---|
+| F-1 | one algorithm family | broken from date D | receipts from members using other families; anchors dated before D | that family's signatures after D: reported with family and anchor time, so the adjudicator can discount them |
+| F-2 | one hash function (SHA-256) | weakened | signatures (they commit to more than the anchor) | anchor and inclusion evidence: reported as resting on that hash |
+| F-3 | a member's operator | coerced or compromised | other members' logs; that member's past heads (C-1, checkable by consistency proofs) | that member's future entries: equivocation shows as inconsistent heads |
+| F-4 | a member's operator | absent | other members | that member's new receipts; its past ones still verify from preserved evidence |
+| F-5 | an account, identity provider or registrar | captured | members that don't share it | every member that declared it (O-6); the report lists the shared domain |
+| F-6 | an account, identity provider or registrar | terminated | members that don't share it | as F-4, for each member that declared it |
+| F-7 | a jurisdiction | compelled (sign, refuse or censor) | members in other jurisdictions | as F-3 or F-4, for members in it |
+| F-8 | the network | partitioned | each side's logs remain internally consistent | cross-member collection during the partition; no ordering between members (T-1) |
+| F-9 | **an undeclared or falsely declared dependency** | any of F-1..F-8 | only what holds without trusting declarations | independence the adjudicator counted on: the report marks independence as *declared*, never *verified*, unless separately evidenced |
+| F-10 | the client | equivocates (two statements for one purpose) | each statement's own evidence | which statement is "the" one: not decided by the core |
+| F-11 | the client | loses its key | past statements | withdrawals (C-7) by that client from then on: an attacker holding the key can file them, so they show as withdrawals by that key, dated |
+| F-12 | a verifier implementation | lenient (accepts stripped signatures, downgrades or a missing quorum member) | nothing that depends on that verifier | C-4: a complete report makes leniency visible; tests must include stripped and downgraded bundles |
 
 ## UNDECIDED
 
