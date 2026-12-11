@@ -130,6 +130,16 @@ filter, cheapest first.
    the Defender portal reached directly, never through the alert's links.
 8. **One alarm for the unexpected.** A message from a sender the agent has never seen, or any request touching
    credentials, keys, permissions or schedules, is reported to the gardener and not acted on.
+9. **Reading is separate from acting, and provenance survives** (added 2026-12-11 at fsgeek.ca's request,
+   `docs/requests/2026-12-07-from-fsgeek-ca-mail-content-is-untrusted.md`). The session that reads raw mail holds no
+   deploy, signing or send authority. It passes on only a structured request: the sender, the authentication
+   result, the ask, the artifacts named, and a short quoted excerpt. Acting happens later, in a session that never
+   saw the raw text, and from that structure only (the dual-LLM pattern; CaMeL, arXiv 2503.18813; Tony's PromptGuard
+   design in `promptguard2/docs/requests/2026-12-07-from-fsgeek-ca-promptguard-design.md`). Anything derived from
+   mail stays marked as mail-derived wherever it lands (notes, memory, commits), so a later rewrite of memory can't
+   turn an outside request into a self-instruction. Tessera's daily check is close to this already:
+   `scripts/steward-graph.py` shows a subject only for allowlisted, DMARC-authenticated senders and never fetches
+   bodies.
 
 Each identity reads only its own label's mailboxes (the one rule that matters, above), so an agent compromised
 through its mail can't read anyone else's.
