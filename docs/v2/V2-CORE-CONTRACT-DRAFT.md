@@ -58,6 +58,12 @@ To be completed. First clauses, carried from settled decisions:
 - **C-4 [observable]** The evidence report states every fact it checked and every fact it did not; it never omits
   one to reach a verdict (adjudicator decides).
 - **C-5 [internal]** Each member's signing keys are under that member's sole control.
+- **C-7 [observable] Who may revoke: anyone; the report says who.** Any signer may file a revocation (O-5). It is a
+  new log entry, admitted like any submission (the same quotas and the member's own acceptance of signers). The
+  evidence report (O-7) classifies each revocation by its signer's relation to the revoked entry: **withdrawal** (the
+  original client signer), **operational** (the member that logged the entry), or **third-party claim** (anyone else).
+  The adjudicator weighs it. No revocation alters how the revoked entry itself is reported (C-3). *(Decided with
+  the author, 2026-12-11: "it shifts the burden to the party that cares.")*
 - **C-6 [observable]** Acceptance policies are the adjudicator's. The core defines no single acceptance rule, but
   every **default** policy shipped with it requires diversity of hardness assumptions in **every** qualifying
   quorum (V2C #2), counting declared independence (V2C #2a).
@@ -92,7 +98,6 @@ Dimensions × modes; every member depending on a failed domain fails with it. To
 
 - **UNDECIDED-1** Wire encoding of O-1..O-7 (COSE per RFC 9942, or Tessera canonical JSON per RFC 8785).
 - **UNDECIDED-2** The algorithm identifier for SLH-DSA in COSE (no IANA registration as of 2026-12-07).
-- **UNDECIDED-3** Who may revoke an entry: the original signer only, the member, any member, or anyone, with the
-  adjudicator weighing the revoker.
+- ~~**UNDECIDED-3** Who may revoke an entry.~~ Decided as C-7 (2026-12-11). The id stays listed, not reused.
 - **UNDECIDED-4** Window rules per member (90-day windows with gaps, or overlapping windows), and how a front
   staggers them.
