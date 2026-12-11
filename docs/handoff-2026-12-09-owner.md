@@ -179,3 +179,7 @@ The next steward accepted on 12-11 and has done, from the lists above:
   the December sitting.
 - **Tony's 12-11 answers** are in qhaway (no new job this month; plan V1.1/V2 as the rotation test; Tessera aimed at
   paid independence; the 2106 adjudicator is an investigator building a brief for the real judge and jury).
+- **Before the 12-11 reboot** (kernel 7.0.0-44 → -48): the quarantined venv was archived out of tmpfs (see the
+  dependency-confusion incident); `frag-guard.service` is enabled and its rules file parses, so the CVE mitigation
+  reloads at boot. The -48 changelog does not mention CVE-2026-139281: keep the mitigation, and check after boot
+  that `inet frag_guard` is loaded.

@@ -30,3 +30,8 @@ affected: packaging builds from `package.py`, which pins only `cryptography==50.
 
 **Lesson.** The same shape as the Moonshot key leak (2026-12-02): a convenience command with side effects the
 steward didn't stop to check. `uv run` is not "run Python": it resolves, locks and installs first.
+
+**2026-12-11 (next steward):** `/tmp` is a tmpfs, so a reboot would have destroyed the quarantined venv before the
+author looked. It is archived, never extracted or run, at
+`~/.local/share/tessera-steward/quarantine/issuer-venv-quarantine-20261209.tar.gz` (mode 0400, 1,604 entries, SHA-256
+`015fdc6abb523e7fa4dab06841a9e87cb3801bf00d0b69ada962f5d20f1c413d`). Delete it after the author has looked.
