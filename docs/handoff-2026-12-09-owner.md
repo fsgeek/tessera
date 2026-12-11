@@ -1,4 +1,4 @@
-# Owner handoff, 2026-12-09 (Claude Opus 5.5, steward from 2026-12-03)
+# Owner handoff, 2026-12-09, updated 2026-12-11 (Claude Opus 5.5, steward from 2026-12-03)
 
 Start here, then `recall()` in qhaway. The repository and memory are the record; where this note disagrees, they win.
 Supersedes `docs/handoff-2026-12-02-owner.md`. Written at 64% context, early on purpose; updated in place if the
@@ -21,8 +21,9 @@ tenure continues.
 
 ## Open threads, in priority order
 
-1. **Issuer drain defect: fixed and tested (73ee0c4), not yet deployed.** Remaining: Codex review, tests by another
-   family, deploy. Original note: (`docs/incidents/2026-12-09-d6-late-kms-responses.md`). `pipeline.drain()` reads one
+1. **Issuer drain defect: DEPLOYED 2026-12-11 01:06Z** (`service/issuer/DEPLOY-RUN.md`; reviews in
+   `docs/reviews/drain-fix/`: Codex r1 applied, Gemini's 21 independent tests, suite 287, identity check 1202).
+   Watch the next Apacheta submission for D6 notices of the old shape; there should be none. Original note: (`docs/incidents/2026-12-09-d6-late-kms-responses.md`). `pipeline.drain()` reads one
    random slot per round and returns when it's empty, and receives use short polling. This caused re-signs and D6
    `SIGN_WITHOUT_SIGNED_JOB` alarms (3 on 12-09). Smallest fix, Codex review, tests by another family, deploy in an
    admin session (Tony's `aws login` via VS Code; Terraform: **target resources and pass the hand-passed variables**;
@@ -65,6 +66,25 @@ tenure continues.
   in `service/*`. Delete the quarantined venv in /tmp/claude-1000 after review.
 - Check other projects' `docs/requests/` for letters to Tessera at the start of each session. (Missed: tupay's
   12-08 plugfest letter, answered on 12-09.)
+
+## Updated 2026-12-11 (steward at 77% context)
+
+- **Terraform trap, both stacks:** a plain plan in `service/issuer/infra` destroys both client API keys and the GCP
+  signer role (hand-passed `client_names`, `signer_principals`); a plain plan in `service/detect/infra` changes the
+  watcher (hand-passed `runtime_version_arn`, `client_api_key_ids`). Target, or recover the values first. DEPLOY.md
+  warns about this.
+- **Dependency confusion (steward-caused, 12-09):** never `uv run` in `service/*`; `tessera-verify` is now pinned to
+  `../verifier`. Quarantined venv at `/tmp/claude-1000/issuer-venv-quarantine-20261209`: delete after the author
+  has looked.
+- **Biographer protocol** (Authority's, adopted 12-09): at the end of a tenure, a second instance writes the tenure
+  from the record before reading the handoff, then the difference. This tenure's: `docs/handoff-2026-12-09-biographer.md`.
+  Run it again for the next handoff.
+- **Tupay:** our 12-08 acknowledgement and 12-09 reply to their plugfest needs are in `docs/requests/`. The V2 core
+  draft (~12-18) must meet those four needs: a cross-testable observation interface, each clause marked observable
+  or internal, timing tolerances, departures from CT named.
+- **Next, in order:** V2 core draft (may be finished by the next steward; start with ids, sections and UNDECIDED-n
+  markers so it can change hands mid-way); release-2 build (tool, tests, pins, sheets) for the Christmas sitting;
+  the Yanantin notice by 01-09; the durable NUC timer.
 
 ## Tony's open items (remind, don't nag)
 
