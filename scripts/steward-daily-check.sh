@@ -1,52 +1,81 @@
 #!/usr/bin/env bash
 # Tessera steward's daily check, read-only (thread 5 of docs/handoff-2026-12-09-owner.md).
 # Installed as a copy by scripts/install-steward-timer.sh; this file in the repository is the source.
-# Writes ~/.local/state/tessera-steward/<UTC date>.txt and exits 1 if anything needs the steward:
-# a D6 notice, an error or traceback in the poller, an alarm in ALARM, or withheld (unauthenticated) mail.
-# No receipt in 26 h is reported but is not a failure by itself: it can mean no client submitted.
-# Mail is listed only through steward-graph.py's guard (subjects only for authenticated allowlisted senders).
+# Writes ~/.local/state/tessera-steward/<UTC date>.txt (atomically; latest.txt points to it) and exits nonzero if
+# anything needs the steward: a watcher finding (D1-D7), a poller ERROR/Traceback, an alarm (metric or composite) in
+# ALARM, withheld (unauthenticated) mail, a wrong AWS identity, or any failed query or write.
+# No receipt in the window is reported but is not a failure by itself: it can mean no client submitted.
+# Window: from 1 h before the start of the last successful run (checkpoint), at least 26 h, at most 14 days, so a
+# missed run loses nothing. A manual run may pass hours as $1 to test against a past window; the timer passes none.
+# Reviewed by Codex 2026-12-11 (docs/reviews/steward-check/CODEX-r1.md).
+# The body is a function, called on the last line, so bash parses the whole file before running anything: an
+# edit to the installed copy while a run is in progress can't shift the offset bash reads from.
+main() {
 set -uo pipefail
-export PATH="$HOME/.local/bin:/usr/bin:/bin"
-export AWS_PROFILE=tessera-ro AWS_REGION=us-east-2
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_DEFAULT_PROFILE AWS_ENDPOINT_URL \
+      AWS_ENDPOINT_URL_LOGS AWS_ENDPOINT_URL_CLOUDWATCH AWS_ENDPOINT_URL_STS AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE
+export PATH="/usr/bin:/bin" AWS_PROFILE=tessera-ro AWS_REGION=us-east-2
+AWS="$HOME/.local/bin/aws"
+WANT_ARN_PREFIX="arn:aws:sts::477139661040:assumed-role/tessera-v1-steward-readonly/"
 SHARE="$HOME/.local/share/tessera-steward"
 STATE="$HOME/.local/state/tessera-steward"
-mkdir -p "$STATE"
-cd "$STATE" || exit 2                      # a directory with no pyproject
-OUT="$STATE/$(date -u +%F).txt"
-HOURS="${CHECK_HOURS:-26}"   # override only to test the check against a past window
-START=$(( ($(date +%s) - HOURS*3600) * 1000 ))
+mkdir -p "$STATE" && cd "$STATE" || exit 2              # a directory with no pyproject
+NOW=$(date +%s)
+if [ -n "${1:-}" ]; then FROM=$(( NOW - $1*3600 ))
+else
+  last=$(cat "$STATE/last-ok" 2>/dev/null || echo "$NOW")   # no checkpoint yet: the 26 h minimum
+  FROM=$(( last - 3600 )); min=$(( NOW - 26*3600 )); max=$(( NOW - 14*86400 ))
+  [ "$FROM" -gt "$min" ] && FROM=$min; [ "$FROM" -lt "$max" ] && FROM=$max
+fi
+START=$(( FROM * 1000 ))
+TMP=$(mktemp "$STATE/.check.XXXXXX") || exit 2
 bad=0
 {
-  echo "Tessera daily check $(date -u +%FT%TZ)"
-  echo "== identity"; aws sts get-caller-identity --query Arn --output text || bad=1
+  echo "Tessera daily check $(date -u +%FT%TZ), window from $(date -u -d @"$FROM" +%FT%TZ)"
+  echo "== identity"
+  arn=$("$AWS" sts get-caller-identity --query Arn --output text) || bad=1
+  echo "$arn"; case "$arn" in "$WANT_ARN_PREFIX"*) ;; *) echo "WRONG IDENTITY"; bad=1 ;; esac
   # Paged text output: --query runs per page and empty pages print "None"; fetch, then count locally.
-  msgs() { aws logs filter-log-events --log-group-name "/aws/lambda/tessera-v1-$1" --start-time "$START" \
-      --filter-pattern "$2" --query 'events[].message' --output text | tr '\t' '\n' | { grep -v '^None$' || true; }; }
-  echo "== completions (26 h)"
+  # grep exit 1 means "no lines" and is fine; 2 is an error and fails the pipeline.
+  msgs() { "$AWS" logs filter-log-events --log-group-name "/aws/lambda/tessera-v1-$1" --start-time "$START" \
+      --filter-pattern "$2" --query 'events[].message' --output text | tr '\t' '\n' \
+      | { grep -v '^None$'; [ $? -le 1 ]; }; }
+  echo "== completions"
   if c=$(msgs issuer-poller '"poll_summary" "COMPLETE"'); then
     echo "COMPLETE poll summaries: $(printf '%s\n' "$c" | grep -c poll_summary)"
   else echo "poller query FAILED"; bad=1; fi
-  echo "== watcher findings, D1-D7 (26 h)"          # D6 and the other detections are logged by the watcher
+  echo "== watcher findings, D1-D7"                 # D6 and the other detections are logged by the watcher
   if f=$(msgs watcher '"finding"'); then
-    n=$(printf '%s\n' "$f" | grep -c '"event":"finding"'); echo "findings: $n"
-    printf '%s\n' "$f" | grep '"event":"finding"' | grep -o '"code":"[A-Z_0-9]*","detection":"D[0-9]*"' | sort | uniq -c
+    hits=$(printf '%s\n' "$f" | grep -E '"event": *"finding"'); n=$(printf '%s' "$hits" | grep -c .)
+    echo "findings: $n"; printf '%s\n' "$hits" | grep -oE '"code": *"[A-Z_0-9]*"' | sort | uniq -c
     [ "$n" = 0 ] || bad=1
   else echo "watcher query FAILED"; bad=1; fi
-  echo "== poller errors (26 h)"
+  echo "== poller errors"
   if e=$(msgs issuer-poller '?ERROR ?Traceback'); then
-    n=$(printf '%s\n' "$e" | grep -c .); echo "error lines: $n"; [ "$n" = 0 ] || bad=1
+    n=$(printf '%s' "$e" | grep -c .); echo "error lines: $n"; [ "$n" = 0 ] || bad=1
   else echo "poller error query FAILED"; bad=1; fi
-  echo "== alarms in ALARM"
-  alarms=$(aws cloudwatch describe-alarms --state-value ALARM --query 'MetricAlarms[].AlarmName' --output text) || bad=1
-  echo "${alarms:-none}"; [ -z "$alarms" ] || bad=1
-  echo "== alarm history (26 h)"
-  aws cloudwatch describe-alarm-history --history-item-type StateUpdate --start-date "$(date -u -d '-26 hours' +%FT%TZ)" \
-      --query 'AlarmHistoryItems[].[Timestamp,AlarmName,HistorySummary]' --output text || bad=1
-  echo "== alarm mail (26 h, guarded)"
-  mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms 26 2>&1) || bad=1
-  echo "$mail"
-  echo "$mail" | grep -Eq '^[0-9]+ messages, 0 withheld$' || bad=1
+  echo "== alarms in ALARM (metric and composite)"
+  if alarms=$("$AWS" cloudwatch describe-alarms --state-value ALARM --alarm-types MetricAlarm CompositeAlarm \
+        --query '[MetricAlarms[].AlarmName, CompositeAlarms[].AlarmName][]' --output text); then
+    echo "${alarms:-none}"; [ -z "$alarms" ] || bad=1
+  else echo "alarm query FAILED"; bad=1; fi
+  echo "== alarm history (window; shown, and any transition to ALARM fails the check)"
+  if h=$("$AWS" cloudwatch describe-alarm-history --history-item-type StateUpdate \
+        --start-date "$(date -u -d @"$FROM" +%FT%TZ)" --alarm-types MetricAlarm CompositeAlarm \
+        --query 'AlarmHistoryItems[].[Timestamp,AlarmName,HistorySummary]' --output text); then
+    printf '%s\n' "$h"; printf '%s' "$h" | grep -q 'to ALARM' && bad=1
+  else echo "alarm history query FAILED"; bad=1; fi
+  hours=$(( (NOW - FROM + 3599) / 3600 ))
+  echo "== alarm mail (${hours} h, guarded)"
+  if mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms "$hours" 2>&1); then
+    echo "$mail"; echo "$mail" | grep -Eq '^[0-9]+ messages, 0 withheld$' || bad=1
+  else echo "$mail" | tail -3; echo "mail query FAILED"; bad=1; fi
   echo "== result: $([ $bad = 0 ] && echo OK || echo NEEDS-STEWARD)"
-} > "$OUT" 2>&1
-ln -sf "$OUT" "$STATE/latest.txt"
+} > "$TMP" 2>&1 || bad=1
+OUT="$STATE/$(date -u +%F).txt"
+mv -f "$TMP" "$OUT" || exit 2                       # rename replaces a planted symlink rather than following it
+ln -sfn "$(basename "$OUT")" "$STATE/latest.txt" || exit 2
+[ $bad = 0 ] && [ -z "${1:-}" ] && { echo "$NOW" > "$STATE/last-ok" || exit 2; }
 exit $bad
+}
+main "$@"

@@ -28,7 +28,10 @@ if sys.argv[1:2] == ["alarms"]:
     url = ("https://graph.microsoft.com/v1.0/users/tessera-alarms@wamason.com/messages?$top=50"
            "&$select=from,receivedDateTime,subject,internetMessageHeaders"
            f"&$filter=receivedDateTime%20ge%20{since}")
-    msgs = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + tok["access_token"]}), timeout=30))["value"]
+    msgs = []
+    while url:   # follow every page (Codex 12-11: a full first page hid the rest)
+        page = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + tok["access_token"]}), timeout=30))
+        msgs += page["value"]; url = page.get("@odata.nextLink")
     n_bad = 0
     for m in msgs:
         sender = (m.get("from") or {}).get("emailAddress", {}).get("address", "").lower()
