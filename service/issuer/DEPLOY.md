@@ -45,6 +45,13 @@ produces a real receipt over honest smoke-test content.
    conditions (i)–(iv) of §A11.5 item 2, which steps 6–8 below evidence before the first shipped receipt.
    Production never uses `prototype/` code (`formal/freeze-v1/FREEZE-RECORD.md:62`).
 
+
+> **Warning before any plain `terraform plan/apply` in `infra/` (found 2026-12-11).** Some inputs were passed by hand
+> at earlier applies (`client_names`, `signer_principals`, `runtime_version_arn`). Without them a plain plan
+> **destroys the client API keys and the GCP signer role**. Recover the values first (from the live resources, or
+> from state), or `-target` only what you mean to change, and read the plan for any `destroy`. See
+> `DEPLOY-RUN.md` (2026-12-11).
+
 1. **Issuer, bootstrap.** `terraform -chdir=infra plan -var lambda_zip=../dist/issuer-bootstrap.zip -out tfplan`.
    Read the plan together, then `terraform -chdir=infra apply tfplan`. The bootstrap package has no `install.json`,
    so pre-ship refuses and no receipt can ship from it.

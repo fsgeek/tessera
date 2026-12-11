@@ -204,3 +204,21 @@ pre-registered exit). Suites on main at `286f027`: watcher 398, issuer 263, sign
   `XN1QxTRS…` = hex `5cdd50c5…`. State backed up before and after each apply.
 - Expected alarms from this deployment: one D9 (bootstrap self-check), and D7 IAM findings for the deployment's own
   IAM writes once the watcher reads the trail.
+
+## 2026-12-11: drain fix deployed (incident 2026-12-09)
+
+- **What:** code-only update of `tessera-v1-issuer-api` and `-poller` (`pipeline.drain`: an empty slot no longer
+  ends the drain; empty marks clear after progress). Reviews and disposition: `docs/reviews/drain-fix/`. Issuer suite
+  287 passed; Gemini's 21 independent tests included.
+- **Package:** `dist/issuer.zip` sha256 `b9a2dff6671a1542c32b0eb8b55c3ae8a535bc40e99268b1cccf4c6e6f12623a` (base64
+  `uaLf9mcaFULDKw64tVw66KU1vEDpkmixzM9Mbm8SYjo=`), built with the existing `install-facts.json`. Previous package kept
+  as `dist/issuer-before-drain-fix.zip` (`9qXPHeIaiyc6k/Ww0juNr/Fkc5n3/4pkJk9sDpts+C0=`, deployed since
+  2026-11-22, matching the live CodeSha256 before the apply). Rollback = apply that zip the same way.
+- **Plan read with the author.** A plain `plan` would have **destroyed both client API keys (yanantin-pilot,
+  smoke-test), their usage-plan keys and the GCP signer role**, because an earlier apply passed `client_names` and
+  `signer_principals` by hand. Applied only `-target=aws_lambda_function.api -target=aws_lambda_function.poller`
+  (0 add, 2 change, 0 destroy; only `source_code_hash` changed), with `runtime_version_arn` unchanged
+  (`…runtime:e75e9c9c…`).
+- **Applied** 01:05:58Z / 01:06:08Z: both functions Active, LastUpdateStatus Successful, CodeSha256 = the built
+  package. **Identity check** (step 10, `formal/p3-verification-profile` with the zip and both CodeSha256 values):
+  1202 passed.
