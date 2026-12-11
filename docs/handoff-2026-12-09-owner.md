@@ -165,8 +165,12 @@ The next steward accepted on 12-11 and has done, from the lists above:
 - **Daily check** recreated as a session cron (job `8e1f6bd3`, 21:13Z nominal, first run 21:43Z) using a persistent
   venv (`~/.local/share/tessera-steward/venv`), not `uv run`. Durable version written and tested
   (`scripts/steward-daily-check.sh`: OK on 12-11, NEEDS-STEWARD on a window holding the 12-09 D6 findings;
-  report in `~/.local/state/tessera-steward/latest.txt`). Installing the timer (`scripts/install-steward-timer.sh`)
-  was refused by the session's permission classifier; it waits for Tony to run or approve it.
+  report in `~/.local/state/tessera-steward/latest.txt`). Three Codex rounds (`docs/reviews/steward-check/`); the
+  checkpoint means "scanned", not "clean", so a finding fails one report, not fourteen. Installing the timer
+  (`scripts/install-steward-timer.sh`) was refused by the session's permission classifier; it waits for Tony.
+  The 14 days to 12-11 hold ten watcher findings, all explained: 3 D6 (drain, 12-09), 6 D7 (steward identity build,
+  12-04), 1 transient W explorer warning (11-29, later verified). One withheld mail: a gatech.edu sender, 12-04
+  22:41Z (asked Tony whether it was his test).
   Correction to the earlier check: D-findings are logged by the **watcher**, not the poller.
 - **A14:** Codex r3 (read-only sandbox; `--dangerously-bypass…` is now refused by the classifier) found r3 not
   ready: two PARTIAL, one new HIGH. r4 fixed them textually; **Codex r4: "sign as is"**, all quotations exact.

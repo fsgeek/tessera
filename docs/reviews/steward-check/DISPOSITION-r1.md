@@ -36,3 +36,13 @@ the 60 h window holding the 12-09 D6 findings fails; a 14-day window finds all t
 | PARTIAL late log arrival beyond the 1 h overlap | Accepted: CloudWatch ingestion delay is normally minutes. |
 | PARTIAL per-write failures inside the block | Accepted: a write failure inside the block leaves a short report in a temp file; any query failure already fails. |
 | PARTIAL local code as the steward | Accepted, as in r1. |
+
+## Codex r3 (same day): all five r2 fixes ANSWERED; one new HIGH
+
+| r3 item | Disposition |
+|---|---|
+| NEW HIGH a clipped checkpoint never recovers | Fixed, and widened by the steward: the same defect applied to **every finding**, not just clipping. With the checkpoint advancing only on a clean run, one D6 stayed in every later window and the check would have failed daily for 14 days. The checkpoint now means *scanned successfully up to here*, not *clean*: findings, alarms, withheld mail and a clipped window fail the run that sees them (that dated report is the record), and only a failed query, identity check or write (`qfail`) holds the checkpoint back. An alarm still in ALARM fails every run, since it is state, not an event. |
+
+Review stops here by the owner's call: r1 to r3 each narrowed what the check claims. The checkpoint was the one piece
+of mechanism the reviews added, and r3's finding was in it, as the 2026-11-22 lesson predicts. Tested: a 20-day-old
+checkpoint gives one failing clipped run that advances the checkpoint; the next run is OK.

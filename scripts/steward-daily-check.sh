@@ -5,7 +5,7 @@
 # anything needs the steward: a watcher finding (D1-D7), a poller ERROR/Traceback, an alarm (metric or composite) in
 # ALARM, withheld (unauthenticated) mail, a wrong AWS identity, or any failed query or write.
 # No receipt in the window is reported but is not a failure by itself: it can mean no client submitted.
-# Window: from 1 h before the start of the last successful run (checkpoint), at least 26 h, at most 14 days, so a
+# Window: from 1 h before the start of the last successfully scanned run (checkpoint), at least 26 h, at most 14 days, so a
 # missed run loses nothing. A manual run may pass hours as $1 to test against a past window; the timer passes none.
 # Reviewed by Codex 2026-12-11 (docs/reviews/steward-check/CODEX-r1.md).
 # The body is a function, called on the last line, so bash parses the whole file before running anything: an
@@ -29,13 +29,15 @@ else
 fi
 START=$(( FROM * 1000 ))
 TMP=$(mktemp "$STATE/.check.XXXXXX") || exit 2
-bad=0
+bad=0; qfail=0
 {
   echo "Tessera daily check $(date -u +%FT%TZ), window from $(date -u -d @"$FROM" +%FT%TZ)"
-  [ "${CLIPPED:-0}" = 1 ] && { echo "WINDOW CLIPPED to 14 days: the last good run is older; earlier events unchecked"; bad=1; }
+  # A clipped window fails this run (and this dated report keeps the gap on record) but does not block the
+  # checkpoint, so the next scheduled run recovers (Codex r3).
+  [ "${CLIPPED:-0}" = 1 ] && echo "WINDOW CLIPPED to 14 days: the last good run is older; earlier events unchecked"
   echo "== identity"
-  arn=$("$AWS" sts get-caller-identity --query Arn --output text) || bad=1
-  echo "$arn"; case "$arn" in "$WANT_ARN_PREFIX"*) ;; *) echo "WRONG IDENTITY"; bad=1 ;; esac
+  arn=$("$AWS" sts get-caller-identity --query Arn --output text) || qfail=1
+  echo "$arn"; case "$arn" in "$WANT_ARN_PREFIX"*) ;; *) echo "WRONG IDENTITY"; qfail=1 ;; esac
   # Paged text output: --query runs per page and empty pages print "None"; fetch, then count locally.
   # grep exit 1 means "no lines" and is fine; 2 is an error and fails the pipeline.
   msgs() { "$AWS" logs filter-log-events --log-group-name "/aws/lambda/tessera-v1-$1" --start-time "$START" \
@@ -44,36 +46,37 @@ bad=0
   echo "== completions"
   if c=$(msgs issuer-poller '"poll_summary" "COMPLETE"'); then
     echo "COMPLETE poll summaries: $(printf '%s\n' "$c" | grep -c poll_summary)"
-  else echo "poller query FAILED"; bad=1; fi
+  else echo "poller query FAILED"; qfail=1; fi
   echo "== watcher findings, D1-D7"                 # D6 and the other detections are logged by the watcher
   if f=$(msgs watcher '"finding"'); then
-    hits=$(printf '%s\n' "$f" | { grep -E '"event"[[:space:]]*:[[:space:]]*"finding"'; [ $? -le 1 ]; }) || bad=1
+    hits=$(printf '%s\n' "$f" | { grep -E '"event"[[:space:]]*:[[:space:]]*"finding"'; [ $? -le 1 ]; }) || qfail=1
     n=$(printf '%s' "$hits" | grep -c .)
     echo "findings: $n"; printf '%s\n' "$hits" | grep -oE '"code": *"[A-Z_0-9]*"' | sort | uniq -c
     [ "$n" = 0 ] || bad=1
-  else echo "watcher query FAILED"; bad=1; fi
+  else echo "watcher query FAILED"; qfail=1; fi
   echo "== poller errors"
   if e=$(msgs issuer-poller '?ERROR ?Traceback'); then
     n=$(printf '%s' "$e" | grep -c .); echo "error lines: $n"; [ "$n" = 0 ] || bad=1
-  else echo "poller error query FAILED"; bad=1; fi
+  else echo "poller error query FAILED"; qfail=1; fi
   echo "== alarms in ALARM (metric and composite)"
   if alarms=$("$AWS" cloudwatch describe-alarms --state-value ALARM --alarm-types MetricAlarm CompositeAlarm \
         --query '[MetricAlarms[].AlarmName, CompositeAlarms[].AlarmName][]' --output text); then
     echo "${alarms:-none}"; [ -z "$alarms" ] || bad=1
-  else echo "alarm query FAILED"; bad=1; fi
+  else echo "alarm query FAILED"; qfail=1; fi
   echo "== alarm history (window; shown, and any transition to ALARM fails the check)"
   if h=$("$AWS" cloudwatch describe-alarm-history --history-item-type StateUpdate \
         --start-date "$(date -u -d @"$FROM" +%FT%TZ)" --alarm-types MetricAlarm CompositeAlarm \
         --query 'AlarmHistoryItems[].[Timestamp,AlarmName,HistorySummary]' --output text); then
     printf '%s\n' "$h"; printf '%s' "$h" | grep -q 'to ALARM' && bad=1
-  else echo "alarm history query FAILED"; bad=1; fi
+  else echo "alarm history query FAILED"; qfail=1; fi
   since=$(date -u -d @"$FROM" +%FT%TZ)                 # the same absolute start as the AWS queries
   echo "== alarm mail (since $since, guarded)"
   if mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms "$since" 2>&1); then
     echo "$mail"; echo "$mail" | grep -Eq '^[0-9]+ messages, 0 withheld$' || bad=1
-  else echo "$mail" | tail -3; echo "mail query FAILED"; bad=1; fi
-  echo "== result: $([ $bad = 0 ] && echo OK || echo NEEDS-STEWARD)"
-} > "$TMP" 2>&1 || bad=1
+  else echo "$mail" | tail -3; echo "mail query FAILED"; qfail=1; fi
+  echo "== result: $([ $bad = 0 ] && [ $qfail = 0 ] && [ "${CLIPPED:-0}" = 0 ] && echo OK || echo NEEDS-STEWARD)"
+  [ $qfail = 0 ] || echo "(a query or identity check failed: the checkpoint is not advanced; the next run rescans)"
+} > "$TMP" 2>&1 || qfail=1
 if [ -n "${1:-}" ]; then                            # a manual test run never touches the scheduled reports
   OUT="$STATE/manual-$(date -u +%FT%H%M%SZ).txt"; mv -f "$TMP" "$OUT" || exit 2
 else
@@ -81,7 +84,10 @@ else
   mv -f "$TMP" "$OUT" || exit 2                     # rename replaces a planted symlink rather than following it
   ln -sfn "$(basename "$OUT")" "$STATE/latest.txt" || exit 2
 fi
-[ $bad = 0 ] && [ -z "${1:-}" ] && { echo "$NOW" > "$STATE/last-ok" || exit 2; }
-exit $bad
+# The checkpoint means "scanned successfully up to here", not "clean": a finding is reported once, in this dated
+# report, and does not make every later run fail. Only a failed query, identity check or write holds it back.
+[ $qfail = 0 ] && [ -z "${1:-}" ] && { echo "$NOW" > "$STATE/last-ok" || exit 2; }
+[ $bad = 0 ] && [ $qfail = 0 ] && [ "${CLIPPED:-0}" = 0 ] && exit 0
+exit 1
 }
 main "$@"
