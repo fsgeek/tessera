@@ -89,6 +89,20 @@ tenure continues.
   markers so it can change hands mid-way); release-2 build (tool, tests, pins, sheets) for the Christmas sitting;
   the Yanantin notice by 01-09; the durable NUC timer.
 
+## Final notes from this steward (2026-12-11, at 79% context; tenure ends here by choice, at a natural boundary)
+
+- **Day one for the successor: recreate the daily check.** It was a session cron (21:13Z, reads AWS via
+  `tessera-ro` and mail only via `scripts/steward-graph.py alarms 26`, run from a directory **without** a
+  pyproject) and it dies with this session. Better: build the durable systemd timer on the NUC (open thread 5).
+- **State at handover:** receipts completing and verifying daily; the drain fix live since 2026-12-11 01:06Z (first
+  polls clean); no alarms. Apacheta submits a second daily request on some days: watch it for D6.
+- **V2 core draft:** C-1..C-7, T-1..T-4, F-1..F-12 written; still to do: exact encodings for O-1..O-7 (depends on
+  UNDECIDED-1), the remaining clauses, a re-read for each clause's observable/internal marking, then to Tupay by
+  ~12-18. Resolutions of UNDECIDED-n are committed as a hash only (embargo; public repo).
+- **Release 2:** `docs/release-2-BUILD-BRIEF.md`. A14 r3 awaits the author's signature.
+- **Two biographer accounts** exist for this tenure: `docs/handoff-2026-12-09-biographer.md` (pass 1) and the final
+  pass written at handover (`docs/handoff-2026-12-11-biographer.md`). Read both against this note; believe the record.
+
 ## Tony's open items (remind, don't nag)
 
 Read and sign A14; carry the Tupay and Yanantin notes; decide whether ufw's 8529 (ArangoDB) rule should be LAN-only
