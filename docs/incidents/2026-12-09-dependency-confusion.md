@@ -50,3 +50,8 @@ author looked. It is archived, never extracted or run, at
   agrees. **The residual risk is forward:** any relying party or ayllu project that installs "tessera-verify" by
   name from PyPI gets the stranger's package, and a later release of it could be anything. Added to the release-2
   build brief; Yanantin told (its commitments register uses the name).
+- **Owner (2026-12-12):** the PyPI package matches `packages/sdk-py` of github.com/lexagor/tessera (a personal account,
+  2021, 28 public repos): same name, version 0.1.2 and description, prepared the day of the upload ("rename to
+  tessera-verify", 2026-11-12). No PyPI provenance, so the link is circumstantial but strong. Read as a real project
+  that chose the same name, not a squat on ours. Its domain is adjacent to Tessera's V2 commercial direction
+  (signed receipts for AI agents; LangChain and MCP adapters): a naming and positioning question put to the author.
