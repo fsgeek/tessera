@@ -31,7 +31,10 @@ It runs on the NUC, on Tails (the author's sitting) and on a relying party's mac
   verify-sig ARCHIVE SIG --fingerprint F --key KEY [--gpgv P]
             R3 signature check alone: one unarmored rule-O signature, the key file is exactly the key F, then gpgv
             with a keyring holding only that key. Says nothing about the namespace.
-  acquire   ARCHIVE SIG --fingerprint F --key KEY [--namespace PRODUCTION|TEST] [--out DIR] [--gpgv P]
+  acquire   ARCHIVE SIG --fingerprint F --key KEY --slh-sig S --slh-key K --slh-fingerprint SF
+            [--namespace PRODUCTION|TEST] [--out DIR] [--gpgv P] [--openssl P]
+            Release 2 and later (A14): both signatures (R3 P-256 and R3a SLH-DSA-SHA2-256s) must verify over the
+            same bytes, read once, before anything else; any failure is RELEASE_SIG; release 1 is refused here.
             Reads ARCHIVE and SIG once into a private directory and uses only that copy: verify-sig, R2 equalities,
             the expected namespace (PRODUCTION unless TEST is named). Without --out it stops there. With --out it
             unpacks into the new directory DIR and runs DIR/service/verifier/install.sh on it.
@@ -689,12 +692,65 @@ def verify_sig(archive_path, sig_path, fingerprint, key_path, gpgv="gpgv"):
     return verify_bytes(open(archive_path, "rb").read(), open(sig_path, "rb").read(), fingerprint, key_path, gpgv)
 
 
-def acquire(archive_path, sig_path, fingerprint, key_path, out=None, gpgv="gpgv", namespace="PRODUCTION", install=True):
-    """Read once, check, then (with out) unpack and install. Returns (manifest, sha256 of the bytes consumed)."""
-    data, sig = open(archive_path, "rb").read(), open(sig_path, "rb").read()
-    verify_bytes(data, sig, fingerprint, key_path, gpgv)
+SLH_SIG_LEN = 29792                                         # SLH-DSA-SHA2-256s (FIPS 205), A14 R3a
+SLH_SPKI_PREFIX = bytes.fromhex("3050300b0609608648016503040318034100")   # SPKI, OID 2.16.840.1.101.3.4.3.24
+
+
+def verify_slh(data, slh_sig, slh_pub, slh_fp, openssl="openssl"):
+    """A14 R3a over bytes already read once: the SLH-DSA-SHA2-256s signature (pure mode, empty context) over the exact
+    archive bytes, under the key whose DER SPKI hashes to the out-of-band fingerprint (R5a). OpenSSL sees only a
+    private copy written from these same bytes."""
+    need(re.fullmatch(r"[0-9a-f]{64}", slh_fp), "the SLH-DSA fingerprint must be 64 lowercase hex")
+    need(sha(slh_pub) == slh_fp, "the SLH-DSA key bytes do not hash to the authenticated fingerprint")
+    need(len(slh_pub) == len(SLH_SPKI_PREFIX) + 64 and slh_pub.startswith(SLH_SPKI_PREFIX),
+         "the SLH-DSA key is not an SLH-DSA-SHA2-256s public key")
+    need(len(slh_sig) == SLH_SIG_LEN, "the SLH-DSA signature is %d bytes, not %d" % (len(slh_sig), SLH_SIG_LEN))
+    with tempfile.TemporaryDirectory() as home:
+        os.chmod(home, 0o700)
+        paths = {}
+        for name, b in (("key.der", slh_pub), ("archive", data), ("archive.slhdsa.sig", slh_sig)):
+            paths[name] = os.path.join(home, name)
+            with open(paths[name], "xb") as f:
+                f.write(b)
+        r = subprocess.run([openssl, "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", paths["key.der"],
+                            "-rawin", "-in", paths["archive"], "-sigfile", paths["archive.slhdsa.sig"]],
+                           capture_output=True, text=True)
+    need(r.returncode == 0 and "Signature Verified Successfully" in r.stdout,
+         "OpenSSL refused the SLH-DSA signature (exit %d)" % r.returncode)
+    return slh_fp
+
+
+def read_sig(path, what):
+    try:
+        b = open(path, "rb").read()
+    except OSError as e:
+        raise Refused("RELEASE_SIG: the %s is missing or unreadable (%s)" % (what, type(e).__name__))
+    need(b, "RELEASE_SIG: the %s is empty" % what)
+    return b
+
+
+def acquire(archive_path, sig_path, fingerprint, key_path, slh_sig_path, slh_key_path, slh_fp, out=None,
+            gpgv="gpgv", openssl="openssl", namespace="PRODUCTION", install=True):
+    """Release 2 and later (A14): read the archive and both signatures once; both R3 (P-256, rule O, pinned gpgv) and
+    R3a (SLH-DSA) must verify over those same bytes before anything is parsed further, unpacked or executed. Any
+    signature failure is RELEASE_SIG; there is no fallback to one signature; release 1 is not accepted here.
+    Returns (manifest, sha256 of the bytes consumed)."""
+    data = open(archive_path, "rb").read()
+    sig = read_sig(sig_path, "OpenPGP signature")
+    slh_sig = read_sig(slh_sig_path, "SLH-DSA signature")
+    slh_pub = read_sig(slh_key_path, "SLH-DSA public key")
+    for check in (lambda: verify_bytes(data, sig, fingerprint, key_path, gpgv),
+                  lambda: verify_slh(data, slh_sig, slh_pub, slh_fp, openssl)):
+        try:
+            check()
+        except Refused as e:
+            raise Refused(str(e) if str(e).startswith("RELEASE_SIG: ") else "RELEASE_SIG: %s" % e)
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            raise Refused("RELEASE_SIG: %s: %s" % (type(e).__name__, e))
     parts = parse_archive(data)
     m, _, _ = check_bindings(parts)
+    need(m["release"] != "1", "RELEASE_SIG: release 1 is not accepted on the dual-signature path (A14.1(c))")
+    need(m.get("release_key_successor") is None, "release_key_successor must be null from release 2 (A14.1(d))")
     need(m["namespace"] == namespace, "the archive's namespace is %s, not the expected %s" % (m["namespace"], namespace))
     if out is not None:
         unpack(parts, out)
@@ -760,6 +816,8 @@ def main(argv=None):
         v.add_argument("--gpgv", default="gpgv")
         if name == "acquire":
             v.add_argument("--out"); v.add_argument("--namespace", default="PRODUCTION", choices=("PRODUCTION", "TEST"))
+            v.add_argument("--slh-sig", required=True); v.add_argument("--slh-key", required=True)
+            v.add_argument("--slh-fingerprint", required=True); v.add_argument("--openssl", default="openssl")
     k = sub.add_parser("constants"); k.add_argument("--trust", required=True); k.add_argument("--catalog", required=True)
     k.add_argument("--namespace", default="PRODUCTION", choices=("PRODUCTION", "TEST")); k.add_argument("--out", required=True)
     i = sub.add_parser("bindings"); i.add_argument("root")
@@ -793,7 +851,8 @@ def main(argv=None):
             verify_sig(a.archive, a.sig, a.fingerprint, a.key, a.gpgv)
             print("SIGNATURE PASS: rule O, signer %s, gpgv exit 0 with only that key." % groups(a.fingerprint))
         elif a.cmd == "acquire":
-            m, h = acquire(a.archive, a.sig, a.fingerprint, a.key, a.out, a.gpgv, a.namespace)
+            m, h = acquire(a.archive, a.sig, a.fingerprint, a.key, a.slh_sig, a.slh_key, a.slh_fingerprint, a.out,
+                           a.gpgv, a.openssl, a.namespace)
             print("ACQUIRED %s release %s, sha256 %s%s" % (m["namespace"], m["release"], groups(h, 8),
                   "; unpacked into %s and installed" % a.out if a.out else "; not unpacked (no --out)"))
         elif a.cmd == "constants":
