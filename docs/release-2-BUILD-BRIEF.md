@@ -43,3 +43,12 @@ before the sitting**). Decision and reasoning: `docs/decisions/2026-12-05-hash-b
 
 - Never `uv run` in `service/*` (dependency confusion, 2026-12-09). Use `.venv/bin/python`.
 - The Tails image may lack OpenSSL 3.5. Check at the dry run, not at the sitting.
+
+## Added 2026-12-12: the name `tessera-verify` is taken on PyPI
+
+An unrelated package of that name exists on PyPI (first release 2026-11-12; see
+`docs/incidents/2026-12-09-dependency-confusion.md`). Release 2 must make the collision harmless: the relying-party
+guide and the service page say **never install the verifier from PyPI or any index; acquire it only from the signed
+release**; and consider renaming our distribution (e.g. `tessera-v1-verifier`) so a search or a copied `pip` line
+can't resolve to the stranger's package. Every `pyproject.toml` that depends on our verifier keeps its
+`[tool.uv.sources]` path pin.

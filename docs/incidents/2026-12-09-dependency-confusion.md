@@ -35,3 +35,18 @@ steward didn't stop to check. `uv run` is not "run Python": it resolves, locks a
 author looked. It is archived, never extracted or run, at
 `~/.local/share/tessera-steward/quarantine/issuer-venv-quarantine-20261209.tar.gz` (mode 0400, 1,604 entries, SHA-256
 `015fdc6abb523e7fa4dab06841a9e87cb3801bf00d0b69ada962f5d20f1c413d`). Delete it after the author has looked.
+
+**Review of the quarantined environment, 2026-12-12 (next steward; read-only, nothing extracted was run).**
+- **No local tampering.** Every third-party distribution in the venv (the foreign `tessera_verify` 0.1.2, anyio, certifi,
+  h11, httpcore, httpx, idna, pycryptodome, typing_extensions) was compared file by file against its PyPI wheel, each
+  wheel checked against PyPI's published SHA-256: 477 files, 0 differ. The only unlisted files are the installer's
+  `bin/httpx` and `bin/idna` launchers. All versions are genuine releases of long-established projects.
+- **The foreign package is inert at import.** Its 701 lines contain no environment reads, subprocess, socket, file
+  access, `eval`/`exec`, encoded blobs or hard-coded URLs; `__init__` only imports and defines.
+- **Timing.** Our pyproject first named `tessera-verify` publicly on 2026-10-26 (`b134cdf`); the PyPI package's first
+  and only release is 2026-11-12 (homepage thetessera.xyz, github.com/lexagor/tessera). Coincidence and squatting
+  can't be told apart from this; the content is benign either way.
+- **Assessment:** the 12-09 exposure is low and needs no key rotation. The archive can be deleted once the author
+  agrees. **The residual risk is forward:** any relying party or ayllu project that installs "tessera-verify" by
+  name from PyPI gets the stranger's package, and a later release of it could be anything. Added to the release-2
+  build brief; Yanantin told (its commitments register uses the name).
