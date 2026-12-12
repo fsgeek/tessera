@@ -51,6 +51,8 @@ marked open.
   algorithm family (V2C #2a)
 - **O-7** evidence report (verifier output): per signature, its signer, family, validity and anchor time; no single
   verdict (V2C #3)
+- **O-8** key event: the key configuration now in force (keys, threshold, algorithm families) **and the digest of the
+  next key configuration** (the forward reference, C-8), the previous key event's digest, signatures, anchor
 
 ## 3. Contract clauses (C-n)
 
@@ -70,6 +72,20 @@ To be completed. First clauses, carried from settled decisions:
   original client signer), **operational** (the member that logged the entry), or **third-party claim** (anyone else).
   The adjudicator weighs it. No revocation alters how the revoked entry itself is reported (C-3). *(Decided with
   the author, 2026-12-11: "it shifts the burden to the party that cares.")*
+- **C-8 [observable] Forward reference: every key event pre-selects the next value.** Each key event (O-8) for a
+  member's signing keys, and for Tessera's root and release keys, commits to the digest of the **next** key
+  configuration. A successor is valid only if it matches that digest and its key event is signed by the successor
+  keys. The next keys are generated in advance and held in custody separate from the current keys. Consequences:
+  a compromised current key **cannot name its own successor**; any continuation must use the pre-selected next value,
+  so a thief who continues collides with the legitimate holder's event (equivocation, visible once the two meet) and
+  a thief who doesn't is simply off the lineage; the legitimate holder recovers by rotating to the pre-committed
+  keys, and that rotation is the dated, anchored point of compromise. *Why it is not "just a sequence number":* a
+  sequence plus previous-hash rule gives the same split-brain evidence for ordinary entries (Codex, 2026-07-19), but
+  only a commitment to the next **key** constrains who may succeed; this clause is about succession. *Conditional
+  on* the legitimate holder continuing to publish and conflicting events reaching a common observer; a compromise of
+  current and next keys together defeats it (hence separate custody). *(The author's id-of-next design, July 2026;
+  KERI pre-rotation is prior art. It has fallen out of the spec more than once; author, 2026-12-12: "the forward
+  reference is our key to visibility, because a compromised key must use the pre-selected 'next value'.")*
 - **C-6 [observable]** Acceptance policies are the adjudicator's. The core defines no single acceptance rule, but
   every **default** policy shipped with it requires diversity of hardness assumptions in **every** qualifying
   quorum (V2C #2), counting declared independence (V2C #2a).
