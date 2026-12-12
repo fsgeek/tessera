@@ -128,10 +128,17 @@ class RowThirtySix(unittest.TestCase):
         cls.test_fpr = [l.split(':')[9] for l in out.splitlines() if l.startswith('fpr:')][0]
         cls.test_key = os.path.join(cls.tmp, 'test.pub.pgp')
         Path(cls.test_key).write_bytes(subprocess.run(gpg + ['--export', cls.test_fpr], check=True, capture_output=True).stdout)
-        name, data = rt.build(str(REPO), 'HEAD', 'PRODUCTION', '1')
+        name, data = rt.build(str(REPO), 'HEAD', 'PRODUCTION', '2')     # A14: acquire takes release 2 and later
         cls.archive = os.path.join(cls.tmp, name); Path(cls.archive).write_bytes(data)
         cls.sig = cls.archive + '.sig'
         subprocess.run(gpg + ['--local-user', cls.test_fpr + '!', '--digest-algo', 'SHA256', '--detach-sign', '--output', cls.sig, cls.archive], check=True, capture_output=True)
+        # The second leg (A14 R3a): a throwaway SLH-DSA-SHA2-256s key and its signature over the same archive.
+        slh = os.path.join(cls.tmp, 'slh.pem'); cls.slh_key = os.path.join(cls.tmp, 'slh.pub.der')
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'SLH-DSA-SHA2-256s', '-out', slh], check=True, capture_output=True)
+        subprocess.run(['openssl', 'pkey', '-in', slh, '-pubout', '-outform', 'DER', '-out', cls.slh_key], check=True, capture_output=True)
+        cls.slh_fpr = rt.sha(Path(cls.slh_key).read_bytes())
+        cls.slh_sig = cls.archive + '.slhdsa.sig'
+        subprocess.run(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', slh, '-in', cls.archive, '-out', cls.slh_sig], check=True, capture_output=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -150,17 +157,17 @@ class RowThirtySix(unittest.TestCase):
     def test_acquire_writes_nothing_on_refusal(self):
         for key in (RELEASE_KEY, self.test_key):
             out = os.path.join(self.tmp, 'never')
-            with self.assertRaises(rt.Refused) as e: rt.acquire(self.archive, self.sig, RELEASE_FPR, str(key), out)
-            self.assertEqual(str(e.exception), 'signed by %s, not by the authenticated key %s' % (self.test_fpr, RELEASE_FPR))
+            with self.assertRaises(rt.Refused) as e: rt.acquire(self.archive, self.sig, RELEASE_FPR, str(key), self.slh_sig, self.slh_key, self.slh_fpr, out)
+            self.assertEqual(str(e.exception), 'RELEASE_SIG: signed by %s, not by the authenticated key %s' % (self.test_fpr, RELEASE_FPR))
             self.assertFalse(os.path.exists(out))
 
     def test_acquire_requires_the_expected_namespace(self):
         # M3: an explicit TEST acquisition refuses a PRODUCTION-labelled archive.
-        with self.assertRaises(rt.Refused) as e: rt.acquire(self.archive, self.sig, self.test_fpr, self.test_key, None, namespace='TEST')
+        with self.assertRaises(rt.Refused) as e: rt.acquire(self.archive, self.sig, self.test_fpr, self.test_key, self.slh_sig, self.slh_key, self.slh_fpr, None, namespace='TEST')
         self.assertIn('namespace is PRODUCTION, not the expected TEST', str(e.exception))
         # The boundary R4 states: refusal is by key. A caller who supplies a TEST fingerprint as if it were the
         # production one has substituted the bootstrap authority, which no label check can detect.
-        m, h = rt.acquire(self.archive, self.sig, self.test_fpr, self.test_key, None)
+        m, h = rt.acquire(self.archive, self.sig, self.test_fpr, self.test_key, self.slh_sig, self.slh_key, self.slh_fpr, None)
         self.assertEqual((m['namespace'], h), ('PRODUCTION', rt.sha(Path(self.archive).read_bytes())))
 
     def test_signature_without_issuer_fingerprint_is_not_a_rule_o_refusal(self):
