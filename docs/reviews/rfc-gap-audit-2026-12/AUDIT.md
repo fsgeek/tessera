@@ -254,3 +254,10 @@ The post-quantum status above is out of date. Published: **RFC 9964** (ML-DSA fo
 `draft-ietf-cose-sphincs-plus` (SLH-DSA for JOSE and COSE), revision 11, updated 2026-12-07. So V1's ML-DSA-65
 receipt signatures have standard COSE and CMS identifiers; only SLH-DSA in COSE (used by Tessera for releases, A14)
 is pending. Checked via `datatracker.ietf.org/api/v1/doc/relateddocument/?relationship__slug=became_rfc`.
+
+**Also corrected 2026-12-12:** "Stay outside §9.4.2's rollback" is not a conformance gap. §9.4.2 (Security
+Considerations, Key Compromise) says a TS "can roll back their Statement Sequence to a point before compromise": a
+permission. A V2 log that never rolls back, and registers that it never will, conforms. The rollback option still
+conflicts in spirit with §5.1.3 (append-only, non-equivocating) and gives an operator a way to withdraw entries by
+declaring a compromise, so V2 registers the stricter property instead: a compromise is an appended, dated, anchored
+statement; no entry is withdrawn.
