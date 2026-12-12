@@ -92,6 +92,16 @@ To be completed. First clauses, carried from settled decisions:
   → reported as equivocation, neither silently preferred. A backward-only chain (sequence + previous hash) passes (c)
   and fails (a); that difference is the point of the forward chain. *Anti-pattern noted 2026-12-12:* forward links
   get normalised into the familiar backward shape and dropped as redundant.
+- **C-9 [observable] Each attestation carries its predecessor's handle.** Every member receipt names the handle
+  (digest) of the previous entry in that member's lineage. A thief using a stolen key must carry the same handle, so
+  its continuation occupies the legitimate entry's position: two receipts naming one predecessor are portable,
+  offline evidence of equivocation, needing neither the log nor the member. This is the per-attestation forward
+  reference (the author's July "id-of-next"), in its simplest sufficient form. *Guarantee: visibility, not
+  prevention.* A thief who keeps every victim from ever seeing the real chain is not caught; that is accepted,
+  because hiding the fork means controlling everything a victim sees from Tessera, at which point standing up one's
+  own service is easier (author, 2026-12-12). *Upgrade path, not adopted:* prevention would need a value only the
+  holder can produce, defined from a seed by a verifiable function: a reverse hash chain (v_n = seed,
+  v_{i-1} = H(v_i), v_0 published in a key event, entry i reveals v_i), seed held apart from the signing key.
 - **C-6 [observable]** Acceptance policies are the adjudicator's. The core defines no single acceptance rule, but
   every **default** policy shipped with it requires diversity of hardness assumptions in **every** qualifying
   quorum (V2C #2), counting declared independence (V2C #2a).
@@ -145,11 +155,12 @@ guarantees, and "lost" means what the evidence report must make visible rather t
 - ~~**UNDECIDED-3** Who may revoke an entry.~~ Decided as C-7 (2026-12-11). The id stays listed, not reused.
 - **UNDECIDED-4** Window rules per member (90-day windows with gaps, or overlapping windows), and how a front
   staggers them.
-- **UNDECIDED-5** What exactly the forward value is, per attestation (C-8 settles it for key succession only). The
+- ~~**UNDECIDED-5** What exactly the forward value is, per attestation (C-8 settles it for key succession only). The
   author's July design was a UUID declared in attestation N and carried in N+1; on 2026-12-12 he asked whether N's
   handle would do, "the goal is just to force a specific aspect of the next attestation, so a key compromise is
   visible." Options: (1) **N's handle** in N+1: forks visible when they meet, the same as a public UUID with less
   state, and largely given by each member's Merkle log already (C-1, F-3); (2) **a secret forward chain**: N commits to
   H(s_{N+1}), N+1 reveals s_{N+1}, seed offline and apart from the signing key, so a stolen key alone cannot get ahead
   of the real head, at the cost of a finite chain re-seeded by key events and serialized issuance. Deciding question
-  (to the author): visibility only (1), or prevention of extension too (2)?
+  (to the author): visibility only (1), or prevention of extension too (2)?~~ Decided as C-9 (2026-12-12): option (1),
+  visibility; (2) kept as the upgrade path. The id stays listed, not reused.
