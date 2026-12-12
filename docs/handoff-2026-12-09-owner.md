@@ -158,7 +158,7 @@ Read and sign A14; carry the Tupay and Yanantin notes; decide whether ufw's 8529
 
 The next steward accepted on 12-11 and has done, from the lists above:
 - **Drain fix seen on a real request:** COMPLETE at 2026-12-11T16:57:00Z under the deployed code, no D6, no alarms in
-  ALARM (read as `tessera-ro`). Still owed: a two-request day.
+  ALARM (read as `tessera-ro`). The two-request day came the same evening (20:46Z, no D6; b8b3efb).
 - **Letters delivered without Tony** (Tony 12-11: "HITL is _not_ a feature"): uncommitted copies left in
   `tupay/docs/requests/` (12-09 plugfest reply) and `yanantin/docs/requests/` (12-03 Apacheta review; 12-11 reply to
   Yanantin's 12-09 letter). The fsgeek.ca reply (12-11) needs a cross-machine path; that repo has no `docs/requests/`

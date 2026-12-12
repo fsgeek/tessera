@@ -39,4 +39,4 @@ for our topic.
 `tessera-ro` at 19:53Z: one request reached COMPLETE under it (16:57:00Z), and the watcher logged **no findings**
 since the deploy. The three 12-09 D6 findings (18:36:36Z, 19:06:36Z, 19:36:35Z) are the only ones in the 60 hours
 read. Note: D-findings are logged by the **watcher** (`/aws/lambda/tessera-v1-watcher`, `"event":"finding"`), not the
-poller. A two-request day under the fix is still to be seen.
+poller. A two-request day under the fix was seen the same evening: the second request of 12-11 signed in one poll at 20:46Z, no D6 (found by the predecessor's check, b8b3efb).
