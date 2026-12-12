@@ -52,3 +52,12 @@ guide and the service page say **never install the verifier from PyPI or any ind
 release**; and consider renaming our distribution (e.g. `tessera-v1-verifier`) so a search or a copied `pip` line
 can't resolve to the stranger's package. Every `pyproject.toml` that depends on our verifier keeps its
 `[tool.uv.sources]` path pin.
+
+## Open decision (author), due before the sheets are printed (~12-18): pre-commit any next keys at the sitting?
+
+Discussed 2026-12-12 (forward chain, V2 core C-8). Options: **neither**; **next SLH-DSA release key only** (steward's
+lean: software key on separate encrypted media, digest published in the anchored record; no new hardware; practises
+C-8 for January; the leg V2 keeps); or **next P-256 release key and/or next root key too** (new token and separate
+custody; commits V1's shape, which the V2 plan retires). Independent of signing the successor window's key assertion
+with the current root key (owed to Yanantin by 12-20). If chosen, it adds two or three steps to the sheet and to the
+dry run, and a later amendment makes the digest binding.
