@@ -145,3 +145,11 @@ guarantees, and "lost" means what the evidence report must make visible rather t
 - ~~**UNDECIDED-3** Who may revoke an entry.~~ Decided as C-7 (2026-12-11). The id stays listed, not reused.
 - **UNDECIDED-4** Window rules per member (90-day windows with gaps, or overlapping windows), and how a front
   staggers them.
+- **UNDECIDED-5** What exactly the forward value is, per attestation (C-8 settles it for key succession only). The
+  author's July design was a UUID declared in attestation N and carried in N+1; on 2026-12-12 he asked whether N's
+  handle would do, "the goal is just to force a specific aspect of the next attestation, so a key compromise is
+  visible." Options: (1) **N's handle** in N+1: forks visible when they meet, the same as a public UUID with less
+  state, and largely given by each member's Merkle log already (C-1, F-3); (2) **a secret forward chain**: N commits to
+  H(s_{N+1}), N+1 reveals s_{N+1}, seed offline and apart from the signing key, so a stolen key alone cannot get ahead
+  of the real head, at the cost of a finite chain re-seeded by key events and serialized issuance. Deciding question
+  (to the author): visibility only (1), or prevention of extension too (2)?
