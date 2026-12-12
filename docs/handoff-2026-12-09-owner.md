@@ -94,9 +94,10 @@ tenure continues.
 - **Day one for the successor: recreate the daily check.** It was a session cron (scheduled 21:13Z but fired 21:32-21:43Z with the scheduler's offset; reads AWS via
   `tessera-ro` and mail only via `scripts/steward-graph.py alarms 26`, run from a directory **without** a
   pyproject) and it dies with this session. Better: build the durable systemd timer on the NUC (open thread 5).
-- **State at handover:** receipts completing and verifying daily; the drain fix **deployed** 2026-12-11 01:06Z. The
-  first two polls ran without errors, but **no real request has yet completed under the new code**; verify the next
-  ones (and the next Apacheta submission) before calling it fixed. No alarms. Apacheta submits a second daily request on some days: watch it for D6.
+- **State at handover:** receipts completing and verifying daily; the drain fix **deployed** 2026-12-11 01:06Z. **Verified
+  under real load on 2026-12-11:** the nightly request completed and verified (16:57Z), and a second, Apacheta-sized
+  request (`f2e63c1c…`, 20:36Z) was signed within one poll (20:46Z) with **no D6 notices**. On 12-09 the same
+  pattern took 70 minutes and raised three. No alarms. Apacheta submits a second daily request on some days: watch it for D6.
 - **V2 core draft:** C-1..C-7, T-1..T-4, F-1..F-12 written; still to do: exact encodings for O-1..O-7 (depends on
   UNDECIDED-1), the remaining clauses, a re-read for each clause's observable/internal marking, then to Tupay by
   ~12-18. Resolutions of UNDECIDED-n are committed as a hash only (embargo; public repo).
