@@ -86,6 +86,12 @@ To be completed. First clauses, carried from settled decisions:
   current and next keys together defeats it (hence separate custody). *(The author's id-of-next design, July 2026;
   KERI pre-rotation is prior art. It has fallen out of the spec more than once; author, 2026-12-12: "the forward
   reference is our key to visibility, because a compromised key must use the pre-selected 'next value'.")*
+  **Required test vectors (so the clause can't be simplified away silently):** (a) a key event signed by the current
+  keys that names a successor whose digest differs from the committed one → rejected; (b) a valid rotation to the
+  committed next keys → accepted; (c) two different key events at the same position, both signed by the current keys
+  → reported as equivocation, neither silently preferred. A backward-only chain (sequence + previous hash) passes (c)
+  and fails (a); that difference is the point of the forward chain. *Anti-pattern noted 2026-12-12:* forward links
+  get normalised into the familiar backward shape and dropped as redundant.
 - **C-6 [observable]** Acceptance policies are the adjudicator's. The core defines no single acceptance rule, but
   every **default** policy shipped with it requires diversity of hardness assumptions in **every** qualifying
   quorum (V2C #2), counting declared independence (V2C #2a).
