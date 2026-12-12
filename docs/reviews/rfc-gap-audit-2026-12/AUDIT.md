@@ -246,3 +246,11 @@ cosigning each other's tree heads would be V2's answer, and that design is unche
 5. **CT names a defect V1 accepts.** RFC 9162 §11.3 asks for deterministic signatures or one artefact per submission.
    V1 explicitly allows several valid receipts per presentation (CONTRACT §3). That was harmless without a log. With
    one, it becomes a tracking and deduplication question.
+
+## Correction, 2026-12-12 (next steward, from the IETF datatracker)
+
+The post-quantum status above is out of date. Published: **RFC 9964** (ML-DSA for JOSE and COSE), **RFC 9882**
+(ML-DSA in CMS), **RFC 9814** (SLH-DSA in CMS), **RFC 9881** (ML-DSA in X.509). Still a draft:
+`draft-ietf-cose-sphincs-plus` (SLH-DSA for JOSE and COSE), revision 11, updated 2026-12-07. So V1's ML-DSA-65
+receipt signatures have standard COSE and CMS identifiers; only SLH-DSA in COSE (used by Tessera for releases, A14)
+is pending. Checked via `datatracker.ietf.org/api/v1/doc/relateddocument/?relationship__slug=became_rfc`.
