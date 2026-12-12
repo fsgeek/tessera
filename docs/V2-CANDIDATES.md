@@ -36,3 +36,15 @@ Kohler; the need is a **cache** of attested reference checks plus **revocation**
 and C-7); regulatory compliance (the Titan motivation) and law, both through strategic partners. Funding note: the
 independence that makes federation valuable makes it unattractive to investors. The likely shape is a protocol plus
 members who each earn their own living, like notaries, CT logs or Let's Encrypt.
+
+## Adjacent project noted 2026-12-12: lexagor/tessera (not ours)
+
+A separate project also called Tessera (github.com/lexagor/tessera; PyPI `tessera-verify`, see
+`docs/incidents/2026-12-09-dependency-confusion.md`): an agent action broker that mints single-use, argument-bound
+credentials and records each decision as an EIP-712 receipt signed by the broker, chained per agent and
+Merkle-anchored to an Ethereum contract (`docs/rfcs/0001-action-broker.md`, first committed 2026-11-12 though dated
+2026-09-15). Overlap with our V2 commercial direction (modules for agent frameworks): receipts, an offline verifier,
+anchoring, export bundles for auditors. Differences: the broker vouches for its own decisions; signer keys are taken
+from the broker's own endpoint; classical cryptography only; time is bounded only by the anchor batches. These are
+the gaps a Tessera receipt underneath would cover, which makes them a possible complement rather than a competitor.
+The name collision is an open question for the author (raised 2026-12-12).
