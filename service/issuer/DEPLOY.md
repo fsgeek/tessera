@@ -166,3 +166,16 @@ old), and how relying parties learn of it. Service-key rotation for V1 remains a
 mechanism or an end-of-issuance statement before the window's stop.
 the fingerprint channels the author names; the release-format vectors; the **GCP VPC Service Controls perimeter**;
 and a **policy for responses the signer was not asked for** (E-06). Deployment does not cancel any of them.
+
+## Terraform supply chain: HashiCorp incident HCSEC-2026-64 (checked 2026-12-12)
+
+HashiCorp reported (2026-12-07..11) a CI compromise in which hijacked bot accounts pushed secret-stealing code into 12
+repositories on 2026-12-05, reportedly including the AWS and Google Terraform providers, and a separate breach of HCP
+Terraform (suspended). HashiCorp reports no compromised published release and no unauthorized use of its signing key.
+**Tessera's exposure, checked:** no stack uses HCP Terraform (no `cloud` or `backend` block; local state); no stack
+uses the Google provider (the GCP signer deploys with `gcloud`); every installed provider (AWS 6.71.0 issuer and
+signer-kms, 6.73.0 detect) and every `.terraform.lock.hcl` dates from 2026-10-27..11-22, and Terraform v1.16.7 from
+2026-10-27, all before 2026-12-05. The 2026-12-11 targeted apply used those cached, hash-pinned providers.
+**Until HashiCorp closes the incident:** never `terraform init -upgrade`, never delete `.terraform/` or a lock file, and
+take no provider or Terraform version published on or after 2026-12-05. If a fresh `init` is unavoidable, it must
+resolve to the versions and hashes already in the lock file.
