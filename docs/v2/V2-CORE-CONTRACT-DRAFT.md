@@ -28,6 +28,12 @@ it has signed itself. Each member that accepts it appends an entry to its own lo
 **adjudicator** later decides, from the evidence alone, how much the collection establishes. Revocation is a later
 log entry that never alters earlier ones.
 
+**Design principle: compromise is made visible, never erased** (author, 2026-12-03 and 2026-12-12). When a key, a
+member or a dependency fails, V2 records the failure as a dated, anchored entry and leaves everything before it in
+place; the adjudicator places each receipt against that date from its own evidence. V2 never takes the opposite
+route, rolling a log back to before the compromise (permitted by RFC 9943 §9.4.2), because that makes the
+compromise invisible and lets an operator withdraw entries by declaring one.
+
 Not in scope here: the public API's transport details beyond the observation interface, billing, onboarding, and
 any user interface.
 
