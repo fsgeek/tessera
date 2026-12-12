@@ -222,3 +222,9 @@ pre-registered exit). Suites on main at `286f027`: watcher 398, issuer 263, sign
 - **Applied** 01:05:58Z / 01:06:08Z: both functions Active, LastUpdateStatus Successful, CodeSha256 = the built
   package. **Identity check** (step 10, `formal/p3-verification-profile` with the zip and both CodeSha256 values):
   1202 passed.
+
+- **The two 01:06:23Z alarm mails** ("AWS Notification Message", authenticated, our topic) are D7, explained by
+  mechanism (steward, 2026-12-12): each targeted apply made one `UpdateFunctionCode` call; the `d7_lambda` EventBridge
+  rule (`service/detect/infra/main.tf`) sends Lambda control-plane calls straight to SNS, not through the watcher (so
+  the watcher logged no finding). Two calls, two mails; count, timing and route agree. Not traced in CloudTrail (the
+  steward's read-only role has no CloudTrail access). Expect the same pair after every function deploy.
