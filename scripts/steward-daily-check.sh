@@ -3,8 +3,11 @@
 # Installed as a copy by scripts/install-steward-timer.sh; this file in the repository is the source.
 # Writes ~/.local/state/tessera-steward/<UTC date>.txt (atomically; latest.txt points to it) and exits nonzero if
 # anything needs the steward: a watcher finding (D1-D7), a poller ERROR/Traceback, an alarm (metric or composite) in
-# ALARM, withheld (unauthenticated) mail, a wrong AWS identity, or any failed query or write.
-# No receipt in the window is reported but is not a failure by itself: it can mean no client submitted.
+# ALARM, any alarm mail at all (withheld or authenticated: D7 Lambda control-plane events reach SNS without passing the
+# watcher, so an authenticated mail is the only sign of them), no completed request in the window, a request open longer
+# than 7 h or FAILED, a wrong AWS identity, or any failed query or write. (Fixes the blind spots the 12-12 biographer
+# found. A day with no completion can mean no client submitted; the nightly client makes that rare, and it is worth
+# the steward's look either way. An expected deploy pair of D7 mails also fails the run: explain it, don't ignore it.)
 # Window: from 1 h before the start of the last successfully scanned run (checkpoint), at least 26 h, at most 14 days, so a
 # missed run loses nothing. A manual run may pass hours as $1 to test against a past window; the timer passes none.
 # Reviewed by Codex 2026-12-11 (docs/reviews/steward-check/CODEX-r1.md).
@@ -28,7 +31,12 @@ else
   CLIPPED=0; [ "$FROM" -gt "$min" ] && FROM=$min; [ "$FROM" -lt "$max" ] && { FROM=$max; CLIPPED=1; }
 fi
 START=$(( FROM * 1000 ))
+RFROM=$(( NOW - 33*3600 )); [ "$FROM" -lt "$RFROM" ] && RFROM=$FROM   # request lookback: the window, at least 33 h
+# First scheduled run with no carried open set: look back the full 14 days, so nothing open before the window is lost.
+[ -z "${1:-}" ] && [ ! -e "$STATE/open-requests.json" ] && RFROM=$(( NOW - 14*86400 ))
 TMP=$(mktemp "$STATE/.check.XXXXXX") || exit 2
+OPEN_NEW=""                                         # per-run staging for the open set; scheduled runs only (Codex r5)
+[ -z "${1:-}" ] && { OPEN_NEW=$(mktemp "$STATE/.open.XXXXXX") || exit 2; }
 bad=0; qfail=0
 {
   echo "Tessera daily check $(date -u +%FT%TZ), window from $(date -u -d @"$FROM" +%FT%TZ)"
@@ -45,8 +53,24 @@ bad=0; qfail=0
       | { grep -v '^None$'; [ $? -le 1 ]; }; }
   echo "== completions"
   if c=$(msgs issuer-poller '"poll_summary" "COMPLETE"'); then
-    echo "COMPLETE poll summaries: $(printf '%s\n' "$c" | grep -c poll_summary)"
+    nc=$(printf '%s\n' "$c" | grep -c poll_summary); echo "COMPLETE poll summaries: $nc"
+    [ "$nc" -gt 0 ] || { echo "NO COMPLETED REQUEST in the window"; bad=1; }
   else echo "poller query FAILED"; qfail=1; fi
+  if c=$(msgs issuer-poller '"poll_summary" "FAILED"'); then   # a FAILED request whose lifecycle line was lost
+    nf=$(printf '%s\n' "$c" | grep -c poll_summary); echo "poll summaries mentioning FAILED: $nf"
+    [ "$nf" = 0 ] || bad=1
+  else echo "poller query FAILED"; qfail=1; fi
+  # Requests: looked back at least 33 h, from the API's log group (acceptance: upload -> frames) and the poller's
+  # (every later stage). Requests open at the last good scan are carried in open-requests.json, so one stays in
+  # view, and stays STUCK, after its events age out. Only rids, times and known state names are printed.
+  echo "== requests (lifecycle since $(date -u -d @"$RFROM" +%FT%TZ), plus those open at the last scan; open 7 h or more is STUCK)"
+  lc() { "$AWS" logs filter-log-events --log-group-name "/aws/lambda/tessera-v1-$1" --start-time "$(( RFROM * 1000 ))" \
+      --filter-pattern '?"request_stage" ?"request_transition"' --query 'events[].[timestamp,message]' --output text; }
+  if ra=$(lc issuer-api) && rp=$(lc issuer-poller); then
+    printf '%s\n%s\n' "$ra" "$rp" | "$SHARE/venv/bin/python" -I "$SHARE/steward-requests.py" "$NOW" 7 \
+        --state "$STATE/open-requests.json" ${OPEN_NEW:+--out "$OPEN_NEW"}; rc=$?
+    case $rc in 0) ;; 3) bad=1 ;; *) echo "request lifecycle parse FAILED (exit $rc)"; qfail=1 ;; esac
+  else echo "request lifecycle query FAILED"; qfail=1; fi
   echo "== watcher findings, D1-D7"                 # D6 and the other detections are logged by the watcher
   if f=$(msgs watcher '"finding"'); then
     hits=$(printf '%s\n' "$f" | { grep -E '"event"[[:space:]]*:[[:space:]]*"finding"'; [ $? -le 1 ]; }) || qfail=1
@@ -72,7 +96,7 @@ bad=0; qfail=0
   since=$(date -u -d @"$FROM" +%FT%TZ)                 # the same absolute start as the AWS queries
   echo "== alarm mail (since $since, guarded)"
   if mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms "$since" 2>&1); then
-    echo "$mail"; echo "$mail" | grep -Eq '^[0-9]+ messages, 0 withheld$' || bad=1
+    echo "$mail"; echo "$mail" | grep -Eq '^0 messages, 0 withheld$' || { echo "ALARM MAIL in the window: explain each"; bad=1; }
   else echo "$mail" | tail -3; echo "mail query FAILED"; qfail=1; fi
   echo "== result: $([ $bad = 0 ] && [ $qfail = 0 ] && [ "${CLIPPED:-0}" = 0 ] && echo OK || echo NEEDS-STEWARD)"
   [ $qfail = 0 ] || echo "(a query or identity check failed: the checkpoint is not advanced; the next run rescans)"
@@ -86,7 +110,16 @@ else
 fi
 # The checkpoint means "scanned successfully up to here", not "clean": a finding is reported once, in this dated
 # report, and does not make every later run fail. Only a failed query, identity check or write holds it back.
-[ $qfail = 0 ] && [ -z "${1:-}" ] && { echo "$NOW" > "$STATE/last-ok" || exit 2; }
+# The open-request set moves forward with the checkpoint, and only with it. Each is installed by an atomic rename, the
+# open set first: if the run stops between the two, the next run rescans from the old checkpoint with the newer open
+# set, and every request in it that has since finished shows its terminal event in that rescan (benign). A failed
+# commit is appended to the published report and fails the run, so the report never says OK over a lost checkpoint.
+if [ $qfail = 0 ] && [ -z "${1:-}" ]; then
+  CK=$(mktemp "$STATE/.ck.XXXXXX") && echo "$NOW" > "$CK" && [ -s "$OPEN_NEW" ] \
+    && mv -f "$OPEN_NEW" "$STATE/open-requests.json" && mv -f "$CK" "$STATE/last-ok" \
+    || { echo "== COMMIT FAILED: checkpoint or open set not saved; result is NEEDS-STEWARD" >> "$OUT"; rm -f "$CK"; qfail=1; }
+fi
+[ -n "$OPEN_NEW" ] && rm -f "$OPEN_NEW"
 [ $bad = 0 ] && [ $qfail = 0 ] && [ "${CLIPPED:-0}" = 0 ] && exit 0
 exit 1
 }
