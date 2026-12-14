@@ -1,7 +1,7 @@
 # Release 2: build brief for the steward (2026-12-11)
 
 Release 2 is signed at the author's Christmas–New Year sitting (target 12-27..31, flexible). It is the first
-dual-signed release under Amendment 14 (DRAFT r3, `docs/phase-0-prereg-amendment-14.md`; **the author signs A14
+dual-signed release under Amendment 14 (DRAFT r4, `docs/phase-0-prereg-amendment-14.md`; **the author signs A14
 before the sitting**). Decision and reasoning: `docs/decisions/2026-12-05-hash-based-authorship-key.md`.
 
 ## What to build, in order
@@ -17,7 +17,12 @@ before the sitting**). Decision and reasoning: `docs/decisions/2026-12-05-hash-b
    can run its own tests; afterwards check `git status` for any file outside its own. Cases: both valid; each
    signature missing, extra, malformed, invalid, or by another key; signatures over different archives; a
    29,793-byte or truncated SLH-DSA file; a candidate claiming release 1; a substituted tool inside an archive signed
-   by only one key; disagreeing bootstrap fingerprints. Codex reviews the code and tests.
+   by only one key; disagreeing bootstrap fingerprints; (r4) a P-256 signature `gpgv` accepts but rule O rejects; the
+   download path replaced after the checks. Codex reviews the code and tests. **Status 2026-12-14:** Codex acquire r1
+   "ready after fixes" (`docs/reviews/release-2/`). Fixed: the `gpgv` and `openssl` qualification, inner subpacket
+   truncation, and new tests (the other SLH-DSA variant, a provider-less or always-yes openssl, a swap during the last
+   check). "Disagreeing bootstrap fingerprints" is a first-acceptance case (item 3), not an `acquire` case: `acquire`
+   sees one fingerprint.
 3. **The published first-acceptance procedure** (A14 R5a, last bullet). Independent tools only (`gpg
    --list-packets`, `gpgv` with a single-key keyring, OpenSSL ≥ 3.5 `pkeyutl -verify`), with fingerprints checked
    **before** any archive code runs. It goes in release 2's relying-party guide and on the service page. Release 1's

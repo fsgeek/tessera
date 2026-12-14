@@ -170,6 +170,76 @@ class RowThirtySix(unittest.TestCase):
         m, h = rt.acquire(self.archive, self.sig, self.test_fpr, self.test_key, self.slh_sig, self.slh_key, self.slh_fpr, None)
         self.assertEqual((m['namespace'], h), ('PRODUCTION', rt.sha(Path(self.archive).read_bytes())))
 
+    # ---- Codex acquire r1 (2026-12-14): tool qualification, inner truncation, algorithm pin, archive swap ----
+    def acq(self, **kw):
+        a = dict(archive_path=self.archive, sig_path=self.sig, fingerprint=self.test_fpr, key_path=self.test_key,
+                 slh_sig_path=self.slh_sig, slh_key_path=self.slh_key, slh_fp=self.slh_fpr, out=None, namespace='PRODUCTION')
+        a.update(kw)
+        return rt.acquire(**a)
+
+    def script(self, name, body):
+        p = os.path.join(self.tmp, name); Path(p).write_text('#!/bin/sh\n' + body); os.chmod(p, 0o755); return p
+
+    def test_gpgv_that_always_succeeds_is_refused(self):
+        fake = self.script('gpgv-yes', '[ "$1" = --version ] && echo "gpgv (GnuPG) 2.4.4"; exit 0\n')
+        with self.assertRaises(rt.Refused) as e: self.acq(gpgv=fake)
+        self.assertIn('known-answer', str(e.exception)); self.assertTrue(str(e.exception).startswith('RELEASE_SIG: '))
+
+    def test_gpgv_other_than_2_4_4_is_refused(self):
+        fake = self.script('gpgv-248', '[ "$1" = --version ] && echo "gpgv (GnuPG) 2.4.8"; exit 0\n')
+        with self.assertRaises(rt.Refused) as e: self.acq(gpgv=fake)
+        self.assertIn('not the pinned 2.4.4', str(e.exception))
+
+    def test_openssl_that_always_succeeds_is_refused(self):
+        fake = self.script('openssl-yes', '[ "$1" = version ] && echo "OpenSSL 3.5.5 x" && exit 0\necho Signature Verified Successfully\n')
+        with self.assertRaises(rt.Refused) as e: self.acq(openssl=fake)
+        self.assertIn('known-answer', str(e.exception)); self.assertTrue(str(e.exception).startswith('RELEASE_SIG: '))
+
+    def test_openssl_without_slh_dsa_is_refused(self):
+        fake = self.script('openssl-old', '[ "$1" = version ] && echo "OpenSSL 3.5.5 x" && exit 0\necho "unsupported algorithm" >&2; exit 1\n')
+        with self.assertRaises(rt.Refused) as e: self.acq(openssl=fake)
+        self.assertIn('known-answer', str(e.exception))
+        old = self.script('openssl-34', '[ "$1" = version ] && echo "OpenSSL 3.4.1 x" && exit 0\nexit 1\n')
+        with self.assertRaises(rt.Refused) as e: self.acq(openssl=old)
+        self.assertIn('not 3.5 or later', str(e.exception))
+
+    def test_inner_truncated_subpacket_is_release_sig(self):
+        # A hashed area ending in the first octet of a two-octet subpacket length raised IndexError (a traceback).
+        sig = Path(self.sig).read_bytes(); h = 2 if sig[0] == 0x88 else 3; b = sig[h:]
+        hl = int.from_bytes(b[4:6], 'big')
+        body = b[:4] + (1).to_bytes(2, 'big') + bytes([0xC0]) + b[6 + hl:]
+        bad = os.path.join(self.tmp, 'inner-trunc.sig')
+        Path(bad).write_bytes((bytes([0x88, len(body)]) if len(body) < 256 else bytes([0x89]) + len(body).to_bytes(2, 'big')) + body)
+        with self.assertRaises(rt.Refused) as e: self.acq(sig_path=bad)
+        self.assertTrue(str(e.exception).startswith('RELEASE_SIG: '), str(e.exception))
+
+    def test_valid_signature_by_another_slh_dsa_variant_is_refused(self):
+        # SLH-DSA-SHAKE-256s has the same signature length (29,792); only the algorithm pin tells them apart.
+        k = os.path.join(self.tmp, 'shake.pem'); pub = os.path.join(self.tmp, 'shake.pub.der'); sg = os.path.join(self.tmp, 'shake.sig')
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'SLH-DSA-SHAKE-256s', '-out', k], check=True, capture_output=True)
+        subprocess.run(['openssl', 'pkey', '-in', k, '-pubout', '-outform', 'DER', '-out', pub], check=True, capture_output=True)
+        subprocess.run(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', k, '-in', self.archive, '-out', sg], check=True, capture_output=True)
+        self.assertEqual(len(Path(sg).read_bytes()), rt.SLH_SIG_LEN)
+        with self.assertRaises(rt.Refused) as e:
+            self.acq(slh_sig_path=sg, slh_key_path=pub, slh_fp=rt.sha(Path(pub).read_bytes()))
+        self.assertIn('not an SLH-DSA-SHA2-256s public key', str(e.exception))
+
+    def test_download_path_replaced_during_the_last_check_has_no_effect(self):
+        # A14.3: replacing the download path after the checks must leave the checked bytes in force (or refuse).
+        # The swap runs inside the SLH-DSA check, which is the second and last; the archive was read once before.
+        work = os.path.join(self.tmp, 'swap'); os.makedirs(work, exist_ok=True)
+        arch = os.path.join(work, os.path.basename(self.archive)); shutil.copy(self.archive, arch)
+        evil = arch + '.evil'; Path(evil).write_bytes(b'replacement')
+        marker = os.path.join(work, 'swapped')
+        real = shutil.which('openssl')
+        wrap = self.script('openssl-swap', 'case "$*" in *-sigfile*) cp "%s" "%s"; : > "%s";; esac\nexec "%s" "$@"\n' % (evil, arch, marker, real))
+        try:
+            m, h = self.acq(archive_path=arch, openssl=wrap)
+            self.assertEqual(h, rt.sha(Path(self.archive).read_bytes()))   # the checked bytes, not the replacement
+        except rt.Refused:
+            pass                                                          # refusal is also a registered outcome
+        self.assertTrue(os.path.exists(marker)); self.assertEqual(Path(arch).read_bytes(), b'replacement')
+
     def test_signature_without_issuer_fingerprint_is_not_a_rule_o_refusal(self):
         # M4: rule O allows the hashed issuer fingerprint to be absent; the signer is then established by gpgv alone.
         sig = Path(self.sig).read_bytes(); h = 2 if sig[0] == 0x88 else 3; b = sig[h:]
