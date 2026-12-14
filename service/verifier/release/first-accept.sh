@@ -25,6 +25,7 @@ sigfail() { refuse "RELEASE_SIG: $*"; }
 stop() { echo "STOP: $*" >&2; exit 3; }
 die() { echo "ERROR: $*" >&2; exit 2; }
 hex64() { [[ $1 =~ ^[0-9a-f]{64}$ ]]; }
+sha() { local h; h=$(sha256sum < "$1") || die "sha256sum failed"; h=${h%% *}; hex64 "$h" || die "sha256sum failed"; printf '%s' "$h"; }
 be() { local v=$1 k=$2 i s=; for ((i = k - 1; i >= 0; i--)); do s+="\\x$(printf %02x $(( (v >> (8 * i)) & 255 )))"; done; printf "$s"; }
 
 # ---- arguments ----
@@ -58,11 +59,14 @@ done
 umask 077
 P=$(mktemp -d) || die "mktemp failed"; trap 'rm -rf -- "$P"' EXIT
 mkdir -m 700 "$P/home" "$P/kat" || die "mkdir failed"
-gp=$(command -v -- "${A[gpgv]}") || die "gpgv not found"
-cp -- "$gp" "$P/gpgv" || die "cannot copy gpgv"; GPGV=$P/gpgv          # the private copy is qualified and run
+# The tools run where they are installed (a copy could break a library path relative to the binary, $ORIGIN, and
+# point it at a directory others can write). Each binary's SHA-256 is taken at qualification and checked before
+# every later use, as release_tool does; replacement by your own account during the run is outside this procedure.
+tool() { local p; p=$(command -v -- "$1") || die "$2 not found"; p=$(readlink -f -- "$p") || die "$2 not found"; printf '%s' "$p"; }
+same() { [ "$(sha "$1")" = "$2" ] || die "$1 changed after qualification"; }
+GPGV=$(tool "${A[gpgv]}" gpgv); GPGV_SHA=$(sha "$GPGV")
 v=$("$GPGV" --version 2>/dev/null) && [ "${v%%$'\n'*}" = "gpgv (GnuPG) 2.4.4" ] || die "gpgv is not the pinned upstream 2.4.4"
-op=$(command -v -- "${A[openssl]}") || die "openssl not found"
-cp -- "$op" "$P/openssl" || die "cannot copy openssl"; OPENSSL=$P/openssl  # likewise: the copy is qualified and run
+OPENSSL=$(tool "${A[openssl]}" openssl); OPENSSL_SHA=$(sha "$OPENSSL")
 ov=$("$OPENSSL" version 2>/dev/null) || die "openssl does not run"
 [[ $ov =~ ^OpenSSL\ ([0-9]+)\.([0-9]+)\. ]] && { [ "${BASH_REMATCH[1]}" -gt 3 ] || { [ "${BASH_REMATCH[1]}" -eq 3 ] && [ "${BASH_REMATCH[2]}" -ge 5 ]; }; } \
   || die "openssl is not 3.5 or later: $ov"
@@ -97,7 +101,6 @@ cp_once "${A[sig]}" archive.sig "the OpenPGP signature"
 cp_once "${A[slh-sig]}" archive.slhdsa.sig "the SLH-DSA signature"
 cp_once "${A[key]}" release-key "the release key file"
 cp_once "${A[slh-key]}" slh.pub.der "the SLH-DSA key file"
-sha() { local h; h=$(sha256sum < "$1") || die "sha256sum failed"; h=${h%% *}; hex64 "$h" || die "sha256sum failed"; printf '%s' "$h"; }
 H=$(sha "$P/archive")
 echo "archive SHA-256 (private copy): $H"
 ks=$(stat -c %s -- "$P/release-key"); [ "$ks" -ge 1 ] && [ "$ks" -le 65536 ] || sigfail "the release key file is empty or over 64 KiB"
@@ -208,6 +211,7 @@ dg=$( { cat -- "$P/archive"; slice "$P/archive.sig" "$h" "$tl"; printf '\x04\xff
 [ "${dg:0:4}" = "$(printf '%02x%02x' "${B[pfx]}" "${B[pfx+1]}")" ] || sigfail "rule O: the hash prefix does not match"
 
 # ---- 5. R3: the qualified gpgv copy, a keyring holding only the authenticated key, over the private copy ----
+same "$GPGV" "$GPGV_SHA"
 "$GPGV" --homedir "$P/home" --keyring "$P/ring.pgp" "$P/archive.sig" "$P/archive" >/dev/null 2>&1 \
   || sigfail "gpgv refused the P-256 signature"
 
@@ -216,6 +220,7 @@ dg=$( { cat -- "$P/archive"; slice "$P/archive.sig" "$h" "$tl"; printf '\x04\xff
 [ "$(sha "$P/slh.pub.der")" = "$SF" ] || sigfail "the SLH-DSA key bytes do not hash to the authenticated fingerprint"
 [ "$(stat -c %s -- "$P/slh.pub.der")" -eq 82 ] && [ "$(od -An -v -tx1 -N18 -- "$P/slh.pub.der" | tr -d ' \n')" = "$SLH_PREFIX" ] \
   || sigfail "the SLH-DSA key is not an SLH-DSA-SHA2-256s public key"
+same "$OPENSSL" "$OPENSSL_SHA"
 ores=$(osv "$P/slh.pub.der" "$P/archive" "$P/archive.slhdsa.sig") && [ "$ores" = "Signature Verified Successfully" ] \
   || sigfail "OpenSSL refused the SLH-DSA signature"
 

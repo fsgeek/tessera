@@ -23,8 +23,7 @@ still use release 1's procedure, P-256 is your only protection.**
   bootstrap record, so all three are required. Leaving one out would skip a required comparison. The DNSSEC TXT
   record may carry them but does not count: DNS is part of the operational environment.
 - **Upstream GnuPG 2.4.4 `gpgv`.** A distribution build is acceptable only if it gives upstream's exit status on all
-  nine release-format vectors (`service/release-vectors/run.py`). The script also runs three of those vectors itself,
-  on a private copy of the binary, which it then uses.
+  nine release-format vectors (`service/release-vectors/run.py`). The script also runs three of those vectors itself.
 - OpenSSL 3.5 or later; bash 4.3 or later and coreutils. `gpg` is needed only if your key file is ASCII-armored
   (to dearmor it).
 
@@ -36,11 +35,10 @@ about 250 lines. Read it before you run it: its trust comes from your reading it
 1. **Fingerprints agree.** ORCID, Zenodo and the bootstrap record give the same P-256 fingerprint and the same
    SLH-DSA fingerprint. If any of them disagree, **stop** (exit 3) until there is an authenticated resolution. All the channels have one holder, the
    author. That is stated, not solved.
-2. **The tools are the right ones.** A private copy of `gpgv` reports `gpgv (GnuPG) 2.4.4` and gives upstream's
-   exact exit status on three built-in release-format vectors (valid 0, wrong key 2, corrupted 1). That copy is the
-   one used later. A private copy of OpenSSL reports 3.5 or later, verifies a built-in SLH-DSA-SHA2-256s signature,
-   and refuses it with one byte flipped (exit 1, `Signature Verification Failure`). That copy is the one used
-   later.
+2. **The tools are the right ones.** `gpgv` reports `gpgv (GnuPG) 2.4.4` and gives upstream's
+   exact exit status on three built-in release-format vectors (valid 0, wrong key 2, corrupted 1). OpenSSL reports 3.5 or later, verifies a built-in SLH-DSA-SHA2-256s signature,
+   and refuses it with one byte flipped (exit 1, `Signature Verification Failure`). Both run where they are
+   installed. Each binary's SHA-256 is taken before its check and compared again before the real verification.
 3. **One private copy.** The archive, both signatures and both keys are copied once into a new directory only you
    can write. The archive's SHA-256 is printed. Nothing is read from the download paths after this.
 4. **The P-256 key.** The key file holds exactly one v4 ECDSA P-256 primary key, as its first packet, and otherwise

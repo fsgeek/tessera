@@ -23,3 +23,12 @@ input (87/87).
   (the same user) is outside what this procedure protects against. Your machine is part of what you trust.
 
 Tests: Gemini 87/87; the real release-2 build accepted and unpacked identically to `release_tool`.
+
+## After r3: automated security review (2026-12-14)
+
+The commit-time security review flagged the private copies of `gpgv` and `openssl` (MEDIUM). A binary whose library
+search path is relative to itself (`$ORIGIN`, common in a self-built OpenSSL 3.5) would, once copied under `/tmp`,
+look for its libraries in a directory others can write. **Accepted and fixed.** The tools now run where they are
+installed, and each binary's SHA-256 is taken before its known-answer check and compared again before the real
+verification, as in `release_tool`. The copies only protected against replacement by the same account during the
+run, which was already a stated residual. Gemini 87/87 after the change.
