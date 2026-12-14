@@ -31,7 +31,7 @@ recipients that appears to come from `tessera-steward@`. The author would see th
 
 ```powershell
 $AppId = "6bdbaa7e-a8b9-4648-8695-3c04a0b979e5"
-$Me    = "<your address for alerts>"
+$Me    = "<YOUR OWN address: the mailbox you read, where alerts should reach you; not a tessera-* mailbox>"
 
 # 1. a scope holding only the sending mailbox
 Set-Mailbox -Identity tessera-steward@wamason.com -CustomAttribute2 "tessera-steward-send"
