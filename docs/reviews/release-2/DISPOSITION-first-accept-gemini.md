@@ -19,3 +19,13 @@ Gemini also reported ambiguities in the text, now resolved in it: a missing file
 SLH-DSA fingerprint is case-insensitive; a malformed fingerprint is exit 2, not a disagreement.
 
 After the fixes: 48/48, and 144/144 across the three release suites.
+
+## After Codex first-accept r1 (2026-12-14)
+
+The script was rewritten (every predicate on the raw bytes; three named fingerprint sources). Gemini (brief
+`GEMINI-first-accept-brief-r2.txt`) updated its suite to the new command line. It added black-box tests for every
+concrete input in `CODEX-first-accept-r1.md`, using its own pure-Python OpenPGP signer so the crafted signatures
+are valid: non-shortest subpacket length, duplicate creation time, unknown critical subpackets, a leading trust
+packet, a wrong hash prefix, `88 00`, trailing archive bytes, a NUL in a header, `A//B` and `A/`, file versus
+directory, nested manifest decoys, release `01`, two-against-one channel disagreement, a dangling `--out` symlink, and
+a fake `gpgv` 2.4.4 that fails the built-in vectors. **87 passed, and every pre-run prediction matched.**
