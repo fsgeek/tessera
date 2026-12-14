@@ -58,3 +58,14 @@ On 12-04, Graph took about 2 h 45 min to honour a new assignment. Expect a simil
 4. Makes the daily check call it on NEEDS-STEWARD or on a failed run. Codex reviews it, then the steward reinstalls.
 
 **Reversal:** `Remove-ManagementRoleAssignment` for the Mail.Send assignment, and remove the transport rule.
+
+## Progress
+
+- 2026-12-14: the author ran §3. Checked by the steward the same day, with no propagation delay this time:
+  - sending from `tessera-alarms@` is refused (403), so the send scope holds;
+  - mail from `tessera-steward@` to an unlisted address (itself) bounced with an Exchange "Undeliverable", so the
+    recipient rule is enforced by Exchange;
+  - a test alert to the author's address arrived, and the author confirmed it.
+
+  The recipient is kept in `~/.config/tessera-steward/alert-recipient` on the NUC, not in the repository.
+  `steward-graph.py send-alert` and the daily check's alert block are under Codex review (`docs/reviews/steward-check/CODEX-r7.md`).
