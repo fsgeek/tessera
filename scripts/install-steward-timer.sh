@@ -15,7 +15,7 @@ cat > "$UNIT/tessera-steward-check.service" <<EOF
 Description=Tessera steward daily check (read-only)
 [Service]
 Type=oneshot
-ExecStart=$SHARE/steward-daily-check.sh
+ExecStart=$SHARE/steward-daily-check.sh --scheduled
 EOF
 cat > "$UNIT/tessera-steward-check.timer" <<EOF
 [Unit]

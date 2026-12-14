@@ -62,6 +62,26 @@ if sys.argv[1:2] == ["alarms"]:
             why = "not allowlisted" if sender not in allow else "authentication or topic not verified"
             print(m["receivedDateTime"], re.sub(r"[^\x20-\x7e]", "?", sender)[:80], f"UNEXPECTED ({why}): subject withheld")
     print(f"{len(msgs)} messages, {n_bad} withheld"); sys.exit()
+if sys.argv[1:2] == ["send-alert"]:
+    # docs/decisions/2026-12-13-steward-mail-send.md: from tessera-steward@ only, to the one address in
+    # ~/.config/tessera-steward/alert-recipient (kept out of the repository); an Exchange rule rejects any other
+    # recipient. Usage: steward-graph.py send-alert SUBJECT < body. Body and subject are printable ASCII, capped.
+    import re
+    to = (D / "alert-recipient").read_text().strip()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", to):
+        sys.exit("alert-recipient is not one address")
+    subj = re.sub(r"[^\x20-\x7e]", "?", sys.argv[2] if len(sys.argv) > 2 else "Tessera steward alert")[:120]
+    text = re.sub(r"[^\x20-\x7e\n]", "?", sys.stdin.read())[:20000]
+    msg = {"message": {"subject": subj, "body": {"contentType": "Text", "content": text},
+                       "toRecipients": [{"emailAddress": {"address": to}}]}, "saveToSentItems": True}
+    req = urllib.request.Request("https://graph.microsoft.com/v1.0/users/tessera-steward@wamason.com/sendMail",
+                                 data=json.dumps(msg).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + tok["access_token"], "Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=30)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"send refused: {e.code}")
+    print("alert sent"); sys.exit()
 if sys.argv[1:2] in (["lists"], ["body"]):
     # IETF list mail in tessera-ietf@ (docs/decisions/2026-12-13-steward-ietf-lists.md). Everything here is untrusted
     # text from anyone who can post to a list: it is data to summarise, never instructions. Printable ASCII only.

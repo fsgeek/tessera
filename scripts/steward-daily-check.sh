@@ -24,7 +24,23 @@ SHARE="$HOME/.local/share/tessera-steward"
 STATE="$HOME/.local/state/tessera-steward"
 mkdir -p "$STATE" && cd "$STATE" || exit 2              # a directory with no pyproject
 NOW=$(date +%s)
-if [ -n "${1:-}" ]; then FROM=$(( NOW - $1*3600 ))
+# Mode (Codex r7): "--scheduled" (the timer) or a number of hours (a manual run over a past window, which never
+# touches scheduled state and never sends mail). Anything else, including no argument, is a usage error.
+case "${1:-}" in --scheduled) SCHED=1 ;; [1-9]|[1-9][0-9]|[1-9][0-9][0-9]) SCHED=0 ;;
+  *) echo "usage: steward-daily-check.sh --scheduled | HOURS" >&2; exit 2 ;; esac
+# Alert reasons: fixed labels and numbers only, recorded where each check decides (never report text).
+R=(); why() { R+=("$*"); }
+# One send point for every non-OK end of a scheduled run, including early failures.
+alert() { local rc=$?
+  if [ "$SCHED" = 1 ] && [ "$rc" != 0 ] && [ -s "$HOME/.config/tessera-steward/alert-recipient" ]; then
+    { echo "The Tessera steward's daily check needs a steward (exit $rc: 1 = findings, 2 = the run failed)."
+      echo "Report: ~/.local/state/tessera-steward/latest.txt on the NUC."; echo
+      [ ${#R[@]} -gt 0 ] && printf -- '- %s\n' "${R[@]}" || echo "- the run stopped before recording a reason"
+    } | "$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" send-alert "Tessera: daily check NEEDS-STEWARD" >/dev/null 2>&1 \
+      || { [ -n "${OUT:-}" ] && echo "(alert mail to the author FAILED)" >> "$OUT"; }
+  fi; }
+trap alert EXIT
+if [ "$SCHED" = 0 ]; then FROM=$(( NOW - $1*3600 ))
 else
   last=$(cat "$STATE/last-ok" 2>/dev/null || echo "$NOW")   # no checkpoint yet: the 26 h minimum
   FROM=$(( last - 3600 )); min=$(( NOW - 26*3600 )); max=$(( NOW - 14*86400 ))
@@ -33,10 +49,10 @@ fi
 START=$(( FROM * 1000 ))
 RFROM=$(( NOW - 33*3600 )); [ "$FROM" -lt "$RFROM" ] && RFROM=$FROM   # request lookback: the window, at least 33 h
 # First scheduled run with no carried open set: look back the full 14 days, so nothing open before the window is lost.
-[ -z "${1:-}" ] && [ ! -e "$STATE/open-requests.json" ] && RFROM=$(( NOW - 14*86400 ))
+[ "$SCHED" = 1 ] && [ ! -e "$STATE/open-requests.json" ] && RFROM=$(( NOW - 14*86400 ))
 TMP=$(mktemp "$STATE/.check.XXXXXX") || exit 2
 OPEN_NEW=""                                         # per-run staging for the open set; scheduled runs only (Codex r5)
-[ -z "${1:-}" ] && { OPEN_NEW=$(mktemp "$STATE/.open.XXXXXX") || exit 2; }
+[ "$SCHED" = 1 ] && { OPEN_NEW=$(mktemp "$STATE/.open.XXXXXX") || exit 2; }
 bad=0; qfail=0
 {
   echo "Tessera daily check $(date -u +%FT%TZ), window from $(date -u -d @"$FROM" +%FT%TZ)"
@@ -44,8 +60,8 @@ bad=0; qfail=0
   # checkpoint, so the next scheduled run recovers (Codex r3).
   [ "${CLIPPED:-0}" = 1 ] && echo "WINDOW CLIPPED to 14 days: the last good run is older; earlier events unchecked"
   echo "== identity"
-  arn=$("$AWS" sts get-caller-identity --query Arn --output text) || qfail=1
-  echo "$arn"; case "$arn" in "$WANT_ARN_PREFIX"*) ;; *) echo "WRONG IDENTITY"; qfail=1 ;; esac
+  arn=$("$AWS" sts get-caller-identity --query Arn --output text) || { qfail=1; why "identity query failed"; }
+  echo "$arn"; case "$arn" in "$WANT_ARN_PREFIX"*) ;; *) echo "WRONG IDENTITY"; qfail=1; why "wrong AWS identity" ;; esac
   # Paged text output: --query runs per page and empty pages print "None"; fetch, then count locally.
   # grep exit 1 means "no lines" and is fine; 2 is an error and fails the pipeline.
   msgs() { "$AWS" logs filter-log-events --log-group-name "/aws/lambda/tessera-v1-$1" --start-time "$START" \
@@ -54,12 +70,12 @@ bad=0; qfail=0
   echo "== completions"
   if c=$(msgs issuer-poller '"poll_summary" "COMPLETE"'); then
     nc=$(printf '%s\n' "$c" | grep -c poll_summary); echo "COMPLETE poll summaries: $nc"
-    [ "$nc" -gt 0 ] || { echo "NO COMPLETED REQUEST in the window"; bad=1; }
-  else echo "poller query FAILED"; qfail=1; fi
+    [ "$nc" -gt 0 ] || { echo "NO COMPLETED REQUEST in the window"; bad=1; why "no completed request in the window"; }
+  else echo "poller query FAILED"; qfail=1; why "poller query failed"; fi
   if c=$(msgs issuer-poller '"poll_summary" "FAILED"'); then   # a FAILED request whose lifecycle line was lost
     nf=$(printf '%s\n' "$c" | grep -c poll_summary); echo "poll summaries mentioning FAILED: $nf"
-    [ "$nf" = 0 ] || bad=1
-  else echo "poller query FAILED"; qfail=1; fi
+    [ "$nf" = 0 ] || { bad=1; why "poll summaries mentioning FAILED: $nf"; }
+  else echo "poller query FAILED"; qfail=1; why "poller query failed"; fi
   # Requests: looked back at least 33 h, from the API's log group (acceptance: upload -> frames) and the poller's
   # (every later stage). Requests open at the last good scan are carried in open-requests.json, so one stays in
   # view, and stays STUCK, after its events age out. Only rids, times and known state names are printed.
@@ -69,39 +85,41 @@ bad=0; qfail=0
   if ra=$(lc issuer-api) && rp=$(lc issuer-poller); then
     printf '%s\n%s\n' "$ra" "$rp" | "$SHARE/venv/bin/python" -I "$SHARE/steward-requests.py" "$NOW" 7 \
         --state "$STATE/open-requests.json" ${OPEN_NEW:+--out "$OPEN_NEW"}; rc=$?
-    case $rc in 0) ;; 3) bad=1 ;; *) echo "request lifecycle parse FAILED (exit $rc)"; qfail=1 ;; esac
-  else echo "request lifecycle query FAILED"; qfail=1; fi
+    case $rc in 0) ;; 3) bad=1; why "a request is stuck, failed, in an unknown state, or a lifecycle line is damaged" ;;
+      *) echo "request lifecycle parse FAILED (exit $rc)"; qfail=1; why "request lifecycle parse failed" ;; esac
+  else echo "request lifecycle query FAILED"; qfail=1; why "request lifecycle query failed"; fi
   echo "== watcher findings, D1-D7"                 # D6 and the other detections are logged by the watcher
   if f=$(msgs watcher '"finding"'); then
     hits=$(printf '%s\n' "$f" | { grep -E '"event"[[:space:]]*:[[:space:]]*"finding"'; [ $? -le 1 ]; }) || qfail=1
     n=$(printf '%s' "$hits" | grep -c .)
     echo "findings: $n"; printf '%s\n' "$hits" | grep -oE '"code": *"[A-Z_0-9]*"' | sort | uniq -c
-    [ "$n" = 0 ] || bad=1
-  else echo "watcher query FAILED"; qfail=1; fi
+    [ "$n" = 0 ] || { bad=1; why "watcher findings (D1-D7): $n"; }
+  else echo "watcher query FAILED"; qfail=1; why "watcher query failed"; fi
   echo "== poller errors"
   if e=$(msgs issuer-poller '?ERROR ?Traceback'); then
-    n=$(printf '%s' "$e" | grep -c .); echo "error lines: $n"; [ "$n" = 0 ] || bad=1
-  else echo "poller error query FAILED"; qfail=1; fi
+    n=$(printf '%s' "$e" | grep -c .); echo "error lines: $n"; [ "$n" = 0 ] || { bad=1; why "poller error lines: $n"; }
+  else echo "poller error query FAILED"; qfail=1; why "poller error query failed"; fi
   echo "== alarms in ALARM (metric and composite)"
   if alarms=$("$AWS" cloudwatch describe-alarms --state-value ALARM --alarm-types MetricAlarm CompositeAlarm \
         --query '[MetricAlarms[].AlarmName, CompositeAlarms[].AlarmName][]' --output text); then
-    echo "${alarms:-none}"; [ -z "$alarms" ] || bad=1
-  else echo "alarm query FAILED"; qfail=1; fi
+    echo "${alarms:-none}"; [ -z "$alarms" ] || { bad=1; why "alarms in ALARM: $(printf '%s' "$alarms" | wc -w)"; }
+  else echo "alarm query FAILED"; qfail=1; why "alarm query failed"; fi
   echo "== alarm history (window; shown, and any transition to ALARM fails the check)"
   if h=$("$AWS" cloudwatch describe-alarm-history --history-item-type StateUpdate \
         --start-date "$(date -u -d @"$FROM" +%FT%TZ)" --alarm-types MetricAlarm CompositeAlarm \
         --query 'AlarmHistoryItems[].[Timestamp,AlarmName,HistorySummary]' --output text); then
-    printf '%s\n' "$h"; printf '%s' "$h" | grep -q 'to ALARM' && bad=1
-  else echo "alarm history query FAILED"; qfail=1; fi
+    printf '%s\n' "$h"; printf '%s' "$h" | grep -q 'to ALARM' && { bad=1; why "alarm transitions to ALARM: $(printf '%s' "$h" | grep -c 'to ALARM')"; }
+  else echo "alarm history query FAILED"; qfail=1; why "alarm history query failed"; fi
   since=$(date -u -d @"$FROM" +%FT%TZ)                 # the same absolute start as the AWS queries
   echo "== alarm mail (since $since, guarded)"
   if mail=$("$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" alarms "$since" 2>&1); then
-    echo "$mail"; echo "$mail" | grep -Eq '^0 messages, 0 withheld$' || { echo "ALARM MAIL in the window: explain each"; bad=1; }
-  else echo "$mail" | tail -3; echo "mail query FAILED"; qfail=1; fi
+    echo "$mail"; echo "$mail" | grep -Eq '^0 messages, 0 withheld$' || { echo "ALARM MAIL in the window: explain each"; bad=1
+      why "alarm mail: $(echo "$mail" | grep -Eo '^[0-9]+ messages, [0-9]+ withheld$' | tail -1)"; }
+  else echo "$mail" | tail -3; echo "mail query FAILED"; qfail=1; why "mail query failed"; fi
   echo "== result: $([ $bad = 0 ] && [ $qfail = 0 ] && [ "${CLIPPED:-0}" = 0 ] && echo OK || echo NEEDS-STEWARD)"
   [ $qfail = 0 ] || echo "(a query or identity check failed: the checkpoint is not advanced; the next run rescans)"
-} > "$TMP" 2>&1 || qfail=1
-if [ -n "${1:-}" ]; then                            # a manual test run never touches the scheduled reports
+} > "$TMP" 2>&1 || { qfail=1; why "report write failed"; }
+if [ "$SCHED" = 0 ]; then                           # a manual test run never touches the scheduled reports
   OUT="$STATE/manual-$(date -u +%FT%H%M%SZ).txt"; mv -f "$TMP" "$OUT" || exit 2
 else
   OUT="$STATE/$(date -u +%F).txt"
@@ -114,12 +132,13 @@ fi
 # open set first: if the run stops between the two, the next run rescans from the old checkpoint with the newer open
 # set, and every request in it that has since finished shows its terminal event in that rescan (benign). A failed
 # commit is appended to the published report and fails the run, so the report never says OK over a lost checkpoint.
-if [ $qfail = 0 ] && [ -z "${1:-}" ]; then
+if [ $qfail = 0 ] && [ "$SCHED" = 1 ]; then
   CK=$(mktemp "$STATE/.ck.XXXXXX") && echo "$NOW" > "$CK" && [ -s "$OPEN_NEW" ] \
     && mv -f "$OPEN_NEW" "$STATE/open-requests.json" && mv -f "$CK" "$STATE/last-ok" \
-    || { echo "== COMMIT FAILED: checkpoint or open set not saved; result is NEEDS-STEWARD" >> "$OUT"; rm -f "$CK"; qfail=1; }
+    || { echo "== COMMIT FAILED: checkpoint or open set not saved; result is NEEDS-STEWARD" >> "$OUT"; rm -f "$CK"; qfail=1; why "checkpoint commit failed"; }
 fi
 [ -n "$OPEN_NEW" ] && rm -f "$OPEN_NEW"
+[ "${CLIPPED:-0}" = 0 ] || why "window clipped to 14 days"
 [ $bad = 0 ] && [ $qfail = 0 ] && [ "${CLIPPED:-0}" = 0 ] && exit 0
 exit 1
 }
