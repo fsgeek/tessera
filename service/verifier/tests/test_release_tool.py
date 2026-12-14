@@ -226,19 +226,39 @@ class RowThirtySix(unittest.TestCase):
 
     def test_download_path_replaced_during_the_last_check_has_no_effect(self):
         # A14.3: replacing the download path after the checks must leave the checked bytes in force (or refuse).
-        # The swap runs inside the SLH-DSA check, which is the second and last; the archive was read once before.
+        # OpenSSL is invoked three times per acquire: two qualification vectors, then the real SLH-DSA check (the
+        # last check). The wrapper swaps the download path on the third call only (Codex acquire r2).
         work = os.path.join(self.tmp, 'swap'); os.makedirs(work, exist_ok=True)
         arch = os.path.join(work, os.path.basename(self.archive)); shutil.copy(self.archive, arch)
         evil = arch + '.evil'; Path(evil).write_bytes(b'replacement')
-        marker = os.path.join(work, 'swapped')
+        count = os.path.join(work, 'count'); Path(count).write_text('')
         real = shutil.which('openssl')
-        wrap = self.script('openssl-swap', 'case "$*" in *-sigfile*) cp "%s" "%s"; : > "%s";; esac\nexec "%s" "$@"\n' % (evil, arch, marker, real))
+        wrap = self.script('openssl-swap', 'case "$*" in *-sigfile*) echo x >> "%s"; [ "$(wc -l < "%s")" -eq 3 ] && cp "%s" "%s";; esac\nexec "%s" "$@"\n'
+                           % (count, count, evil, arch, real))
+        out = os.path.join(work, 'out')
         try:
-            m, h = self.acq(archive_path=arch, openssl=wrap)
+            m, h = self.acq(archive_path=arch, openssl=wrap, out=out, install=False)
             self.assertEqual(h, rt.sha(Path(self.archive).read_bytes()))   # the checked bytes, not the replacement
+            self.assertTrue(os.path.isdir(out))
+            self.assertTrue(any(os.scandir(out)))                           # the checked archive was unpacked
         except rt.Refused:
-            pass                                                          # refusal is also a registered outcome
-        self.assertTrue(os.path.exists(marker)); self.assertEqual(Path(arch).read_bytes(), b'replacement')
+            self.assertFalse(os.path.exists(out))                         # refusal is also a registered outcome
+        self.assertEqual(len(Path(count).read_text().splitlines()), 3)     # the swap happened during the real check
+        self.assertEqual(Path(arch).read_bytes(), b'replacement')
+
+    def test_one_binary_for_both_tools_is_qualified_twice(self):
+        # Codex acquire r2 HIGH: a shared cache let a qualified gpgv skip the openssl qualification.
+        g = shutil.which('gpgv')
+        with self.assertRaises(rt.Refused) as e: self.acq(openssl=g)
+        self.assertIn('openssl is not 3.5 or later', str(e.exception))
+
+    def test_a_crashing_gpgv_is_not_credited_with_rejection(self):
+        # Upstream gives exactly 2 (wrong key) and 1 (corrupted); a crash (here 139) fails the known-answer check.
+        real = shutil.which('gpgv')
+        fake = self.script('gpgv-crash', 'case "$*" in *--version*) exec "%s" "$@";; esac\n'
+                           'for a; do last=$a; done\n"%s" "$@"; rc=$?; [ $rc -eq 0 ] && exit 0; exit 139\n' % (real, real))
+        with self.assertRaises(rt.Refused) as e: self.acq(gpgv=fake)
+        self.assertIn('known-answer', str(e.exception))
 
     def test_signature_without_issuer_fingerprint_is_not_a_rule_o_refusal(self):
         # M4: rule O allows the hashed issuer fingerprint to be absent; the signer is then established by gpgv alone.

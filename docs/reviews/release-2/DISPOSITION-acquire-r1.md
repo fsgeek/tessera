@@ -14,3 +14,26 @@ Verdict: "ready after fixes". Every finding is accepted.
 
 Tests: `test_release_tool.py` + `test_release2_acquire.py` 94/94 (36 + 7 new + 51). The full verifier suite passes
 229/229 against upstream gpgv 2.4.4 and OpenSSL 3.5.5.
+
+## r2 (2026-12-14)
+
+Codex acquire r2 (`CODEX-acquire-r2.md`): "ready after fixes".
+- **New HIGH, the shared realpath cache (one binary given as both tools skipped the openssl qualification; a stale
+  hit after replacement):** fixed. There is no cache. Each check qualifies on every call, returns the binary's SHA-256,
+  and the verification step rechecks that digest before running it. A second check for the same binary at a different
+  path is now a separate test.
+- **New MEDIUM, a wrapper can recognise the qualification:** narrowed. The vectors run under the same file names as the
+  real check. A crash is no longer credited as rejection: gpgv must give exactly 2 (wrong key) and 1 (corrupted), as
+  upstream does, and openssl must give exit 1 and "Signature Verification Failure". New test. **Residual, stated in
+  the code and the interface:** a binary built to recognise these vectors by content can still lie about others.
+  Qualification catches a missing, wrong, misconfigured or always-yes tool, not a malicious one. The relying party's
+  verifier is part of what it already trusts, and the sitting qualifies its binary on all nine cases.
+- **r1 swap test PARTIAL:** fixed. The wrapper swaps on the third OpenSSL call (the real check, after the two
+  qualification calls), the test runs with `--out` and checks the unpacked directory, and either registered outcome
+  is accepted.
+- **r1 H1 PARTIAL (binding qualified to used):** answered by the digest recheck above. The nine-case run stays a
+  sitting step.
+- **r1 H2 PARTIAL:** open until item 3. **r1 LOW (Gemini's test claims):** left unedited, to keep that suite
+  independent.
+
+Tests: 96/96 for the release tools; full verifier suite 231/231.

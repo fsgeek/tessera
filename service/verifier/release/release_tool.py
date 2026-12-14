@@ -725,37 +725,47 @@ _KAT_SIG_CORRUPTED = (  # sha256 9b18ccd75b9904106416fb0cf27b0b978b007c160f0dbbd
 )
 
 GPGV_VERSION = "gpgv (GnuPG) 2.4.4"
-_QUALIFIED = {}
+
+
+def _tool(name, what):
+    """-> (resolved path, SHA-256 of its bytes). The digest binds the qualified executable to the one later run."""
+    path = shutil.which(name)
+    need(path is not None, "%s not found: %s" % (what, name))
+    path = os.path.realpath(path)
+    with open(path, "rb") as f:
+        return path, sha(f.read())
+
+
+def _same_tool(tool, what):
+    with open(tool[0], "rb") as f:
+        need(sha(f.read()) == tool[1], "%s changed after qualification" % what)
 
 
 def qualify_gpgv(gpgv):
-    """R3's pin, enforced (Codex acquire r1 H1): the gpgv used must report upstream 2.4.4 and must reproduce upstream's
-    exit status on three release-format vectors built into this tool (valid -> 0; wrong key, corrupted -> nonzero).
-    A gpgv that always exits 0 fails here. This is the in-tool part of "a distribution build is acceptable only if it
-    reproduces the upstream behaviour on the release-format test vectors"; the full nine-case run remains the
-    sitting's qualification (service/release-vectors/run.py). Returns the resolved path."""
-    path = shutil.which(gpgv)
-    need(path is not None, "gpgv not found: %s" % gpgv)
-    path = os.path.realpath(path)
-    if path in _QUALIFIED:
-        return path
-    v = subprocess.run([path, "--version"], capture_output=True, text=True)
+    """R3's pin, enforced (Codex acquire r1 H1, r2): the gpgv used must report upstream 2.4.4 and reproduce upstream's
+    exact exit statuses on three release-format vectors built into this tool (valid 0, wrong key 2, corrupted 1). The
+    vectors run under the same file names as the real check. It runs on every call: no cache, and the binary's digest
+    is returned so the verification step can confirm it runs the same bytes. Scope: this catches a missing, wrong,
+    misconfigured or always-yes gpgv. It cannot catch a binary built to recognise these vectors and lie about others;
+    the relying party's gpgv is part of what it must already trust, and the sitting qualifies its binary on all nine
+    cases (service/release-vectors/run.py). Returns (path, digest)."""
+    tool = _tool(gpgv, "gpgv")
+    v = subprocess.run([tool[0], "--version"], capture_output=True, text=True)
     first = (v.stdout.splitlines() or [""])[0].strip()
     need(v.returncode == 0 and first == GPGV_VERSION, "gpgv is not the pinned 2.4.4 (it reports %r)" % first[:60])
-    with tempfile.TemporaryDirectory() as home:
-        os.chmod(home, 0o700)
-        files = {}
-        for name, b64 in (("ring", _KAT_RING), ("parts", _KAT_PARTS), ("valid", _KAT_SIG_VALID),
-                          ("wrongkey", _KAT_SIG_WRONG_KEY), ("corrupt", _KAT_SIG_CORRUPTED)):
-            files[name] = os.path.join(home, name)
-            with open(files[name], "xb") as f:
-                f.write(base64.b64decode("".join(b64)))
-        for sig, want_ok in (("valid", True), ("wrongkey", False), ("corrupt", False)):
-            r = subprocess.run([path, "--homedir", home, "--keyring", files["ring"], files[sig], files["parts"]],
-                               capture_output=True, text=True)
-            need((r.returncode == 0) == want_ok, "gpgv failed its known-answer check (%s: exit %d)" % (sig, r.returncode))
-    _QUALIFIED[path] = True
-    return path
+    ring, parts = (base64.b64decode("".join(x)) for x in (_KAT_RING, _KAT_PARTS))
+    for sig_b64, want in ((_KAT_SIG_VALID, 0), (_KAT_SIG_WRONG_KEY, 2), (_KAT_SIG_CORRUPTED, 1)):
+        with tempfile.TemporaryDirectory() as home:
+            os.chmod(home, 0o700)
+            paths = {}
+            for name, b in (("release.pgp", ring), ("archive", parts), ("archive.sig", base64.b64decode("".join(sig_b64)))):
+                paths[name] = os.path.join(home, name)
+                with open(paths[name], "xb") as f:
+                    f.write(b)
+            r = subprocess.run([tool[0], "--homedir", home, "--keyring", paths["release.pgp"], paths["archive.sig"],
+                                paths["archive"]], capture_output=True, text=True)
+        need(r.returncode == want, "gpgv failed its known-answer check (exit %d, upstream gives %d)" % (r.returncode, want))
+    return tool
 
 
 def verify_bytes(data, sig, fingerprint, key_path, gpgv="gpgv"):
@@ -764,7 +774,7 @@ def verify_bytes(data, sig, fingerprint, key_path, gpgv="gpgv"):
     issuer = rule_o(sig)
     need(issuer in (None, fingerprint), "signed by %s, not by the authenticated key %s" % (issuer, fingerprint))
     ring = release_key(key_path, fingerprint)
-    gpgv = qualify_gpgv(gpgv)
+    tool = qualify_gpgv(gpgv)
     with tempfile.TemporaryDirectory() as home:
         os.chmod(home, 0o700)
         paths = {}
@@ -772,7 +782,8 @@ def verify_bytes(data, sig, fingerprint, key_path, gpgv="gpgv"):
             paths[name] = os.path.join(home, name)
             with open(paths[name], "xb") as f:
                 f.write(b)
-        r = subprocess.run([gpgv, "--homedir", home, "--keyring", paths["release.pgp"], paths["archive.sig"],
+        _same_tool(tool, "gpgv")
+        r = subprocess.run([tool[0], "--homedir", home, "--keyring", paths["release.pgp"], paths["archive.sig"],
                             paths["archive"]], capture_output=True, text=True)
     need(r.returncode == 0, "gpgv refused (exit %d): %s" % (r.returncode, r.stderr.strip().splitlines()[-1:]))
     return fingerprint
@@ -1198,39 +1209,37 @@ _SLH_KAT_SIG = (  # sha256 db374da3deb517047bc9869836a5e0ef2a4347c29463161154a1b
 
 
 def _openssl_verify(openssl, home, pub, msg, sig):
+    """Same file names as verify_slh. -> (exit status, stdout)."""
     paths = {}
-    for name, b in (("key.der", pub), ("msg", msg), ("sig", sig)):
+    for name, b in (("key.der", pub), ("archive", msg), ("archive.slhdsa.sig", sig)):
         paths[name] = os.path.join(home, name)
-        with open(paths[name], "wb") as f:
+        with open(paths[name], "xb") as f:
             f.write(b)
     r = subprocess.run([openssl, "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", paths["key.der"],
-                        "-rawin", "-in", paths["msg"], "-sigfile", paths["sig"]], capture_output=True, text=True)
-    return r.returncode == 0 and "Signature Verified Successfully" in r.stdout, r.returncode
+                        "-rawin", "-in", paths["archive"], "-sigfile", paths["archive.slhdsa.sig"]],
+                       capture_output=True, text=True)
+    return r.returncode, r.stdout
 
 
 def qualify_openssl(openssl):
-    """The R3a verifier, qualified as gpgv is (Codex acquire r1 M): OpenSSL 3.5 or later (the first with SLH-DSA in
-    its default provider), and it must verify a built-in SLH-DSA-SHA2-256s signature and refuse the same signature with
-    one byte flipped. An openssl that lacks the provider, or that reports success regardless, fails here."""
-    path = shutil.which(openssl)
-    need(path is not None, "openssl not found: %s" % openssl)
-    path = os.path.realpath(path)
-    if path in _QUALIFIED:
-        return path
-    v = subprocess.run([path, "version"], capture_output=True, text=True)
+    """The R3a verifier, qualified as gpgv is (Codex acquire r1 M, r2): OpenSSL 3.5 or later (the first with SLH-DSA
+    in its default provider); a built-in SLH-DSA-SHA2-256s signature must give exit 0 and "Signature Verified
+    Successfully", and the same signature with one byte flipped exit 1 and "Signature Verification Failure". No cache;
+    the digest is returned and rechecked before the real verification. Same scope limits as qualify_gpgv."""
+    tool = _tool(openssl, "openssl")
+    v = subprocess.run([tool[0], "version"], capture_output=True, text=True)
     m = re.match(r"OpenSSL (\d+)\.(\d+)\.(\d+)", v.stdout)
     need(v.returncode == 0 and m and (int(m.group(1)), int(m.group(2))) >= (3, 5),
          "openssl is not 3.5 or later (it reports %r)" % v.stdout.strip()[:60])
     pub, msg, sig = (base64.b64decode("".join(x)) for x in (_SLH_KAT_PUB, _SLH_KAT_MSG, _SLH_KAT_SIG))
     bad = sig[:-1] + bytes([sig[-1] ^ 1])
-    with tempfile.TemporaryDirectory() as home:
-        os.chmod(home, 0o700)
-        ok, rc = _openssl_verify(path, home, pub, msg, sig)
-        need(ok, "openssl failed its SLH-DSA known-answer check (valid signature: exit %d)" % rc)
-        ok, rc = _openssl_verify(path, home, pub, msg, bad)
-        need(not ok, "openssl failed its SLH-DSA known-answer check (it accepted a corrupted signature)")
-    _QUALIFIED[path] = True
-    return path
+    for s_, want_rc, want_text in ((sig, 0, "Signature Verified Successfully"), (bad, 1, "Signature Verification Failure")):
+        with tempfile.TemporaryDirectory() as home:
+            os.chmod(home, 0o700)
+            rc, out = _openssl_verify(tool[0], home, pub, msg, s_)
+        need(rc == want_rc and want_text in out,
+             "openssl failed its SLH-DSA known-answer check (exit %d, expected %d with %r)" % (rc, want_rc, want_text))
+    return tool
 
 
 def verify_slh(data, slh_sig, slh_pub, slh_fp, openssl="openssl"):
@@ -1242,7 +1251,7 @@ def verify_slh(data, slh_sig, slh_pub, slh_fp, openssl="openssl"):
     need(len(slh_pub) == len(SLH_SPKI_PREFIX) + 64 and slh_pub.startswith(SLH_SPKI_PREFIX),
          "the SLH-DSA key is not an SLH-DSA-SHA2-256s public key")
     need(len(slh_sig) == SLH_SIG_LEN, "the SLH-DSA signature is %d bytes, not %d" % (len(slh_sig), SLH_SIG_LEN))
-    openssl = qualify_openssl(openssl)
+    tool = qualify_openssl(openssl)
     with tempfile.TemporaryDirectory() as home:
         os.chmod(home, 0o700)
         paths = {}
@@ -1250,7 +1259,8 @@ def verify_slh(data, slh_sig, slh_pub, slh_fp, openssl="openssl"):
             paths[name] = os.path.join(home, name)
             with open(paths[name], "xb") as f:
                 f.write(b)
-        r = subprocess.run([openssl, "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", paths["key.der"],
+        _same_tool(tool, "openssl")
+        r = subprocess.run([tool[0], "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey", paths["key.der"],
                             "-rawin", "-in", paths["archive"], "-sigfile", paths["archive.slhdsa.sig"]],
                            capture_output=True, text=True)
     need(r.returncode == 0 and "Signature Verified Successfully" in r.stdout,
