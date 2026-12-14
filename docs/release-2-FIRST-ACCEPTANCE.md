@@ -18,43 +18,54 @@ still use release 1's procedure, P-256 is your only protection.**
 
 - The release files: `tessera-verifier-v1-2.parts`, `.parts.sig` (OpenPGP, P-256), `.parts.slhdsa.sig` (SLH-DSA),
   the P-256 release key, and `release-slhdsa-<fingerprint>.pub.der`.
-- **Both fingerprints, from at least two of these channels: the ORCID record, the Zenodo record, and the dated
-  bootstrap record for the second leg.** The DNSSEC TXT record may carry them but does not count. DNS is part of
-  the operational environment.
+- **Both fingerprints, from each of three sources: the ORCID record, the Zenodo record, and the dated bootstrap
+  record for the second leg.** A14 requires the two qualifying channels to agree with each other *and* with the
+  bootstrap record, so all three are required. Leaving one out would skip a required comparison. The DNSSEC TXT
+  record may carry them but does not count: DNS is part of the operational environment.
 - **Upstream GnuPG 2.4.4 `gpgv`.** A distribution build is acceptable only if it gives upstream's exit status on all
-  nine release-format vectors (`service/release-vectors/run.py`). If you qualified a binary that way, pass its
-  SHA-256 with `--gpgv-sha256`.
-- `gpg` (any recent version; used only to list packets and read the key, never to verify) and OpenSSL 3.5 or later.
+  nine release-format vectors (`service/release-vectors/run.py`). The script also runs three of those vectors itself,
+  on a private copy of the binary, which it then uses.
+- OpenSSL 3.5 or later; bash 4.3 or later and coreutils. `gpg` is needed only if your key file is ASCII-armored
+  (to dearmor it).
 
 ## The steps
 
 `service/verifier/release/first-accept.sh` carries out exactly these steps with those tools and nothing else. It is
-about 150 lines. Read it before you run it: its trust comes from your reading it, not from where you downloaded it.
+about 250 lines. Read it before you run it: its trust comes from your reading it, not from where you downloaded it.
 
-1. **Fingerprints agree.** Every channel gives the same P-256 fingerprint and the same SLH-DSA fingerprint. If any two
-   disagree, **stop** (exit 3) until there is an authenticated resolution. All the channels have one holder, the
+1. **Fingerprints agree.** ORCID, Zenodo and the bootstrap record give the same P-256 fingerprint and the same
+   SLH-DSA fingerprint. If any of them disagree, **stop** (exit 3) until there is an authenticated resolution. All the channels have one holder, the
    author. That is stated, not solved.
-2. **The tools are the right ones.** `gpgv --version` says `gpgv (GnuPG) 2.4.4` (and the binary's hash matches, if
-   given). OpenSSL reports 3.5 or later.
+2. **The tools are the right ones.** A private copy of `gpgv` reports `gpgv (GnuPG) 2.4.4` and gives upstream's
+   exact exit status on three built-in release-format vectors (valid 0, wrong key 2, corrupted 1). That copy is the
+   one used later. OpenSSL reports 3.5 or later.
 3. **One private copy.** The archive, both signatures and both keys are copied once into a new directory only you
    can write. The archive's SHA-256 is printed. Nothing is read from the download paths after this.
-4. **The P-256 key.** The key file holds exactly one v4 ECDSA P-256 primary key, no subkeys and no secret key, and
-   its fingerprint is the agreed one.
+4. **The P-256 key.** The key file holds exactly one v4 ECDSA P-256 primary key, as its first packet, and otherwise
+   only signature, trust and user ID packets: no subkey and no secret key. Its v4 fingerprint, computed from the
+   bytes, is the agreed one.
 5. **Rule O.** The signature is exactly one unarmored, old-format, minimally encoded v4 signature packet:
    - type 0x00, ECDSA, SHA-256;
    - creation time present exactly once, no expiry, no unknown critical subpacket;
    - if it names an issuer, the issuer is the agreed key;
+   - every subpacket length in its shortest form, in both areas;
+   - the stored left 16 bits of the hash equal the computed hash's;
    - two minimally encoded MPIs with 1 ≤ r, s < n, and nothing after them.
+
+   Every one of these is checked on the bytes. No tool's packet listing is parsed, because listings don't preserve
+   the encoding and their format changes between versions (Codex first-accept r1).
 
    **If rule O rejects, refuse, even if `gpgv` would accept.**
 6. **R3.** The pinned `gpgv`, with a keyring holding only that key, accepts the signature over the private copy.
 7. **R3a.** The SLH-DSA signature is exactly 29,792 bytes. The key file is an SLH-DSA-SHA2-256s DER SPKI whose
    SHA-256 is the agreed fingerprint. `openssl pkeyutl -verify -rawin` says `Signature Verified Successfully` over
    the private copy.
-7a. **Not release 1, and a release-2 manifest.** `RELEASE.json`, read from the private copy, names a release other
-   than 1. Release 1 is accepted only under its own procedure (A14.1(c)), and is refused here whatever its
-   signatures. It also names no successor key (A14.1(d)) and is a PRODUCTION release. The manifest is canonical JSON
-   (RFC 8785), so these are exact text matches.
+7a. **The archive and its manifest.** The whole archive parses as `release_tool` parses it: exact headers and
+   delimiters, strictly sorted paths with no empty, `.` or `..` component, no path that is both a file and a
+   directory, and no trailing bytes. `RELEASE.json` is the closed canonical object with exactly release 2's key set.
+   It names a release other than 1. Release 1 is accepted only under its own procedure (A14.1(c)), and is refused here whatever its
+   signatures. It also names no successor key (A14.1(d)) and is a PRODUCTION release. Its keys and values are checked as top-level
+   fields, so nothing nested can stand in for them.
 8. **The same bytes.** The private copy's SHA-256 is computed again and must equal the value printed in step 3.
    Then `ACCEPTED`.
 9. **Optional unpacking** (`--out NEWDIR`) of that private copy. Nothing is executed. Run `install.sh` yourself
@@ -68,11 +79,11 @@ candidate in step 7a are `REFUSED: RELEASE_SIG: <reason>` (exit 1). The other ma
 
 ```
 first-accept.sh --archive A --sig A.sig --key RELEASE-KEY --slh-sig A.slhdsa.sig --slh-key SLH.pub.der \
-    --p256-fp FPR --p256-fp FPR [--p256-fp FPR ...] --slh-fp HEX --slh-fp HEX [--slh-fp HEX ...] \
-    [--gpgv PATH] [--gpgv-sha256 HEX] [--openssl PATH] [--out NEWDIR]
+    --p256-orcid F --p256-zenodo F --p256-bootstrap F --slh-orcid H --slh-zenodo H --slh-bootstrap H \
+    [--gpgv PATH] [--openssl PATH] [--out NEWDIR]
 ```
 
-Give each fingerprint once for each channel you read it from (at least two). The P-256 fingerprint is 40 hex digits,
+All six fingerprint options are required, each given once. The P-256 fingerprint is 40 hex digits,
 and the SLH-DSA fingerprint 64. Case is ignored for both, and spaces for the P-256 one. A fingerprint that is not in
 that form is a usage error (exit 2), not a disagreement. The key file may be binary or ASCII-armored.
 The signature must be binary.

@@ -246,6 +246,14 @@ class RowThirtySix(unittest.TestCase):
         self.assertEqual(len(Path(count).read_text().splitlines()), 3)     # the swap happened during the real check
         self.assertEqual(Path(arch).read_bytes(), b'replacement')
 
+    def test_wrong_hash_prefix_is_release_sig(self):
+        # Codex first-accept r1: profile section 8 requires the stored left 16 bits to match; gpgv accepts it anyway.
+        b = bytearray(Path(self.sig).read_bytes()); h = 2 if b[0] == 0x88 else 3; body = b[h:]
+        hl = int.from_bytes(body[4:6], 'big'); ul = int.from_bytes(body[6 + hl:8 + hl], 'big'); b[h + 8 + hl + ul] ^= 1
+        bad = os.path.join(self.tmp, 'prefix.sig'); Path(bad).write_bytes(bytes(b))
+        with self.assertRaises(rt.Refused) as e: self.acq(sig_path=bad)
+        self.assertEqual(str(e.exception), 'RELEASE_SIG: rule O: the hash prefix does not match')
+
     def test_one_binary_for_both_tools_is_qualified_twice(self):
         # Codex acquire r2 HIGH: a shared cache let a qualified gpgv skip the openssl qualification.
         g = shutil.which('gpgv')
@@ -268,8 +276,12 @@ class RowThirtySix(unittest.TestCase):
             n = hashed[pos]; sp = hashed[pos:pos + 1 + n]
             if sp[1] & 0x7F != 33: kept += sp
             pos += 1 + n
-        body = b[:4] + len(kept).to_bytes(2, 'big') + kept + b[6 + hl:]
-        bad = bytes([0x88, len(body)]) + body
+        body = bytearray(b[:4] + len(kept).to_bytes(2, 'big') + kept + b[6 + hl:])
+        # Keep the hash prefix consistent with the shortened hashed area, so the refusal comes from gpgv, not rule O.
+        import hashlib; nhl = len(kept); ul = int.from_bytes(body[6 + nhl:8 + nhl], 'big')
+        body[8 + nhl + ul:10 + nhl + ul] = hashlib.sha256(Path(self.archive).read_bytes() + bytes(body[:6 + nhl])
+                                                          + b'\x04\xff' + (6 + nhl).to_bytes(4, 'big')).digest()[:2]
+        bad = bytes([0x88, len(body)]) + bytes(body)
         self.assertIsNone(rt.rule_o(bad))
         with self.assertRaises(rt.Refused) as e: rt.verify_bytes(Path(self.archive).read_bytes(), bad, self.test_fpr, self.test_key)
         self.assertTrue(str(e.exception).startswith('gpgv refused'), str(e.exception))
@@ -281,7 +293,7 @@ class RowThirtySix(unittest.TestCase):
     def test_one_byte_mutation_fails(self):
         bad = self.archive + '.mut'; b = bytearray(Path(self.archive).read_bytes()); b[len(b) // 2] ^= 1; Path(bad).write_bytes(b)
         with self.assertRaises(rt.Refused) as e: rt.verify_sig(bad, self.sig, self.test_fpr, self.test_key)
-        self.assertTrue(str(e.exception).startswith('gpgv refused (exit 1)'), str(e.exception))
+        self.assertTrue(str(e.exception).startswith(('gpgv refused (exit 1)', 'rule O: the hash prefix')), str(e.exception))
 
     def test_armored_or_doubled_signature_fails_rule_o(self):
         sig = Path(self.sig).read_bytes()

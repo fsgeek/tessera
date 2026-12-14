@@ -773,6 +773,12 @@ def verify_bytes(data, sig, fingerprint, key_path, gpgv="gpgv"):
     need(re.fullmatch(r"[0-9A-F]{40}", fingerprint), "the fingerprint must be 40 uppercase hex, no spaces")
     issuer = rule_o(sig)
     need(issuer in (None, fingerprint), "signed by %s, not by the authenticated key %s" % (issuer, fingerprint))
+    # Profile section 8: the stored left 16 bits must equal the signed hash's (Codex first-accept r1; gpgv 2.4.4
+    # accepts a valid signature with a wrong prefix). rule_o has already established the layout read here.
+    h = 2 if sig[0] == 0x88 else 3; b = sig[h:]
+    hl = int.from_bytes(b[4:6], "big"); ul = int.from_bytes(b[6 + hl:8 + hl], "big")
+    digest = hashlib.sha256(data + b[:6 + hl] + b"\x04\xff" + (6 + hl).to_bytes(4, "big")).digest()
+    need(b[8 + hl + ul:10 + hl + ul] == digest[:2], "rule O: the hash prefix does not match")
     ring = release_key(key_path, fingerprint)
     tool = qualify_gpgv(gpgv)
     with tempfile.TemporaryDirectory() as home:
