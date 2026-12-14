@@ -38,7 +38,9 @@ about 250 lines. Read it before you run it: its trust comes from your reading it
    author. That is stated, not solved.
 2. **The tools are the right ones.** A private copy of `gpgv` reports `gpgv (GnuPG) 2.4.4` and gives upstream's
    exact exit status on three built-in release-format vectors (valid 0, wrong key 2, corrupted 1). That copy is the
-   one used later. OpenSSL reports 3.5 or later.
+   one used later. A private copy of OpenSSL reports 3.5 or later, verifies a built-in SLH-DSA-SHA2-256s signature,
+   and refuses it with one byte flipped (exit 1, `Signature Verification Failure`). That copy is the one used
+   later.
 3. **One private copy.** The archive, both signatures and both keys are copied once into a new directory only you
    can write. The archive's SHA-256 is printed. Nothing is read from the download paths after this.
 4. **The P-256 key.** The key file holds exactly one v4 ECDSA P-256 primary key, as its first packet, and otherwise
@@ -46,8 +48,12 @@ about 250 lines. Read it before you run it: its trust comes from your reading it
    bytes, is the agreed one.
 5. **Rule O.** The signature is exactly one unarmored, old-format, minimally encoded v4 signature packet:
    - type 0x00, ECDSA, SHA-256;
-   - creation time present exactly once, no expiry, no unknown critical subpacket;
-   - if it names an issuer, the issuer is the agreed key;
+   - in the hashed area: creation time present exactly once, no expiry, no unknown critical subpacket, at most one
+     issuer ID (8 bytes) and at most one v4 issuer fingerprint (21 bytes), agreeing with each other if both are
+     present;
+   - if the hashed area names an issuer fingerprint, it is the agreed key's. An issuer ID alone, or anything in the
+     unhashed area, is not relied on: `gpgv`, with a keyring holding only the agreed key, establishes the signer;
+   - the key file is at most 64 KiB and the signature at most 1,024 bytes, checked before they are parsed;
    - every subpacket length in its shortest form, in both areas;
    - the stored left 16 bits of the hash equal the computed hash's;
    - two minimally encoded MPIs with 1 ≤ r, s < n, and nothing after them.
@@ -62,7 +68,9 @@ about 250 lines. Read it before you run it: its trust comes from your reading it
    the private copy.
 7a. **The archive and its manifest.** The whole archive parses as `release_tool` parses it: exact headers and
    delimiters, strictly sorted paths with no empty, `.` or `..` component, no path that is both a file and a
-   directory, and no trailing bytes. `RELEASE.json` is the closed canonical object with exactly release 2's key set.
+   directory, and no trailing bytes. Two rules are stricter than `release_tool`: a part header may be at most 4,096
+   bytes, and a part length at most 12 digits. Release archives are far inside both. `"parts"` maps exactly the
+   archive's other paths, in order, to each part's SHA-256. Every other field has its required form. `RELEASE.json` is the closed canonical object with exactly release 2's key set.
    It names a release other than 1. Release 1 is accepted only under its own procedure (A14.1(c)), and is refused here whatever its
    signatures. It also names no successor key (A14.1(d)) and is a PRODUCTION release. Its keys and values are checked as top-level
    fields, so nothing nested can stand in for them.
