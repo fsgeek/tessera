@@ -37,7 +37,8 @@ alert() { local rc=$?
       echo "Report: ~/.local/state/tessera-steward/latest.txt on the NUC."; echo
       [ ${#R[@]} -gt 0 ] && printf -- '- %s\n' "${R[@]}" || echo "- the run stopped before recording a reason"
     } | "$SHARE/venv/bin/python" -I "$SHARE/steward-graph.py" send-alert "Tessera: daily check NEEDS-STEWARD" >/dev/null 2>&1 \
-      || { [ -n "${OUT:-}" ] && echo "(alert mail to the author FAILED)" >> "$OUT"; }
+      || { echo "alert mail to the author FAILED" >&2                       # the journal, always
+           [ "${PUBLISHED:-0}" = 1 ] && echo "(alert mail to the author FAILED)" >> "$OUT"; }
   fi; }
 trap alert EXIT
 if [ "$SCHED" = 0 ]; then FROM=$(( NOW - $1*3600 ))
@@ -125,6 +126,7 @@ else
   OUT="$STATE/$(date -u +%F).txt"
   mv -f "$TMP" "$OUT" || exit 2                     # rename replaces a planted symlink rather than following it
   ln -sfn "$(basename "$OUT")" "$STATE/latest.txt" || exit 2
+  PUBLISHED=1
 fi
 # The checkpoint means "scanned successfully up to here", not "clean": a finding is reported once, in this dated
 # report, and does not make every later run fail. Only a failed query, identity check or write holds it back.
