@@ -23,7 +23,7 @@ before the sitting**). Decision and reasoning: `docs/decisions/2026-12-05-hash-b
    truncation, and new tests (the other SLH-DSA variant, a provider-less or always-yes openssl, a swap during the last
    check). "Disagreeing bootstrap fingerprints" is a first-acceptance case (item 3), not an `acquire` case: `acquire`
    sees one fingerprint.
-3. **The published first-acceptance procedure** (A14 R5a, last bullet). Independent tools only (`gpg
+3. **The published first-acceptance procedure** (A14 R5a, last bullet). **Status 2026-12-14: done.** `service/verifier/release/first-accept.sh` and `docs/release-2-FIRST-ACCEPTANCE.md`; Gemini's 87 black-box tests (`tests/test_first_accept.py`); Codex r1-r3, r3 "publish as is" (`docs/reviews/release-2/`). Independent tools only (`gpg
    --list-packets`, `gpgv` with a single-key keyring, OpenSSL ≥ 3.5 `pkeyutl -verify`), with fingerprints checked
    **before** any archive code runs. It goes in release 2's relying-party guide and on the service page. Release 1's
    guide is stale; release 2 fixes it.
