@@ -77,6 +77,23 @@ data "aws_iam_policy_document" "steward_read" {
     actions   = ["cloudwatch:DescribeAlarms", "cloudwatch:DescribeAlarmHistory", "cloudwatch:GetMetricStatistics"]
     resources = ["*"]
   }
+  # Issued receipts only (docs/decisions/2026-12-14-steward-receipt-read.md): the result/ prefix, never content/.
+  # SSE-S3, so no KMS permission is involved.
+  statement {
+    sid       = "ReadIssuedReceipts"
+    actions   = ["s3:GetObject"]
+    resources = ["arn:aws:s3:::${var.results_bucket}/result/*"]
+  }
+  statement {
+    sid       = "ListIssuedReceipts"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::${var.results_bucket}"]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["result/*"]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "steward_read" {
