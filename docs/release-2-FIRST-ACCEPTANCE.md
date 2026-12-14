@@ -51,12 +51,18 @@ about 150 lines. Read it before you run it: its trust comes from your reading it
 7. **R3a.** The SLH-DSA signature is exactly 29,792 bytes. The key file is an SLH-DSA-SHA2-256s DER SPKI whose
    SHA-256 is the agreed fingerprint. `openssl pkeyutl -verify -rawin` says `Signature Verified Successfully` over
    the private copy.
+7a. **Not release 1, and a release-2 manifest.** `RELEASE.json`, read from the private copy, names a release other
+   than 1. Release 1 is accepted only under its own procedure (A14.1(c)), and is refused here whatever its
+   signatures. It also names no successor key (A14.1(d)) and is a PRODUCTION release. The manifest is canonical JSON
+   (RFC 8785), so these are exact text matches.
 8. **The same bytes.** The private copy's SHA-256 is computed again and must equal the value printed in step 3.
    Then `ACCEPTED`.
 9. **Optional unpacking** (`--out NEWDIR`) of that private copy. Nothing is executed. Run `install.sh` yourself
    after reading it.
 
-Any failure in steps 4 to 7 is `REFUSED: RELEASE_SIG: <reason>` (exit 1). Only `ACCEPTED` (exit 0) lets you go on.
+Any failure in steps 3 to 7 (a file missing or unreadable, the key, rule O, either signature) and a release-1
+candidate in step 7a are `REFUSED: RELEASE_SIG: <reason>` (exit 1). The other manifest checks in 7a are
+`REFUSED: <reason>` (exit 1). Only `ACCEPTED` (exit 0) lets you go on.
 
 ## Command line
 
@@ -66,8 +72,9 @@ first-accept.sh --archive A --sig A.sig --key RELEASE-KEY --slh-sig A.slhdsa.sig
     [--gpgv PATH] [--gpgv-sha256 HEX] [--openssl PATH] [--out NEWDIR]
 ```
 
-Give each fingerprint once for each channel you read it from (at least two). The P-256 fingerprint is 40 hex digits
-(case and spaces ignored), and the SLH-DSA fingerprint is 64 hex digits. The key file may be binary or ASCII-armored.
+Give each fingerprint once for each channel you read it from (at least two). The P-256 fingerprint is 40 hex digits,
+and the SLH-DSA fingerprint 64. Case is ignored for both, and spaces for the P-256 one. A fingerprint that is not in
+that form is a usage error (exit 2), not a disagreement. The key file may be binary or ASCII-armored.
 The signature must be binary.
 
 | Exit | First line on stderr (stdout for success) | Meaning |
@@ -77,7 +84,8 @@ The signature must be binary.
 | 2 | `ERROR: <reason>` | usage error, or a tool missing or not the pinned version |
 | 3 | `STOP: <reason>` | the channels' fingerprints disagree |
 
-With `--out`, the directory must not exist. It is created only after `ACCEPTED`, and nothing in it is executed.
+With `--out`, the directory must not exist. That is checked before anything else (exit 2, `ERROR:`). The directory
+is created only after `ACCEPTED`, and nothing in it is executed.
 
 ## What this does not establish
 

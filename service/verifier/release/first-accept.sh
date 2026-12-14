@@ -34,13 +34,14 @@ while [ $# -gt 0 ]; do
 done
 for v in archive sig key slhsig slhkey; do [ -n "${!v}" ] || die "--${v/slh/slh-} is required"; done
 [ ${#p256[@]} -ge 2 ] && [ ${#slh[@]} -ge 2 ] || die "give each fingerprint from at least two channels"
+[ -z "$out" ] || [ ! -e "$out" ] || die "the output directory must not exist: $out"
 
 # 1. The out-of-band fingerprints: every channel must agree, or stop (A14.2(2): disagreement stops acquisition).
 F=$(printf '%s' "${p256[0]}" | tr -d ' ' | tr a-f A-F)
-[[ $F =~ ^[0-9A-F]{40}$ ]] || stop "the first P-256 fingerprint is not 40 hex digits"
+for x in "${p256[@]}"; do [[ $(printf '%s' "$x" | tr -d ' ' | tr a-f A-F) =~ ^[0-9A-F]{40}$ ]] || die "a P-256 fingerprint is not 40 hex digits"; done
 for x in "${p256[@]}"; do [ "$(printf '%s' "$x" | tr -d ' ' | tr a-f A-F)" = "$F" ] || stop "P-256 fingerprints disagree across channels"; done
 SF=$(printf '%s' "${slh[0]}" | tr A-F a-f)
-[[ $SF =~ ^[0-9a-f]{64}$ ]] || stop "the first SLH-DSA fingerprint is not 64 hex digits"
+for x in "${slh[@]}"; do [[ $(printf '%s' "$x" | tr A-F a-f) =~ ^[0-9a-f]{64}$ ]] || die "an SLH-DSA fingerprint is not 64 hex digits"; done
 for x in "${slh[@]}"; do [ "$(printf '%s' "$x" | tr A-F a-f)" = "$SF" ] || stop "SLH-DSA fingerprints disagree across channels"; done
 
 # 2. The tools: the pinned gpgv (optionally by the hash of the binary you qualified), OpenSSL 3.5 or later.
@@ -138,25 +139,45 @@ ores=$("$openssl" pkeyutl -verify -pubin -keyform DER -inkey "$P/slh.pub.der" -r
         -sigfile "$P/archive.slhdsa.sig" 2>/dev/null); orc=$?
 [ "$orc" -eq 0 ] && grep -q '^Signature Verified Successfully$' <<<"$ores" || sigfail "OpenSSL refused the SLH-DSA signature"
 
+# The archive format: parts in strictly sorted order, each "tessera-v1-part <path> <len>\n" <len bytes> "\n".
+# walk_parts DIR unpacks every part into DIR; walk_parts "" NAME prints that one part to stdout.
+walk_parts() {
+  local dest=$1 want=${2:-} pos=0 size last= hdr path len start
+  size=$(stat -c %s "$P/archive")
+  while [ "$pos" -lt "$size" ]; do
+    hdr=$(tail -c +$((pos + 1)) "$P/archive" | head -c 600 | head -n1)
+    [[ $hdr =~ ^tessera-v1-part\ ([A-Za-z0-9._/-]+)\ (0|[1-9][0-9]*)$ ]] || refuse "bad part header at byte $pos"
+    path=${BASH_REMATCH[1]} len=${BASH_REMATCH[2]}
+    case "/$path/" in */../*|*/./*|//*) refuse "bad path $path" ;; esac
+    [ -z "$last" ] || [[ $path > $last ]] || refuse "paths not strictly sorted at $path"
+    start=$(( pos + ${#hdr} + 1 )); [ $((start + len + 1)) -le "$size" ] || refuse "bad part length $path"
+    [ "$(tail -c +$((start + len + 1)) "$P/archive" | head -c1 | od -An -tu1 | tr -d ' ')" = 10 ] || refuse "bad part length $path"
+    if [ -n "$dest" ]; then
+      mkdir -p -- "$dest/$(dirname -- "$path")"; tail -c +$((start + 1)) "$P/archive" | head -c "$len" > "$dest/$path"
+    elif [ "$path" = "$want" ]; then
+      tail -c +$((start + 1)) "$P/archive" | head -c "$len"; return 0
+    fi
+    pos=$(( start + len + 1 )) last=$path
+  done
+  [ -n "$dest" ] || refuse "no $want in the archive"
+}
+
+# 7a. Not release 1, which is accepted only under its own procedure (A14.1(c)); release 2 names no successor key
+#     (A14.1(d)); a PRODUCTION release. RELEASE.json is canonical JSON (RFC 8785), so each key appears once, unspaced.
+man=$(walk_parts "" RELEASE.json) || exit 1
+rel=$(grep -oE '"release":"[0-9]+"' <<<"$man")
+[ "$(grep -c . <<<"$rel")" = 1 ] || refuse "RELEASE.json: no single release number"
+[ "$rel" != '"release":"1"' ] || sigfail "release 1 is not accepted on the dual-signature path (A14.1(c))"
+grep -q '"release_key_successor":null' <<<"$man" || refuse "RELEASE.json: release_key_successor must be null from release 2 (A14.1(d))"
+grep -q '"namespace":"PRODUCTION"' <<<"$man" || refuse "RELEASE.json: not a PRODUCTION release"
+
 # 8. Both signatures hold over the private copy. Its hash is compared again before anything is unpacked.
 [ "$(sha256sum < "$P/archive" | cut -d' ' -f1)" = "$H" ] || refuse "the private copy changed during the checks"
 echo "ACCEPTED: both signatures verify over $H (P-256 $F, SLH-DSA $SF)"
 [ -z "$out" ] && exit 0
 
-# 9. Optional: unpack the accepted private copy into a NEW directory (headers "tessera-v1-part <path> <len>\n").
-#    Nothing is executed. The release tool inside is trusted from here on only because this archive passed.
-mkdir -- "$out" || die "the output directory must not exist"
-pos=0 size=$(stat -c %s "$P/archive") last=
-while [ "$pos" -lt "$size" ]; do
-  hdr=$(tail -c +$((pos + 1)) "$P/archive" | head -c 600 | head -n1)
-  [[ $hdr =~ ^tessera-v1-part\ ([A-Za-z0-9._/+-]+)\ ([0-9]+)$ ]] || refuse "bad part header at byte $pos"
-  path=${BASH_REMATCH[1]} len=${BASH_REMATCH[2]}
-  case "/$path/" in */../*|*/./*|//*) refuse "bad path $path" ;; esac
-  [ -z "$last" ] || [[ $path > $last ]] || refuse "paths not strictly sorted at $path"
-  start=$(( pos + ${#hdr} + 1 )); [ $((start + len + 1)) -le "$size" ] || refuse "bad part length $path"
-  [ "$(tail -c +$((start + len + 1)) "$P/archive" | head -c1 | od -An -tu1 | tr -d ' ')" = 10 ] || refuse "bad part length $path"
-  mkdir -p -- "$out/$(dirname -- "$path")"
-  tail -c +$((start + 1)) "$P/archive" | head -c "$len" > "$out/$path"
-  pos=$(( start + len + 1 )) last=$path
-done
+# 9. Optional: unpack the accepted private copy into a NEW directory. Nothing is executed. The release tool inside
+#    is trusted from here on only because this archive passed.
+mkdir -- "$out" 2>/dev/null || die "the output directory must not exist: $out"
+walk_parts "$out"
 echo "UNPACKED into $out (nothing executed)"
