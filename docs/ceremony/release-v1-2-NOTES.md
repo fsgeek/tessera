@@ -396,3 +396,12 @@ uncommitted files. The steward fixed it: the proof check reads both files from `
 tested on a real stamped commit, where the `ots info` hash equals the committed id file's SHA-256. The steward
 closed the Codex loop here. Later rounds were finding smaller issues in the after-sitting paperwork, not in key
 handling. The next review is the author's reading at the keyless dry run.
+
+## 13. Author decisions (2026-12-15)
+
+- **Successor key assertion: January** (author: "January is fine"). It gets a separate short root-key sitting, about
+  2027-01-12..16, before the 01-23 acceptance stop. It is not part of the December sheets.
+- **Stick storage:** the steward explained that the sticks are the LUKS USB copies (SLH-1/2, NEXT-1/2), not the
+  YubiKeys, and proposed two new places: one for each SLH stick, neither holding YubiKey B or its backups, with
+  NEXT-1 and NEXT-2 beside the existing backups. Awaiting the author's answer. Locations are never recorded or told
+  to the steward (custody record).
