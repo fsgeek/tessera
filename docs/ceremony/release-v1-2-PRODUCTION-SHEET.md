@@ -10,7 +10,7 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
-Sheet revision r5 (2026-12-15).
+Sheet revision r6 (2026-12-15).
 
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
@@ -533,35 +533,47 @@ wrong value, dated, never in place of it), photograph it, and stay in step 2. St
 begins, only when **both** channels show the photographed fingerprint, each photographed with its date and time:
 ORCID ________ Zenodo ________ .
 
-**Step 3, C: the records (the owner), only in state K.** Six records, each committed to the repository (each commit
-is OpenTimestamps-stamped by the repository's hook, and its proof later upgraded):
+**Step 3, C: the records (the owner), only in state K.** Six records, each committed to the repository. The repository's
+post-commit hook writes an OpenTimestamps proof for each commit as `timestamps/<commit id>.ots`; that file existing
+is the stamp evidence required here (its Bitcoin anchoring comes later and is not required at this step):
 1. the statement: `reanchor-statement.txt` and `reanchor-statement.txt.slhdsa.sig`, in `docs/releases/v1-2/`;
 2. the session record: `record.txt`, in `docs/releases/v1-2/`;
 3. the SLH public key: `docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`, the DER bytes from OUT;
-4. the dated **bootstrap record for the second leg** (A14 R5a): the SLH fingerprint, the DER key (hex), the policy
+4. the dated **bootstrap record for the second leg** (A14 R5a), `docs/releases/v1-2/BOOTSTRAP-RECORD-second-leg.md`:
+   the SLH fingerprint, the DER key (hex), the policy
    "from release 2, both keys required", release 1's bootstrap record by hash, the statement and its signature by
    hash, and the two channel entries with their dates;
-5. the custody record, updated: the SLH key, its two copies and their LUKS UUIDs, the NEXT key's fingerprint and
+5. the custody record, `docs/ceremony/CUSTODY-RECORD-release-key.md`, updated: the SLH key, its two copies and
+   their LUKS UUIDs, the NEXT key's fingerprint and
    copies, A14.2 item 5's exposure word for word, both channels with their dates;
-6. the evidence record: every photograph indexed by step, each copy's restore and inventory result, the A14.3
-   evidence of A5, and the channel photographs of step 2.
+6. the evidence record, `docs/releases/v1-2/evidence/production-signing-<date>.md`: every photograph indexed by
+   step, each copy's restore and inventory result, the A14.3 evidence of A5, and the channel photographs of step 2.
 
 These six are published as they are committed; the release files are not. *If a record is wrong or cannot be
-committed:* correct it in a new commit (the wrong one stays in history) and stay in step 3. Step 3 is complete when
-all six are committed: **[WRITE]** C complete, commits ________ , date ________ .
+committed:* correct it in a new commit (the wrong one stays in history) and stay in step 3. *If a commit has no
+`.ots` file:* stamp it (`ots stamp`, as the hook does) and commit the proof; stay in step 3. Step 3 is complete when
+all six are committed **and** `ls timestamps/<commit id>.ots` (or `timestamps/anchored/`) shows a proof for every
+commit that carries them: **[WRITE]** C complete, commits ________ , date ________ .
 
 **Step 4, D: final acceptance (the owner), only after step 3 is complete.** Run `first-accept.sh` with the
 fingerprints read from ORCID, from Zenodo and from the bootstrap record (record 4), on the NUC's build of the archive
 (equal to `<FILL: archive>`) and the signature files from OUT. It must print `ACCEPTED`.
 *If it stops (`STOP:`, exit 3) because the three sources disagree, and the one that differs is shown, by comparison
-with the photographs, to be a channel or record 4 while every signed file still hashes as at A1:* correct that
-channel (go back to step 2's correction rule) or record 4 (step 3's), then repeat step 4. **Any other refusal of
+with the photographs, to be a channel or record 4 while every signed file still hashes as at A1:* correct it, then
+go through the steps again from there: **a channel** — step 2's correction rule until both channels show the
+photographed value again (state K, re-photographed and dated), then step 3 again: records 4, 5 and 6 updated in
+new commits with the correction and its date, their `.ots` proofs present, C complete written again; **record 4** —
+step 3's rule, then C complete again. Then repeat step 4. **Any other refusal of
 step 4** (`REFUSED:` or `ERROR:`, a disagreement that cannot be traced to one channel or record, a signed file that
 no longer hashes as at A1): **halt** (below).
 
 **Step 5, R: release (the owner), only after step 4 printed `ACCEPTED`.** Publish the archive the NUC built, its two
 signatures, the relying-party guide and the service page text, and point to the SLH public key already published as
-record 3 (it is not published again). Nothing is released without the six records of step 3.
+record 3 (it is not published again). Nothing is released without the six records of step 3. Release begins when
+the first of these is made public. *If publishing is interrupted or one part fails* (an upload, the guide, the page):
+complete it with the same files step 4 accepted, never with others; download what is public and compare its SHA-256
+with those files; repeat until all of it is public and equal. **Halt** only if a published file differs from the
+accepted one and cannot be replaced by it, or `first-accept.sh` refuses the downloaded copies.
 
 **Halt, from state P on.** Steward's decision (2026-12-15): there is no re-signing in this ceremony. Any failure
 after step 2 has begun that its step's rule above does not correct (the signed files cannot be used, a signature or

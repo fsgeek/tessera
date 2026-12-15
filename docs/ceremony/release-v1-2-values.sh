@@ -164,7 +164,7 @@ REQ = {
               "FILL: template line": 1, "FILL: sheet commit": 2},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
-REVISION = "Sheet revision r5 (2026-12-15)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
+REVISION = "Sheet revision r6 (2026-12-15)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
 import collections
 kinds = []
 TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled

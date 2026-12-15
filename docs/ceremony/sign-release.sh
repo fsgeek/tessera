@@ -81,24 +81,24 @@ mounted_at() { local o l a; o=$(mounts) || fail "cannot list mounts (findmnt)"
 src_of() { local s; s=$(findmnt -n -o SOURCE --target "$1") && [ -n "$s" ] && printf '%s' "$s"; }
 media_mounts() { local o l a r=(); o=$(mounts) && to_lines a "$o" || return 1
                  for l in "${a[@]}"; do [[ $l == "$M"/* ]] && r+=("$l"); done
-                 [ ${#r[@]} -eq 0 ] || printf '%s\n' "${r[@]}" | sort; }
+                 [ ${#r[@]} -eq 0 ] || (set -o pipefail; printf '%s\n' "${r[@]}" | sort); }
 all_blk() { local o; o=$(lsb -nrpo NAME,TYPE,FSTYPE,UUID) && [ -n "$o" ] && printf '%s\n' "$o"; }
 open_crypts() { local o l a n t r=(); o=$(all_blk) && to_lines a "$o" || return 1
                 for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; [ "$t" = crypt ] && r+=("$n"); done
-                [ ${#r[@]} -eq 0 ] || printf '%s\n' "${r[@]}" | sort -u; }
+                [ ${#r[@]} -eq 0 ] || (set -o pipefail; printf '%s\n' "${r[@]}" | sort -u); }
 luks_devs() { local o l a n t f u; o=$(all_blk) && to_lines a "$o" || return 1
-              for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; f=${w[2]:-}; u=${w[3]:-}; [ "$f" = crypto_LUKS ] && printf '%s %s\n' "$n" "$u"; done; return 0; }
+              for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; f=${w[2]:-}; u=${w[3]:-}; if [ "$f" = crypto_LUKS ]; then printf '%s %s\n' "$n" "$u" || return 1; fi; done; return 0; }
 luks_dev() { local o l a n u; o=$(luks_devs) && to_lines a "$o" || return 1
-             for l in "${a[@]}"; do w=($l); n=${w[0]:-}; u=${w[1]:-}; [ -n "$n" ] && [ "$u" = "$1" ] && { printf '%s' "$n"; return 0; }; done; return 0; }
+             for l in "${a[@]}"; do w=($l); n=${w[0]:-}; u=${w[1]:-}; if [ -n "$n" ] && [ "$u" = "$1" ]; then printf '%s' "$n"; return; fi; done; return 0; }
 crypt_over() { local o l a n t; o=$(lsb -nrpo NAME,TYPE "$1") && [ -n "$o" ] && to_lines a "$o" || return 1
-               for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; [ "$t" = crypt ] && printf '%s\n' "$n"; done; return 0; }
+               for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; if [ "$t" = crypt ]; then printf '%s\n' "$n" || return 1; fi; done; return 0; }
 blk_type() { local s t; s=$(src_of "$1") || return 1; t=$(lsb -ndo TYPE "$s") && [ -n "$t" ] && printf '%s' "$t"; }
 vol() { local s o; s=$(src_of "$1") || return 1; o=$(lsb -ndo LABEL,UUID,FSTYPE "$s") && [ -n "$o" ] && printf '%s' "$o"; }
 vol_uuid() { local s o; s=$(src_of "$1") || return 1; o=$(lsb -ndo UUID "$s") && [ -n "$o" ] && printf '%s' "$o"; }
 luks_status() { local s; s=$(src_of "$1") || return 1; sudo cryptsetup status "$s"; }
 # The LUKS UUID of the encrypted stick mounted at $1 (the first non-crypt device under its mapper).
 luks_uuid() { local s o l a n t u; s=$(src_of "$1") || return 1; o=$(lsb -nrso NAME,TYPE,UUID "$s") && [ -n "$o" ] && to_lines a "$o" || return 1
-              for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; u=${w[2]:-}; [ "$t" != crypt ] && { [ -n "$u" ] && printf '%s' "$u"; return; }; done; return 1; }
+              for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; u=${w[2]:-}; if [ "$t" != crypt ]; then [ -n "$u" ] && printf '%s' "$u"; return; fi; done; return 1; }
 remount_ro() { local o; sudo mount -o remount,ro "$1" && o=$(findmnt -n -o OPTIONS --target "$1") && [[ $o == ro || $o == ro,* ]]; }
 # The image (Codex r3 N12): every file in $LIVE, listed with find (its status checked), at least a kernel
 # (vmlinuz*), an initrd (initrd*) and filesystem.squashfs among them, each hashed with its status checked; the ID is

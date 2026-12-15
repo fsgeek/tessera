@@ -1,4 +1,4 @@
-# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r5 after Codex sheets r4)
+# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r6 after Codex sheets r5)
 
 ## Status for the author
 
@@ -118,7 +118,7 @@ replaced by the value of that name, where it stands; an unknown name, a value it
 or an unfilled template all fail. **The sheet is read from git** at the sheet commit, which must be the source
 commit or a first-parent descendant of it (Codex r3 N11), so a sheet older than the source commit cannot be filled;
 it is read once and those bytes are validated and filled. **It must be the pristine, current template** (r2 N4, r3
-N11): it carries the line `Sheet revision r5 (2026-12-15).` that the script expects (bumped with every reviewed
+N11): it carries the line `Sheet revision r6 (2026-12-15).` that the script expects (bumped with every reviewed
 revision), is identified by its title, must carry exactly the marks listed in the script's `REQ` table
 (so a mark deleted or replaced by a stale literal fails), and may hold no literal 64-hex value (so an already-filled
 sheet fails); a production sheet needs all three manual facts whatever marks remain. The filled copies are written
@@ -311,6 +311,23 @@ proved; the witness lines are the steward's evidence; `gpg --card-status` failin
 **Where I think Codex is wrong:** nowhere. One judgement: splitting an observed line into words uses unquoted
 expansion (`w=($l)`), which is safe because `lsblk -r` escapes every blank and special character; stated in the
 script.
+
+## 10. Codex sheets r5: what changed per item
+
+| Item | Change |
+|---|---|
+| N22 records stale after a channel correction at D | step 4's exception now goes back through step 2 (both channels re-photographed, state K again) and step 3 (records 4, 5, 6 updated in new commits, proofs present, C complete written again) before D is repeated |
+| N23 commit taken as stamping | step 3 is complete only when each record's commit has its proof file `timestamps/<commit id>.ots` (or under `timestamps/anchored/`); a commit without one is stamped and its proof committed; anchoring is not required at this step |
+| N24 partial release publication | release begins with the first public file; an interrupted or partly failed publication is completed with the same files step 4 accepted, and the public copies are downloaded and compared by SHA-256; halt only if a public file differs and cannot be replaced, or the downloaded copies are refused |
+| N17 | records 4, 5, 6 now carry their paths (`docs/releases/v1-2/BOOTSTRAP-RECORD-second-leg.md`, `docs/ceremony/CUSTODY-RECORD-release-key.md`, `docs/releases/v1-2/evidence/production-signing-<date>.md`); completion includes N23 |
+| N9 | N22 |
+| M4, M5, M10, N1 (filtered output) | every filter's output stage is checked: `printf` failures return failure, and `printf … \| sort` runs under a local `pipefail`; tested with failing `printf` and `sort` (`luks_devs`, `luks_dev`, `crypt_over` use no `sort`) |
+
+Both sheets are now `Sheet revision r6`. **Where I think Codex is wrong:** nowhere. **Named residuals** (accepted,
+not fixed; no new mechanism): (1) no script can prove a person typed a passphrase: the sheet says *Forget password
+immediately* and the dry run shows the dialog; (2) the statement's witness lines are the steward's evidence, not
+checked by the filler; (3) `gpg --card-status` failing for another reason reads as "YubiKey B removed": the operator
+removes it by hand when told, as the sheet says.
 
 ## Corrections to the steward's rulings proposed after Codex r1 (accepted by the steward 2026-12-15; applied above)
 

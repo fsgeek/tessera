@@ -10,7 +10,7 @@ header-includes:
 
 # DRY RUN: verifier release 2, throwaway keys only: operator sheet
 
-Sheet revision r5 (2026-12-15).
+Sheet revision r6 (2026-12-15).
 
 **DRY RUN. Throwaway keys. Nothing made today is a release, a key or a statement of Tessera's. YubiKey B is not
 used and is not brought to the table.**
