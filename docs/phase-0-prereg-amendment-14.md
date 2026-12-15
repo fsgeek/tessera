@@ -1,6 +1,6 @@
 # Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r5, 2026-12-15)
 
-> **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
+> **Status: SIGNED by the author (final text r5, 2026-12-15).** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
 > r5 (2026-12-15, steward of 2026-12-12) adopts two points raised by the author's outside reviewer (ChatGPT/Codex,
 > through the author). (1) R5a's channel test said a channel "cannot be changed by any release authority". Read
 > literally, that fails at once, because the author holds both the keys and the channel accounts, which A14 already
