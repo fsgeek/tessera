@@ -10,7 +10,7 @@ header-includes:
 
 # DRY RUN: verifier release 2, throwaway keys only: operator sheet
 
-Sheet revision r4 (2026-12-15).
+Sheet revision r5 (2026-12-15).
 
 **DRY RUN. Throwaway keys. Nothing made today is a release, a key or a statement of Tessera's. YubiKey B is not
 used and is not brought to the table.**
@@ -73,6 +73,7 @@ Values (each must equal what you see, in full; each step repeats the one it need
 | Name | Value |
 |---|---|
 | source commit | `<FILL: source commit, groups>` |
+| sheet commit (this sheet's text) | `<FILL: sheet commit>` |
 | baseline commit (release 1's source) | `88c0b4ff 4a60c338 d2612315 50530e49 4b2fe05b` |
 | archive `tessera-verifier-v1-2.parts` | `<FILL: archive>` |
 | `release_tool.py` | `<FILL: release_tool.py>` |
@@ -127,7 +128,7 @@ its window.
 git clone https://github.com/fsgeek/tessera.git
 ```
 ```
-cp tessera/docs/ceremony/release-v1-2-DRYRUN-SHEET.md ~/sheet.md
+git -C tessera show <FILL: sheet commit>:docs/ceremony/release-v1-2-DRYRUN-SHEET.md > ~/sheet.md
 ```
 (`~/sheet.md` is the unfilled sheet: it shows a FILL mark where this printout shows values. Paste only commands that
 have no FILL mark; type the others.)

@@ -10,7 +10,7 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
-Sheet revision r4 (2026-12-15).
+Sheet revision r5 (2026-12-15).
 
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
@@ -20,7 +20,7 @@ encrypted copies of each and restore from every copy, check all four copies once
 statement** with the SLH key, and sign release 2 with **both** YubiKey B and the SLH key. Your two signatures say:
 *this exact archive is Tessera's second production verifier release.* The statement says: *these were the chain
 heads at the cutoff, and these are the SLH and NEXT keys.* Nothing is published until the owner has shown, on the
-NUC, that the signed release is accepted (After, step A).
+NUC, that the signed release is accepted (After, step 1).
 
 **Time:** Part 0 (gazelle) about 30 minutes; Part 1 about 60; Part 2 about 2 hours (four key sticks, each handled
 three times, one at a time).
@@ -69,13 +69,14 @@ are shown in groups of 8. Keep every photograph: the evidence record indexes the
 **Stop rule, all parts:** if anything differs from what is written here, or paper, ORCID and screen disagree: stop,
 **[PHOTO]**, write it in the part's deviation log, shut down, tell the owner. Nothing leaves Part 2 until step 2.17
 writes OUT. A session stopped before then is simply discarded: its keys die at shutdown, and any SLH or NEXT stick
-it wrote is reformatted before reuse. Nothing is published until After, step B.
+it wrote is reformatted before reuse. Nothing is published until After, step 2.
 
 Values (each must equal what you see, in full; each step repeats the one it needs):
 
 | Name | Value |
 |---|---|
 | source commit | `<FILL: source commit, groups>` |
+| sheet commit (this sheet's text) | `<FILL: sheet commit>` |
 | source commit at the dry run | `<FILL: dry-run commit, groups>` |
 | baseline commit (release 1's source) | `88c0b4ff 4a60c338 d2612315 50530e49 4b2fe05b` |
 | archive `tessera-verifier-v1-2.parts` | `<FILL: archive>` |
@@ -137,7 +138,7 @@ and maximize its window.
 git clone https://github.com/fsgeek/tessera.git
 ```
 ```
-cp tessera/docs/ceremony/release-v1-2-PRODUCTION-SHEET.md ~/sheet.md
+git -C tessera show <FILL: sheet commit>:docs/ceremony/release-v1-2-PRODUCTION-SHEET.md > ~/sheet.md
 ```
 (From here on, copy and paste only from `~/sheet.md`, opened in *Text Editor*. It is the unfilled sheet: it shows
 a FILL mark where this printout shows values. Paste only commands that have no FILL mark; type the others.)
@@ -487,14 +488,17 @@ whatever anyone remembers.
 
 Deviations (what, when, why, what was restored): ____________________________________________________________
 
-## After: states, and what is next in each
+## After: one sequence of steps
 
 - **Where things go** (the custody record states the arrangement, never the places): OUT to the owner. YubiKey B
   back to its place. SLH-1 and SLH-2 to two different places; NEXT-1 and NEXT-2 to two places apart from the SLH
   sticks; each passphrase paper apart from its sticks. No place should hold an SLH stick together with YubiKey B or
   its backup. SLH and NEXT sticks only ever enter the Pangolin in an offline Tails session.
 
-**State U, unpublished** (from the end of Part 2 until the author first submits a channel update).
+The steps below run in this order, one at a time; each says what is published in it and what happens if it fails.
+A step begins only when the one before it is complete.
+
+**Step 1, A: state U, unpublished.** Nothing is published.
 
 **A. Show the release is usable (the owner, on the NUC).** The SLH fingerprint used here is typed by the owner from
 **your photograph of step 2.4**, and compared with `record.txt`; no channel is involved yet.
@@ -513,51 +517,58 @@ Deviations (what, when, why, what was restored): _______________________________
    inventory of this sitting. **If any is missing or failing: stay in state U** (nothing is published) until it
    exists; the signatures of this sitting still stand.
 
-**If A1 to A4 fail in state U:** nothing has been published. A new signing sitting follows; the SLH and NEXT keys of
-this sitting are abandoned (never published) and their sticks reformatted.
+*If A1 to A4 fail:* nothing has been published. A new signing sitting follows; the SLH and NEXT keys of this
+sitting are abandoned (never published) and their sticks reformatted. *If A5 fails:* stay in step 1 until the
+evidence exists; the signatures of this sitting still stand.
 
-**B. Publish the key (the author), only after A passed.** Publish the SLH fingerprint in the ORCID record and in the
-Zenodo record, typed from your photograph of step 2.4 (not from the NUC, the repository or OUT). Each states the role
-"Tessera verifier release key, second leg", the lineage (release 1's, from release 2), the algorithm SLH-DSA-SHA2-256s
-and the fingerprint (A14 R5a). The NEXT fingerprint is not published there (it is in the statement). After each
-channel, **[PHOTO]** the public page and write its date and time: ORCID ________ Zenodo ________ .
+**Step 2, B: publish the key, then state P (the author).** Publish the SLH fingerprint in the ORCID record, then in
+the Zenodo record, typed from your photograph of step 2.4 (not from the NUC, the repository or OUT). Each states the
+role "Tessera verifier release key, second leg", the lineage (release 1's, from release 2), the algorithm
+SLH-DSA-SHA2-256s and the fingerprint (A14 R5a). The NEXT fingerprint is not published there (it is in the
+statement). **From the moment the first update is submitted, whether or not it shows yet, this is state P: the SLH
+and NEXT keys and all four sticks are kept as stored, from here on, whatever happens.** In P the two channel entries
+are the only things published.
+*If a submission fails or a channel shows a wrong value:* retry or correct that channel (a correction goes beside the
+wrong value, dated, never in place of it), photograph it, and stay in step 2. Step 2 is complete, and state K
+begins, only when **both** channels show the photographed fingerprint, each photographed with its date and time:
+ORCID ________ Zenodo ________ .
 
-**State P, publication begun** (from the moment the first channel update is submitted, whether or not it shows yet).
-This is the irreversible boundary: **from here the SLH and NEXT keys of this sitting are kept**, never abandoned.
-- One channel shows the fingerprint and the other does not yet, or a submission failed: finish or retry the other.
-- A channel shows a wrong value: correct that channel; photograph and date the correction; record it.
-- Either way, the release stays withheld until both channels show the photographed fingerprint. What is already
-  public is not withdrawn; a correction is published beside it.
+**Step 3, C: the records (the owner), only in state K.** Six records, each committed to the repository (each commit
+is OpenTimestamps-stamped by the repository's hook, and its proof later upgraded):
+1. the statement: `reanchor-statement.txt` and `reanchor-statement.txt.slhdsa.sig`, in `docs/releases/v1-2/`;
+2. the session record: `record.txt`, in `docs/releases/v1-2/`;
+3. the SLH public key: `docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`, the DER bytes from OUT;
+4. the dated **bootstrap record for the second leg** (A14 R5a): the SLH fingerprint, the DER key (hex), the policy
+   "from release 2, both keys required", release 1's bootstrap record by hash, the statement and its signature by
+   hash, and the two channel entries with their dates;
+5. the custody record, updated: the SLH key, its two copies and their LUKS UUIDs, the NEXT key's fingerprint and
+   copies, A14.2 item 5's exposure word for word, both channels with their dates;
+6. the evidence record: every photograph indexed by step, each copy's restore and inventory result, the A14.3
+   evidence of A5, and the channel photographs of step 2.
 
-**State K, key published** (both channels show the photographed fingerprint, each photographed). In K the
-following are published, and nothing else: the two channel entries (B), then the records of C. The release files
-are not published in K.
+These six are published as they are committed; the release files are not. *If a record is wrong or cannot be
+committed:* correct it in a new commit (the wrong one stays in history) and stay in step 3. Step 3 is complete when
+all six are committed: **[WRITE]** C complete, commits ________ , date ________ .
 
-**C. Records (the owner), all of them, before D.** Commit and OpenTimestamps-stamp the statement, its signature and
-`record.txt`. Write the dated **bootstrap record for the second leg** (A14 R5a): the SLH fingerprint, the DER public
-key itself, the policy "from release 2, both keys required", release 1's bootstrap record by hash, and the signed
-statement and its signature by hash; commit and stamp it, with the DER key itself as
-`docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`. Update the custody record: the SLH key, its two copies
-and their LUKS UUIDs, the NEXT key's fingerprint and copies, A14.2 item 5's exposure word for word, and both
-channels with their dates. Write the evidence record: every photograph indexed by step, each copy's restore and
-inventory result, and the A14.3 evidence of A5. **[WRITE]** C complete (all five records committed and stamped),
-date ________ .
+**Step 4, D: final acceptance (the owner), only after step 3 is complete.** Run `first-accept.sh` with the
+fingerprints read from ORCID, from Zenodo and from the bootstrap record (record 4), on the NUC's build of the archive
+(equal to `<FILL: archive>`) and the signature files from OUT. It must print `ACCEPTED`.
+*If it stops (`STOP:`, exit 3) because the three sources disagree, and the one that differs is shown, by comparison
+with the photographs, to be a channel or record 4 while every signed file still hashes as at A1:* correct that
+channel (go back to step 2's correction rule) or record 4 (step 3's), then repeat step 4. **Any other refusal of
+step 4** (`REFUSED:` or `ERROR:`, a disagreement that cannot be traced to one channel or record, a signed file that
+no longer hashes as at A1): **halt** (below).
 
-**D. Final acceptance with the published values (the owner), only after C is complete.** Run `first-accept.sh`
-again, with the fingerprints read from ORCID, from Zenodo and from the bootstrap record; it must accept.
+**Step 5, R: release (the owner), only after step 4 printed `ACCEPTED`.** Publish the archive the NUC built, its two
+signatures, the relying-party guide and the service page text, and point to the SLH public key already published as
+record 3 (it is not published again). Nothing is released without the six records of step 3.
 
-**State R, released.** Only after C is complete and D accepted: publish the release files exactly as A and D checked
-them (the archive the NUC built, equal to `<FILL: archive>`, its two signatures, the SLH public key, and the
-relying-party guide and service page text). Nothing is published in R without the records of C.
-
-**Failures in states P and K. Steward's decision (2026-12-15): there is no re-signing in this ceremony.**
-- **A channel or a record is wrong, and the signed files are fine:** correct the channel or the record (a correction
-  is published beside the wrong value, never in place of it, and dated); complete C if it is not complete; then D.
-  No new signature is needed.
-- **Anything else** (the signed files cannot be used, a signature or OUT is lost, D refuses, an SLH or NEXT stick
-  fails): **keep the SLH and NEXT keys and all four sticks exactly as stored, withhold release 2, and halt
-  releases** until a separate re-signing ceremony is written, reviewed and rehearsed keylessly. Nothing is improvised
-  at the table. What the halt costs: no release 2 until then; release 1 remains exactly as it was, with its own
-  acquisition procedure; issuance and receipt verification are unaffected.
-- **The SLH key is lost (both copies) or suspected compromised:** A14's loss-or-compromise rule: releases halt, and a
-  new lineage with both keys new needs its own sheet and amendment. This sheet does not cover it.
+**Halt, from state P on.** Steward's decision (2026-12-15): there is no re-signing in this ceremony. Any failure
+after step 2 has begun that its step's rule above does not correct (the signed files cannot be used, a signature or
+OUT is lost, step 4 refuses for any other reason, an SLH or NEXT stick fails) means: **keep the SLH and NEXT keys and
+all four sticks exactly as stored, withhold release 2, and halt releases** until a separate re-signing ceremony is
+written, reviewed and rehearsed keylessly. Nothing is improvised at the table. What the halt costs: no release 2
+until then; release 1 remains exactly as it was, with its own acquisition procedure; issuance and receipt
+verification are unaffected. **If the SLH key is lost (both copies) or suspected compromised:** A14's
+loss-or-compromise rule controls instead: releases halt, and a new lineage with both keys new needs its own sheet and
+amendment, which this sheet does not cover.

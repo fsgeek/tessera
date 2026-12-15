@@ -49,9 +49,9 @@ python3 -I $RT check "$T/out/tessera-verifier-v1-2.parts" --repo . > "$T/check.t
 python3 -I $RT inspect "$T/out/tessera-verifier-v1-2.parts" > "$T/inspect.txt" || die "inspect"
 python3 -I formal/freeze-v1/assemble.py --repo . --commit 270ca49 --out "$T/fz" > "$T/fz.txt" || die "assemble"
 python3 -I $RT baseline --repo . --commit $BASE --source HEAD > "$T/bl.txt" || { cat "$T/bl.txt"; die "baseline (network)"; }
-python3 -I - "$T" "$S" "$BASE" "$MAN" "$TMPO" "$SHEET" <<'EOF' || die "see above; nothing is to be printed"
+SHEET_COMMIT=$SC python3 -I - "$T" "$S" "$BASE" "$MAN" "$TMPO" "$SHEET" <<'EOF' || die "see above; nothing is to be printed"
 import hashlib, os, re, subprocess, sys
-T, S, BASE, MAN, OUT = sys.argv[1:6]; sheets = sys.argv[6:]
+T, S, BASE, MAN, OUT = sys.argv[1:6]; sheets = sys.argv[6:]; SC = os.environ["SHEET_COMMIT"]
 def sha(b): return hashlib.sha256(b).hexdigest()
 def g8(h): return " ".join(h[i:i + 8] for i in range(0, len(h), 8))
 def rd(p): return open(p, "rb").read()
@@ -82,7 +82,7 @@ V = {
     "release.pub.asc": g8(sha(rd("docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc"))),
     "DIFF line": diffline, "change list": g8(sha(rd(T + "/diff.txt"))),
     "template line": "ASCII, %d lines, each of @KIND@ @SLH@ @NEXT@ exactly once" % tpl.count(b"\n"),
-    "BASELINE line": bl[0] if bl else "", "parts": m.group(1) if m else "",
+    "BASELINE line": bl[0] if bl else "", "parts": m.group(1) if m else "", "sheet commit": SC,
 }
 B = {"check": rd(T + "/check.txt").decode().rstrip("\n"), "freeze": rd(T + "/fz.txt").decode().rstrip("\n")}
 # Manual facts, validated.
@@ -156,15 +156,15 @@ REQ = {
                  "FILL: dry-run commit": 2, "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
                  "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
                  "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
-                 "FILL: template line": 1},
+                 "FILL: template line": 1, "FILL: sheet commit": 2},
   "DRY RUN": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: BASELINE line": 1, "FILL: DIFF line": 2,
               "FILL: archive": 9, "FILL: change list": 2, "FILL: first-accept.sh": 3, "FILL: parts": 1,
               "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
               "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
-              "FILL: template line": 1},
+              "FILL: template line": 1, "FILL: sheet commit": 2},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
-REVISION = "Sheet revision r4 (2026-12-15)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
+REVISION = "Sheet revision r5 (2026-12-15)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
 import collections
 kinds = []
 TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled

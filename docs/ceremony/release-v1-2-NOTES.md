@@ -1,4 +1,19 @@
-# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r2 after Codex sheets r1)
+# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r5 after Codex sheets r4)
+
+## Status for the author
+
+1. **What the sheets do:** a keyless dry run, then production: build and check release 2, generate the SLH key and the
+   NEXT key offline, two LUKS2 copies of each with a restore from every copy and a final inventory, sign the
+   re-anchoring statement, sign release 2 with YubiKey B and the SLH key; after it, five steps in one fixed order
+   (NUC acceptance, publish the fingerprint, six records, final acceptance, release), each with its failure rule.
+2. **Tested on the NUC, no Tails:** the whole session with throwaway keys (every step, 35 refusal cases), the owner's
+   acceptance commands as printed, the sheet filler (12 refusal cases), the release tool's three test files (184).
+3. **Only the Tails dry run can test:** Disks and LUKS, `sudo lsblk`/`cryptsetup` output, the passphrase dialog and
+   *Forget password immediately*, the live-image path, read-only remount, the Pangolin's ports. YubiKey B's branch is
+   release 1's code and cannot be rehearsed keylessly.
+4. **Your decisions:** (a) where the sticks live: up to six places, no SLH stick with YubiKey B or its backup;
+   (b) sign A14 r4 before the sitting; (c) the successor window's key assertion in December or in January.
+
 
 Files: `release-v1-2-PRODUCTION-SHEET.md`, `release-v1-2-DRYRUN-SHEET.md`, `sign-release.sh` (rewritten for release
 2), `release-v1-2-values.sh` (fills the sheets), `docs/releases/v1-2/reanchor-template.txt` (draft, still has
@@ -61,7 +76,13 @@ the next SLH-DSA key only. r2 answers `docs/reviews/release-2/CODEX-sheets-r1.md
     characters with the photograph of the dry run's and requires the same un-upgraded Tails stick; if Tails must
     change, the dry run's Parts 1 and 2 are repeated on the new image first (ruling 7 as corrected). `start` fails
     if the image cannot be identified.
-16. **Publication states (Codex r1 H3, r2 N2, r3 N9; steward's decision on re-signing).** State U (unpublished): A,
+16. **After the sitting: one sequence (Codex r4 N16, N18 supersede the wording below where they differ).** Step 1 A
+    (state U), step 2 B (the first submission starts state P; only the two channel entries are published; step 2 ends
+    when both channels show the photographed value, which is state K), step 3 C (six enumerated records, only in K),
+    step 4 D (only after all six), step 5 R (only after D accepted; the DER key is the one already published as
+    record 3). Each step has one failure rule; a D refusal is correctable only when it is a channel or record
+    disagreement traced to one source while the signed files still hash as at A1; every other refusal halts.
+    Earlier wording: **Publication states (Codex r1 H3, r2 N2, r3 N9; steward's decision on re-signing).** State U (unpublished): A,
     the owner shows on the NUC that the release is accepted using the photographed fingerprints, and that the A14.3
     evidence exists (A5). A failure in A1 to A4: nothing published, new sitting, the keys abandoned; missing A14.3
     evidence: stay in U. State P (publication begun) starts when the author **submits** the first channel update:
@@ -97,7 +118,7 @@ replaced by the value of that name, where it stands; an unknown name, a value it
 or an unfilled template all fail. **The sheet is read from git** at the sheet commit, which must be the source
 commit or a first-parent descendant of it (Codex r3 N11), so a sheet older than the source commit cannot be filled;
 it is read once and those bytes are validated and filled. **It must be the pristine, current template** (r2 N4, r3
-N11): it carries the line `Sheet revision r4 (2026-12-15).` that the script expects (bumped with every reviewed
+N11): it carries the line `Sheet revision r5 (2026-12-15).` that the script expects (bumped with every reviewed
 revision), is identified by its title, must carry exactly the marks listed in the script's `REQ` table
 (so a mark deleted or replaced by a stale literal fails), and may hold no literal 64-hex value (so an already-filled
 sheet fails); a production sheet needs all three manual facts whatever marks remain. The filled copies are written
@@ -150,20 +171,27 @@ record and the receipt inventory hashed at the named head; the inventory's line 
 3. **A14 r4 is unsigned.** The production sheet's first tick is its signing commit.
 4. **Tails image:** keep the dry run's Tails stick un-upgraded until production (proposed correction to ruling 7).
 
-## 5. What was tested (2026-12-15, NUC, no Tails; rerun after Codex r3)
+## 5. What was tested (2026-12-15, NUC, no Tails; rerun after Codex r4)
 
 - `bash -n` on `sign-release.sh`, `release-v1-2-values.sh` and `first-accept.sh`: clean.
 - **The whole dry-run flow** on a copy of `sign-release.sh` with test stubs inserted before its dispatch (sticks
   modelled as inserted, unlocked, mapping-open or absent; the operator acted out at each prompt; an observation can
   be made to fail). Nothing in the production script was changed for testing. 15 steps PASS with real OpenSSL 3.5.5
   SLH-DSA keys and a real gpg 2.4.8 throwaway P-256 key; no private key left in the working directory or on OUT.
+- **N20, N21: the real observation helpers and `image_id`** extracted from the script with fake producers: normal
+  results correct; with `mapfile` failing, or with the sentinel line lost (a short read), `media_mounts`,
+  `open_crypts`, `luks_devs`, `luks_dev` and `crypt_over` each return failure and `mounted_at` fails the step;
+  `image_id` gives no ID when the manifest `printf` fails, when `sha256sum` fails, or when `mapfile` fails.
+- **N16, N18: the production sheet's After section** is checked by a script to hold steps 1 to 5 in order, with
+  step 3 "only in state K", step 4 "only after step 3 is complete", step 5 "only after step 4 printed `ACCEPTED`",
+  and a single halt paragraph.
 - **The image ID** (the real `image_id` from the script, on fake live directories): stable on a complete directory;
   no ID for a missing `filesystem.squashfs`, an empty directory, a missing directory, an unreadable directory (`find`
   fails), one unreadable file, an unreadable subdirectory (`find` exits 1).
 - **Part 3, run literally** from the dry-run sheet (photographed values substituted), with upstream GnuPG 2.4.4
   `gpgv`: ACCEPTED; ACQUIRED; RELEASE_SIG under CADC…035E with no output directory; STOP (exit 3); the statement
   verifies and reads DRY RUN.
-- **Session refusals, each with its own `==> FAIL`:** 36 cases, including for H1 (unlocked since copy; mapping open
+- **Session refusals, each with its own `==> FAIL`:** 35 cases, including for H1 (unlocked since copy; mapping open
   but unmounted; absent; never unlocked), **N1** (crypt mapping, LUKS device, mount and mapping enumerations each
   failing; the removal check failing after unlock; the image unidentifiable at start; mounts unlistable at keygen),
   H2 (reformatted stick; wrong key at inventory), the removed re-sign step (`load`) refused, OUT and staging cases, and
@@ -263,6 +291,26 @@ ceremony is written, reviewed and rehearsed keylessly.
 **Where I think Codex is wrong:** nowhere. Residuals stated, not fixed: a person typing the passphrase cannot be
 proved; the witness lines are the steward's evidence; `gpg --card-status` failing for another reason reads as
 "YubiKey B removed" (the operator removes it by hand when told, and the sheet says so).
+
+## 9. Codex sheets r4: what changed per item
+
+(Codex r4's header counts 11 ANSWERED and 8 PARTIAL; its table lists seven PARTIALs, all below.)
+
+| Item | Change |
+|---|---|
+| N16 C could precede K | After is one sequence of five steps; each begins only when the one before is complete; step 2 (both channels) ends only in K, and step 3 runs only in K |
+| N17 C's contents | six records enumerated with their files and paths; each committed (OTS by the hook); R points to the DER key already published as record 3 |
+| N18 halt vs correction on a D refusal | step 4's rule: correctable only for a STOP traced to one channel or record 4 while every signed file hashes as at A1; any other refusal halts; A14's loss-or-compromise rule controls where it applies |
+| N19 sheet commit lost at hand-off | the sheet commit is printed in the values table and Part 1 takes `~/sheet.md` from that exact git object (`git show <sheet commit>:…`); `Sheet revision r5` |
+| N20 failed read reads as absence | every observation is split by `to_lines` (mapfile with a sentinel that must come back last); no `read` loop decides an observation |
+| N21 empty manifest hashed | the image digest runs under a local `pipefail`, and the line count must equal the files hashed |
+| H3, N2, N9 | N16, N17, N18 |
+| M4, M5, N1 | N20 |
+| M10 | N21; the final OUT listing's sort is checked |
+
+**Where I think Codex is wrong:** nowhere. One judgement: splitting an observed line into words uses unquoted
+expansion (`w=($l)`), which is safe because `lsblk -r` escapes every blank and special character; stated in the
+script.
 
 ## Corrections to the steward's rulings proposed after Codex r1 (accepted by the steward 2026-12-15; applied above)
 

@@ -66,47 +66,55 @@ tails_version() { head -1 /etc/amnesia/version 2>/dev/null || echo "not Tails"; 
 # ---- storage observations. Each returns nonzero when it cannot observe; callers fail on that. Filtering is done
 # in bash itself, so no filter stage can fail silently and turn a failed observation into "nothing" (Codex r3).
 lsb()  { sudo lsblk "$@"; }                         # PROTOCOL-ISSUES 1: lsblk needs sudo on Tails
+# to_lines ARRAY TEXT: split an observation already captured (its producer's status checked) into lines. A sentinel
+# is appended and must come back as the last element, so a failed or short read can never pass for "no more lines"
+# (Codex r4 N20). Callers iterate over the array and split each line into words (lsblk -r escapes every special
+# character, so fields hold no blanks or glob characters); no `read` decides what was observed.
+EOT='-- end of observation --'
+to_lines() { local -n _a=$1; mapfile -t _a <<< "$2"$'\n'"$EOT" || return 1
+             [ "${#_a[@]}" -ge 1 ] && [ "${_a[-1]}" = "$EOT" ] || return 1; unset '_a[-1]'; }
 mounts() { local o; o=$(findmnt -rn -o TARGET) && [ -n "$o" ] && printf '%s\n' "$o"; }
 # mounted_at DIR: 0 mounted, 1 not mounted; a failed observation fails the step (never "not mounted").
-mounted_at() { local o l; o=$(mounts) || fail "cannot list mounts (findmnt)"
-               while IFS= read -r l; do [ "$l" = "$1" ] && return 0; done <<< "$o"; return 1; }
+mounted_at() { local o l a; o=$(mounts) || fail "cannot list mounts (findmnt)"
+               to_lines a "$o" || fail "cannot read the mount list"
+               for l in "${a[@]}"; do [ "$l" = "$1" ] && return 0; done; return 1; }
 src_of() { local s; s=$(findmnt -n -o SOURCE --target "$1") && [ -n "$s" ] && printf '%s' "$s"; }
-media_mounts() { local o l r=(); o=$(mounts) || return 1
-                 while IFS= read -r l; do [[ $l == "$M"/* ]] && r+=("$l"); done <<< "$o"
+media_mounts() { local o l a r=(); o=$(mounts) && to_lines a "$o" || return 1
+                 for l in "${a[@]}"; do [[ $l == "$M"/* ]] && r+=("$l"); done
                  [ ${#r[@]} -eq 0 ] || printf '%s\n' "${r[@]}" | sort; }
 all_blk() { local o; o=$(lsb -nrpo NAME,TYPE,FSTYPE,UUID) && [ -n "$o" ] && printf '%s\n' "$o"; }
-open_crypts() { local o n t f u r=(); o=$(all_blk) || return 1
-                while read -r n t f u; do [ "$t" = crypt ] && r+=("$n"); done <<< "$o"
+open_crypts() { local o l a n t r=(); o=$(all_blk) && to_lines a "$o" || return 1
+                for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; [ "$t" = crypt ] && r+=("$n"); done
                 [ ${#r[@]} -eq 0 ] || printf '%s\n' "${r[@]}" | sort -u; }
-luks_devs() { local o n t f u; o=$(all_blk) || return 1
-              while read -r n t f u; do [ "$f" = crypto_LUKS ] && printf '%s %s\n' "$n" "$u"; done <<< "$o"; return 0; }
-luks_dev() { local o n u; o=$(luks_devs) || return 1
-             while read -r n u; do [ -n "$n" ] && [ "$u" = "$1" ] && { printf '%s' "$n"; return 0; }; done <<< "$o"; return 0; }
-crypt_over() { local o n t; o=$(lsb -nrpo NAME,TYPE "$1") && [ -n "$o" ] || return 1
-               while read -r n t; do [ "$t" = crypt ] && printf '%s\n' "$n"; done <<< "$o"; return 0; }
+luks_devs() { local o l a n t f u; o=$(all_blk) && to_lines a "$o" || return 1
+              for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; f=${w[2]:-}; u=${w[3]:-}; [ "$f" = crypto_LUKS ] && printf '%s %s\n' "$n" "$u"; done; return 0; }
+luks_dev() { local o l a n u; o=$(luks_devs) && to_lines a "$o" || return 1
+             for l in "${a[@]}"; do w=($l); n=${w[0]:-}; u=${w[1]:-}; [ -n "$n" ] && [ "$u" = "$1" ] && { printf '%s' "$n"; return 0; }; done; return 0; }
+crypt_over() { local o l a n t; o=$(lsb -nrpo NAME,TYPE "$1") && [ -n "$o" ] && to_lines a "$o" || return 1
+               for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; [ "$t" = crypt ] && printf '%s\n' "$n"; done; return 0; }
 blk_type() { local s t; s=$(src_of "$1") || return 1; t=$(lsb -ndo TYPE "$s") && [ -n "$t" ] && printf '%s' "$t"; }
 vol() { local s o; s=$(src_of "$1") || return 1; o=$(lsb -ndo LABEL,UUID,FSTYPE "$s") && [ -n "$o" ] && printf '%s' "$o"; }
 vol_uuid() { local s o; s=$(src_of "$1") || return 1; o=$(lsb -ndo UUID "$s") && [ -n "$o" ] && printf '%s' "$o"; }
 luks_status() { local s; s=$(src_of "$1") || return 1; sudo cryptsetup status "$s"; }
 # The LUKS UUID of the encrypted stick mounted at $1 (the first non-crypt device under its mapper).
-luks_uuid() { local s o n t u; s=$(src_of "$1") || return 1; o=$(lsb -nrso NAME,TYPE,UUID "$s") && [ -n "$o" ] || return 1
-              while read -r n t u; do [ "$t" != crypt ] && { [ -n "$u" ] && printf '%s' "$u"; return; }; done <<< "$o"; return 1; }
+luks_uuid() { local s o l a n t u; s=$(src_of "$1") || return 1; o=$(lsb -nrso NAME,TYPE,UUID "$s") && [ -n "$o" ] && to_lines a "$o" || return 1
+              for l in "${a[@]}"; do w=($l); n=${w[0]:-}; t=${w[1]:-}; u=${w[2]:-}; [ "$t" != crypt ] && { [ -n "$u" ] && printf '%s' "$u"; return; }; done; return 1; }
 remount_ro() { local o; sudo mount -o remount,ro "$1" && o=$(findmnt -n -o OPTIONS --target "$1") && [[ $o == ro || $o == ro,* ]]; }
 # The image (Codex r3 N12): every file in $LIVE, listed with find (its status checked), at least a kernel
 # (vmlinuz*), an initrd (initrd*) and filesystem.squashfs among them, each hashed with its status checked; the ID is
 # the SHA-256 of the "hash  ./name" lines in byte order. Any failure, or a missing expected file, gives no ID.
 image_id() {
-  local l f h out= n=0 k=0 i=0 q=0
+  local l f h a out= n=0 k=0 i=0 q=0
   [ -d "$LIVE" ] || return 1
   l=$(cd "$LIVE" && find . -type f) && [ -n "$l" ] || return 1
-  l=$(LC_ALL=C sort <<< "$l") && [ -n "$l" ] || return 1
-  while IFS= read -r f; do
+  l=$(LC_ALL=C sort <<< "$l") && [ -n "$l" ] && to_lines a "$l" || return 1
+  for f in "${a[@]}"; do
     h=$(sha "$LIVE/${f#./}") || return 1
     out+="$h  $f"$'\n'; n=$((n + 1))
     case "$f" in ./vmlinuz*) k=1;; ./initrd*) i=1;; ./filesystem.squashfs) q=1;; esac
-  done <<< "$l"
-  [ "$k$i$q" = 111 ] || return 1
-  h=$(printf '%s' "$out" | sha256sum) || return 1; h=${h%% *}; [[ $h =~ ^[0-9a-f]{64}$ ]] || return 1
+  done
+  [ "$k$i$q" = 111 ] && [ "$n" -eq "${#a[@]}" ] || return 1
+  h=$(set -o pipefail; printf '%s' "$out" | sha256sum) || return 1; h=${h%% *}; [[ $h =~ ^[0-9a-f]{64}$ ]] || return 1
   printf '%s %s' "$h" "$n"
 }
 rt() { python3 -I -B - "$W/release_tool.py" "$@"; }   # runs a heredoc with release_tool imported as rt
@@ -128,7 +136,7 @@ paths() {
   INFILES="$NAME release_tool.py release.pub.asc reanchor.txt"
 }
 session_checks() {
-  local i src d t ifs srcs o
+  local i src d t ifs srcs o l a b
   ifs=$(ls /sys/class/net) && [ -n "$ifs" ] || fail "cannot list network interfaces"
   for i in $ifs; do
     [ -e "/sys/class/net/$i/device" ] || continue
@@ -137,15 +145,18 @@ session_checks() {
   r4=$(ip route show default) && r6=$(ip -6 route show default) || fail "cannot read the routing table"
   [ -z "$r4$r6" ] || fail "a default route exists"
   o=$(cat /proc/swaps) && [ -n "$o" ] || fail "cannot read /proc/swaps"
-  while read -r i _; do [ "$i" = Filename ] || [[ $i == /dev/zram* ]] || fail "non-zram swap is active ($i)"; done <<< "$o"
+  to_lines a "$o" || fail "cannot read /proc/swaps"
+  for l in "${a[@]}"; do w=($l); i=${w[0]:-}; [ "$i" = Filename ] || [[ $i == /dev/zram* ]] || fail "non-zram swap is active ($i)"; done
   srcs=$(findmnt -rn -o SOURCE) && [ -n "$srcs" ] || fail "cannot list mounts"
   declare -A seen=()
-  while IFS= read -r src; do src=${src%%\[*}; [[ $src == /dev/* ]] && seen[$src]=1; done <<< "$srcs"
+  to_lines a "$srcs" || fail "cannot read the mount list"
+  for src in "${a[@]}"; do src=${src%%\[*}; [[ $src == /dev/* ]] && seen[$src]=1; done
   for src in "${!seen[@]}"; do
     t=$(lsb -ndo TYPE "$src") && [ -n "$t" ] || fail "cannot read the type of $src (sudo lsblk)"
     [ "$t" = loop ] && continue                      # Tails' own image, on the Tails stick
     o=$(lsb -nrso NAME,TYPE "$src") && [ -n "$o" ] || fail "cannot read the devices under $src"
-    d=; while read -r i t; do [ "$t" = disk ] && { d=$i; break; }; done <<< "$o"
+    to_lines b "$o" || fail "cannot read the devices under $src"
+    d=; for l in "${b[@]}"; do w=($l); i=${w[0]:-}; t=${w[1]:-}; [ "$t" = disk ] && { d=$i; break; }; done
     [ -n "$d" ] || fail "cannot find the disk under mounted $src"
     t=$(lsb -ndo TRAN "/dev/$d") || fail "cannot read the transport of /dev/$d"
     [ "$t" = usb ] || fail "$src is mounted and is not a USB stick (internal disk?)"
@@ -335,7 +346,7 @@ step_keygen() {
 }
 
 step_copy() {
-  local c u fp st f x
+  local c u fp st f x a
   load; need_key_label "${1:-}"
   [ -s "$W/$K.key.pem" ] || fail "no $K key in memory: run 'keygen $K' first"
   c=C_$X; [ -z "${!c}" ] || fail "$L was already written in this session"
@@ -349,7 +360,8 @@ step_copy() {
   u=$(luks_uuid "$D") || fail "cannot read $L's LUKS UUID"
   for x in $LABELS; do x=C_$(var "$x"); [ "${!x}" != "$u" ] || fail "this LUKS UUID was already recorded for another stick"; done
   f=$(ls -A "$D") || fail "cannot list $L"
-  while IFS= read -r x; do [ -z "$x" ] || [ "$x" = lost+found ] || fail "$L is not empty: format it again"; done <<< "$f"
+  to_lines a "$f" || fail "cannot read $L's listing"
+  for x in "${a[@]}"; do [ -z "$x" ] || [ "$x" = lost+found ] || fail "$L is not empty: format it again"; done
   cp "$W/$K.key.pem" "$D/key.pem" && cp "$W/$K.pub.der" "$D/key.pub.der" || fail "could not write to $L"
   fp=$([ "$K" = SLH ] && echo "$SLH_FP" || echo "$NEXT_FP")
   printf 'Tessera %s key (%s), written %s\nfingerprint (SHA-256 of key.pub.der) %s\n' \
@@ -557,7 +569,8 @@ step_out() {
   for f in $FILES; do cmp -s "$OUT/$f" "$S/$f" || quarantine "OUT's $f does not read back equal"; done
   rm -f "$OUT/$inc" && sync && [ ! -e "$OUT/$inc" ] || quarantine "could not remove the INCOMPLETE marker"
   g=$(ls -A "$OUT") || quarantine "could not list OUT"
-  [ "$(sort <<< "$g")" = "$FILES" ] || quarantine "OUT holds other files"
+  g=$(sort <<< "$g") || quarantine "could not sort OUT's listing"
+  [ "$g" = "$FILES" ] || quarantine "OUT holds other files"
   OUTDONE=1; save
   say "OUT ([PHOTO]):"; (cd "$OUT" && sha256sum $FILES) || quarantine "could not hash OUT"
   trap - INT TERM HUP
