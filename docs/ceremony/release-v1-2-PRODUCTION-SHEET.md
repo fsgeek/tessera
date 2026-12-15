@@ -554,19 +554,17 @@ These six are published as they are committed; the release files are not. *If a 
 committed:* correct it in a new commit (the wrong one stays in history) and stay in step 3. **The proof check, for
 each commit `<id>` that carries a record** (`<dir>` is `timestamps` or, once upgraded, `timestamps/anchored`):
 ```
-git ls-files --error-unmatch <dir>/<id> <dir>/<id>.ots
+git show HEAD:<dir>/<id>
 ```
 ```
-cat <dir>/<id>
+git show HEAD:<dir>/<id> | sha256sum
 ```
 ```
-sha256sum <dir>/<id>
+git show HEAD:<dir>/<id>.ots > /tmp/p.ots && .venv/bin/ots info /tmp/p.ots | head -1
 ```
-```
-.venv/bin/ots info <dir>/<id>.ots | head -1
-```
-Want: both files tracked (committed, not only present), `<dir>/<id>` reading exactly `<id>`, and `File sha256 hash:`
-equal to the `sha256sum` line: the committed proof is over that commit's id. *If any part fails:* stamp the id file
+Want: each command succeeds, which means both files are in the committed tree at `HEAD`, not merely staged or on
+disk; the first prints exactly `<id>`; and `File sha256 hash:` equals the `sha256sum` line, so the committed proof
+is over that commit's id. (Codex sheets r7: read from `HEAD`, not the working tree.) *If any part fails:* stamp the id file
 again (`.venv/bin/ots stamp <dir>/<id>`), commit both files, run the check again; stay in step 3. Bitcoin anchoring
 is not required at this step. Step 3 is complete when all six records are committed and every one of their commits
 passes the proof check: **[WRITE]** C complete, commits ________ , date ________ .

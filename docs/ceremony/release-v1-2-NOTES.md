@@ -387,3 +387,12 @@ The steward answered the questions that are the steward's to answer. The author'
 
 **The `check` print change** (pins one run per line, protocol issue 15) is part of release 2's reviewed content. It
 goes to Codex with the sheets.
+
+## 12. Review closed (2026-12-15)
+
+Codex reviewed the sheets seven times (`docs/reviews/release-2/CODEX-sheets-r1.md` .. `r7.md`). r7, the final scoped
+pass, found no HIGH problem: N25, N17 and N23 were PARTIAL for one reason, `git ls-files` accepting staged but
+uncommitted files. The steward fixed it: the proof check reads both files from `HEAD` (`git show HEAD:...`). It was
+tested on a real stamped commit, where the `ots info` hash equals the committed id file's SHA-256. The steward
+closed the Codex loop here. Later rounds were finding smaller issues in the after-sitting paperwork, not in key
+handling. The next review is the author's reading at the keyless dry run.
