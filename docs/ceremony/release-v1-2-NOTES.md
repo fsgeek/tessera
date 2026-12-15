@@ -1,4 +1,4 @@
-# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r6 after Codex sheets r5)
+# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r7 after Codex sheets r6)
 
 ## Status for the author
 
@@ -118,7 +118,7 @@ replaced by the value of that name, where it stands; an unknown name, a value it
 or an unfilled template all fail. **The sheet is read from git** at the sheet commit, which must be the source
 commit or a first-parent descendant of it (Codex r3 N11), so a sheet older than the source commit cannot be filled;
 it is read once and those bytes are validated and filled. **It must be the pristine, current template** (r2 N4, r3
-N11): it carries the line `Sheet revision r6 (2026-12-15).` that the script expects (bumped with every reviewed
+N11): it carries the line `Sheet revision r7 (2026-12-15).` that the script expects (bumped with every reviewed
 revision), is identified by its title, must carry exactly the marks listed in the script's `REQ` table
 (so a mark deleted or replaced by a stale literal fails), and may hold no literal 64-hex value (so an already-filled
 sheet fails); a production sheet needs all three manual facts whatever marks remain. The filled copies are written
@@ -328,6 +328,16 @@ not fixed; no new mechanism): (1) no script can prove a person typed a passphras
 immediately* and the dry run shows the dialog; (2) the statement's witness lines are the steward's evidence, not
 checked by the filler; (3) `gpg --card-status` failing for another reason reads as "YubiKey B removed": the operator
 removes it by hand when told, as the sheet says.
+
+## 11. Codex sheets r6: what changed per item
+
+| Item | Change |
+|---|---|
+| N25 a local `.ots` satisfied C | step 3's proof check: `git ls-files --error-unmatch` on the id file and its `.ots` (committed, not only present), the id file reading exactly the commit id, and `ots info`'s `File sha256 hash` equal to the id file's SHA-256; a failure re-stamps and commits; anchoring still deferred |
+| N26 guide and page text had no reference | step 4 freezes both texts as committed files, their SHA-256 written and photographed; R publishes exactly those bytes and compares against them |
+| N27 R's halt rule vs the general rules | R's own rule covers only publication failures with intact accepted material; the general custody, halt and A14 rules apply after R begins; a halt after R begins means stop further publication and record what is public in a new commit; the downloaded-copy `first-accept.sh` is an explicit step that must print `ACCEPTED` |
+
+Both sheets are now `Sheet revision r7`.
 
 ## Corrections to the steward's rulings proposed after Codex r1 (accepted by the steward 2026-12-15; applied above)
 
