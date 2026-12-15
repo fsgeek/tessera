@@ -46,6 +46,9 @@ produces a real receipt over honest smoke-test content.
    Production never uses `prototype/` code (`formal/freeze-v1/FREEZE-RECORD.md:62`).
 
 
+> **2026-12-15: `infra/deployed.auto.tfvars` (on the NUC, not in git) now holds every hand-passed value, recovered
+> from state, so a plain plan should show "No changes". Still read every plan for `destroy`.**
+>
 > **Warning before any plain `terraform plan/apply` in `infra/` (found 2026-12-11).** Some inputs were passed by hand
 > at earlier applies (`client_names`, `signer_principals`, `runtime_version_arn`). Without them a plain plan
 > **destroys the client API keys and the GCP signer role**. Recover the values first (from the live resources, or
