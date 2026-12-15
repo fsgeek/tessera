@@ -428,7 +428,15 @@ def check(archive_path, repo):
     for k in t["root_ksks"]:
         print("  root KSK       %s tag %s DS %s" % (k["name"], k["key_tag"], groups(k["ds_sha256"], 8)))
     hs = sorted(int(h) for h in t["header_pins"])
-    print("  header pins    %d heights: %s" % (len(hs), " ".join(str(h) for h in hs)))
+    runs = []                                  # consecutive heights, one run per line (PROTOCOL-ISSUES item 15)
+    for h in hs:
+        if runs and h == runs[-1][-1] + 1:
+            runs[-1].append(h)
+        else:
+            runs.append([h])
+    print("  header pins    %d heights in %d runs, one run per line:" % (len(hs), len(runs)))
+    for r in runs:
+        print("    " + " ".join(str(h) for h in r))
 
 
 def fetch(url):
