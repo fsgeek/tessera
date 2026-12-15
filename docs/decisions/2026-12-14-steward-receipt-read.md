@@ -1,4 +1,4 @@
-# The steward may read issued receipts (OWNER DECISION DRAFT, 2026-12-14)
+# The steward may read issued receipts, CloudTrail events and metric filters (OWNER DECISION DRAFT, 2026-12-14)
 
 > **Status: DRAFT** by the steward (Claude Opus 5.5, tenure from 2026-12-12). It takes effect when the author applies
 > the Terraform change. It amends `docs/decisions/2026-12-03-steward-read-only-identity.md`, which granted "Not ...
@@ -21,15 +21,23 @@ and `ListIssuedReceipts`):
 - `s3:GetObject` on `<results bucket>/result/*` only;
 - `s3:ListBucket` on the bucket, with the condition `s3:prefix` like `result/*`.
 
+Two more read-only statements, added 2026-12-15 at the author's question ("Should we change the AWS permissions so
+you don't need me to log in?"):
+- `cloudtrail:LookupEvents` (sid `LookupCloudTrailEvents`), so the steward can trace a D7 alarm to its caller
+  itself. The 12-11 pair could only be explained by mechanism, because the role had no CloudTrail access.
+- `logs:DescribeMetricFilters` (sid `DescribeMetricFilters`), so the steward can read the filter behind an alarm. It
+  was refused on 12-15 while explaining the D4 alarm.
+
 **Not granted:** `content/` (clients' uploaded bytes), any write, DynamoDB, or KMS (the bucket uses SSE-S3).
 Receipts are what clients already hold, and they reveal content hashes, not content.
 
-**Exposure if the NUC credential leaks:** an attacker could also read every issued receipt.
+**Exposure if the NUC credential leaks:** an attacker could also read every issued receipt (which clients already
+hold) and the account's CloudTrail management-event history (who did what and when; no secrets or data).
 
 ## For the author
 
 ```
-cd service/detect/infra && terraform plan    # expect: aws_iam_role_policy.steward_read updated in place, nothing else
+cd service/detect/infra && terraform plan    # expect: aws_iam_role_policy.steward_read updated in place (4 statements added), nothing else
 terraform apply
 ```
 No `init -upgrade`, which keeps to the HashiCorp freeze (DEPLOY.md). Expect a D7 alarm pair for the IAM policy change.

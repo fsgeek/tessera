@@ -84,6 +84,18 @@ data "aws_iam_policy_document" "steward_read" {
     actions   = ["s3:GetObject"]
     resources = ["arn:aws:s3:::${var.results_bucket}/result/*"]
   }
+  # Who did it: CloudTrail management-event lookup, so the steward can trace D7 alarms itself (read only).
+  statement {
+    sid       = "LookupCloudTrailEvents"
+    actions   = ["cloudtrail:LookupEvents"]
+    resources = ["*"]
+  }
+  # The detection configuration behind an alarm (already public in this repository's Terraform).
+  statement {
+    sid       = "DescribeMetricFilters"
+    actions   = ["logs:DescribeMetricFilters"]
+    resources = ["*"]
+  }
   statement {
     sid       = "ListIssuedReceipts"
     actions   = ["s3:ListBucket"]
