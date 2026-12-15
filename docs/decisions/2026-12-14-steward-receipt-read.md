@@ -37,10 +37,13 @@ hold) and the account's CloudTrail management-event history (who did what and wh
 ## For the author
 
 ```
-cd service/detect/infra && terraform plan    # expect: aws_iam_role_policy.steward_read updated in place (4 statements added), nothing else
-terraform apply
+cd service/detect/infra
+terraform plan  -var alarm_email=aws-tessera@wamason.com   # expect ONLY aws_iam_role_policy.steward_read, in place
+terraform apply -var alarm_email=aws-tessera@wamason.com
 ```
-No `init -upgrade`, which keeps to the HashiCorp freeze (DEPLOY.md). Expect a D7 alarm pair for the IAM policy change.
+`alarm_email` must be the current subscription, `aws-tessera@wamason.com` (the group that includes
+`tessera-alarms@`; from the Terraform state). Any other value would make the plan change the SNS subscription: if the
+plan shows an `aws_sns_topic_subscription` change, stop. No `init -upgrade`, which keeps to the HashiCorp freeze (DEPLOY.md). Expect a D7 alarm pair for the IAM policy change.
 The steward explains it in the next daily report.
 
 ## Then the steward
