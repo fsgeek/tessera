@@ -3,27 +3,31 @@
 # The sheets in the repository carry named marks, <FILL: name> inline and <FILL-BLOCK: name> on a line of its own;
 # this script computes every value from a fresh clone at the source commit and writes filled copies, so each value
 # lands exactly where its name stands and nothing is copied by hand. The filled copies are what is printed.
-#   bash docs/ceremony/release-v1-2-values.sh SOURCE_COMMIT MANUAL_FILE OUTDIR SHEET.md [SHEET.md ...]
-# MANUAL_FILE: lines "name=value" for facts that are not computed (production only: A14 commit, dry-run date,
-# dry-run commit); each is validated. The SHEETs must be the pristine templates from the repository: each is
-# identified by its title, must carry exactly the required marks (table REQ below) and no literal 64-hex value, so
-# an already-filled or hand-edited sheet is refused (Codex r2 N4). OUTDIR must not exist; the filled copies are
-# written to a temporary directory and renamed to OUTDIR only when all succeeded (N7). To check a printed sheet,
-# fill again into a new OUTDIR and compare the files byte for byte (cmp). It checks the statement template's
-# verifiable claims (M3: the head is the parent of the commit that filled the template; the cutoff lies between
-# them) and needs the network for `baseline` (the two Bitcoin explorers). REPO=<path or URL> overrides the clone
-# source (default GitHub). Any failure exits nonzero and leaves no OUTDIR.
+#   bash docs/ceremony/release-v1-2-values.sh SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production|dryrun
+# (one sheet per run: the dry-run sheet is printed before the production sheet's manual facts exist)
+# The two sheets are read from git, at SHEET_COMMIT, in the same clone (Codex r3 N11): SHEET_COMMIT must be the
+# source commit or a descendant of it on its first-parent line, so a sheet older than the source commit (a superseded
+# ceremony) cannot be filled, and the bytes validated are the bytes filled (read once). No sheet path is accepted.
+# Each sheet must also carry exactly the marks in REQ below and no literal 64-hex value (an already-filled or
+# hand-edited sheet is refused; r2 N4). MANUAL_FILE: lines "name=value" for facts that are not computed (A14 commit,
+# dry-run date, dry-run commit); each is validated; the production sheet needs all three. OUTDIR must not exist; the
+# filled copies are written to a temporary directory and renamed to OUTDIR only when all succeeded (r2 N7). To check
+# a printed sheet, fill again into a new OUTDIR and compare the files byte for byte (cmp). It checks the statement
+# template's verifiable claims (the head is the parent of the commit that filled the template; the cutoff lies
+# between them) and needs the network for `baseline` (the two Bitcoin explorers). REPO=<path or URL> overrides the
+# clone source (default GitHub). Any failure exits nonzero and leaves no OUTDIR.
 set -uo pipefail
 export LC_ALL=C
 REPO=${REPO:-https://github.com/fsgeek/tessera.git}
 BASE=88c0b4ff4a60c338d261231550530e494b2fe05b          # release 1's source commit: release 2's diff baseline
 die() { echo "FAILED: $*" >&2; exit 1; }
-[ $# -ge 4 ] || { echo "usage: $0 SOURCE_COMMIT MANUAL_FILE OUTDIR SHEET.md [SHEET.md ...]" >&2; exit 2; }
-S=$1; MAN=$(realpath "$2") || die "manual file"; OUTDIR=$3; shift 3
+[ $# -eq 5 ] || { echo "usage: $0 SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production|dryrun" >&2; exit 2; }
+S=$1; SC=$2; MAN=$(realpath "$3") || die "manual file"; OUTDIR=$4
+case "$5" in production) K=PRODUCTION;; dryrun) K=DRYRUN;; *) die "the last argument is production or dryrun";; esac
 [[ $S =~ ^[0-9a-f]{40}$ ]] || die "SOURCE_COMMIT must be 40 lowercase hex"
+[[ $SC =~ ^[0-9a-f]{40}$ ]] || die "SHEET_COMMIT must be 40 lowercase hex"
 [ -f "$MAN" ] || die "no manual file $MAN (it may be empty)"
 [ ! -e "$OUTDIR" ] || die "$OUTDIR exists"
-SHEETS=(); for f in "$@"; do SHEETS+=("$(realpath "$f")") && [ -f "${SHEETS[-1]}" ] || die "no sheet $f"; done
 PARENT=$(realpath "$(dirname "$OUTDIR")") && [ -d "$PARENT" ] || die "no parent directory for $OUTDIR"
 OUTDIR=$PARENT/$(basename "$OUTDIR")
 # Atomic output (Codex r2 N7): everything is written into a hidden temporary directory beside OUTDIR, which is
@@ -32,6 +36,12 @@ TMPO=$(mktemp -d "$PARENT/.fill.XXXXXX") && [ -d "$TMPO" ] || die "mktemp"
 T=$(mktemp -d) && [ -d "$T" ] || die "mktemp"; trap 'rm -rf "$T" "$TMPO"' EXIT
 git clone -q "$REPO" "$T/t" && cd "$T/t" && git checkout -q "$S" || die "clone or checkout"
 [ "$(git rev-parse HEAD)" = "$S" ] || die "HEAD is not $S"
+git cat-file -e "$SC^{commit}" || die "SHEET_COMMIT $SC is not in the repository"
+fp=$(git rev-list --first-parent "$SC") || die "rev-list $SC"
+grep -qx "$S" <<< "$fp" || die "SHEET_COMMIT is not the source commit or a first-parent descendant of it"
+mkdir "$T/sheets" || die mkdir
+SHEET=$T/sheets/release-v1-2-$K-SHEET.md
+git show "$SC:docs/ceremony/release-v1-2-$K-SHEET.md" > "$SHEET" && [ -s "$SHEET" ] || die "no $K sheet at $SC"
 RT=service/verifier/release/release_tool.py
 python3 -I $RT build --repo . --commit HEAD --release 2 --out "$T/out" > "$T/build.txt" || die "build"
 python3 -I $RT diff --repo . --base $BASE --commit HEAD --release 2 --out "$T/diff.txt" > "$T/diffline.txt" || die "diff"
@@ -39,7 +49,7 @@ python3 -I $RT check "$T/out/tessera-verifier-v1-2.parts" --repo . > "$T/check.t
 python3 -I $RT inspect "$T/out/tessera-verifier-v1-2.parts" > "$T/inspect.txt" || die "inspect"
 python3 -I formal/freeze-v1/assemble.py --repo . --commit 270ca49 --out "$T/fz" > "$T/fz.txt" || die "assemble"
 python3 -I $RT baseline --repo . --commit $BASE --source HEAD > "$T/bl.txt" || { cat "$T/bl.txt"; die "baseline (network)"; }
-python3 -I - "$T" "$S" "$BASE" "$MAN" "$TMPO" "${SHEETS[@]}" <<'EOF' || die "see above; nothing is to be printed"
+python3 -I - "$T" "$S" "$BASE" "$MAN" "$TMPO" "$SHEET" <<'EOF' || die "see above; nothing is to be printed"
 import hashlib, os, re, subprocess, sys
 T, S, BASE, MAN, OUT = sys.argv[1:6]; sheets = sys.argv[6:]
 def sha(b): return hashlib.sha256(b).hexdigest()
@@ -142,7 +152,7 @@ if errs:
 # this table in the same reviewed commit.
 REQ = {
   "PRODUCTION": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: A14 commit": 1, "FILL: BASELINE line": 1,
-                 "FILL: DIFF line": 3, "FILL: archive": 8, "FILL: change list": 3, "FILL: dry-run commit, groups": 2,
+                 "FILL: DIFF line": 3, "FILL: archive": 9, "FILL: change list": 3, "FILL: dry-run commit, groups": 2,
                  "FILL: dry-run commit": 2, "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
                  "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
                  "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
@@ -154,14 +164,18 @@ REQ = {
               "FILL: template line": 1},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
+REVISION = "Sheet revision r4 (2026-12-15)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
 import collections
 kinds = []
+TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled
 for p in sheets:
-    s = open(p, encoding="utf-8").read()
+    s = TEXT[p]
     kind = [k for k, t in TITLE.items() if re.search("^" + re.escape(t), s, re.M)]
     if len(kind) != 1:
         errs.append("%s: not a release-2 sheet template (no PRODUCTION or DRY RUN title)" % p); continue
     kind = kind[0]; kinds.append(kind)
+    if not re.search("^" + re.escape(REVISION) + "$", s, re.M):
+        errs.append("%s: not sheet revision %r (a superseded or unreviewed sheet)" % (os.path.basename(p), REVISION))
     if re.search(r"\b[0-9a-f]{64}\b|[0-9a-f]{8}(?: [0-9a-f]{8}){7}", s):
         errs.append("%s: holds a literal 64-hex value: already filled, or a value typed in by hand" % p)
     got = collections.Counter(re.findall(r"<(FILL(?:-BLOCK)?: [^>]+)>", s))
@@ -177,7 +191,7 @@ if errs:
 # Fill each sheet.
 done = []
 for p in sheets:
-    s = open(p, encoding="utf-8").read()
+    s = TEXT[p]
     out = []
     for line in s.split("\n"):
         mb = re.fullmatch(r"<FILL-BLOCK: ([^>]+)>", line)

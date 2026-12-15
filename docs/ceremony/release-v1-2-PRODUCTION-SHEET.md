@@ -10,6 +10,8 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
+Sheet revision r4 (2026-12-15).
+
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
 At this sitting you build release 2 yourself from GitHub and check it; then, offline, you generate the **SLH key**
@@ -527,47 +529,35 @@ This is the irreversible boundary: **from here the SLH and NEXT keys of this sit
 - Either way, the release stays withheld until both channels show the photographed fingerprint. What is already
   public is not withdrawn; a correction is published beside it.
 
-**State K, key published** (both channels show the photographed fingerprint, each photographed).
+**State K, key published** (both channels show the photographed fingerprint, each photographed). In K the
+following are published, and nothing else: the two channel entries (B), then the records of C. The release files
+are not published in K.
 
-**C. Records (the owner).** These are evidence, published now; the release is not. Commit and OpenTimestamps-stamp the
-statement, its signature and `record.txt`. Write the dated **bootstrap record for the second leg** (A14 R5a): the SLH
-fingerprint, the DER public key itself, the policy "from release 2, both keys required", release 1's bootstrap
-record by hash, and the signed statement and its signature by hash; commit and stamp it, with the DER key
-itself as `docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`. Update the custody record:
-the SLH key, its two copies and their LUKS UUIDs, the NEXT key's fingerprint and copies, A14.2 item 5's exposure
-word for word, and both channels with their dates. Write the evidence record: every photograph indexed by step, each
-copy's restore and inventory result, and the A14.3 evidence of A5.
+**C. Records (the owner), all of them, before D.** Commit and OpenTimestamps-stamp the statement, its signature and
+`record.txt`. Write the dated **bootstrap record for the second leg** (A14 R5a): the SLH fingerprint, the DER public
+key itself, the policy "from release 2, both keys required", release 1's bootstrap record by hash, and the signed
+statement and its signature by hash; commit and stamp it, with the DER key itself as
+`docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`. Update the custody record: the SLH key, its two copies
+and their LUKS UUIDs, the NEXT key's fingerprint and copies, A14.2 item 5's exposure word for word, and both
+channels with their dates. Write the evidence record: every photograph indexed by step, each copy's restore and
+inventory result, and the A14.3 evidence of A5. **[WRITE]** C complete (all five records committed and stamped),
+date ________ .
 
-**D. Final acceptance with the published values (the owner).** Run `first-accept.sh` again, with the fingerprints
-read from ORCID, from Zenodo and from the bootstrap record; it must accept. Then publish release 2 (state R).
+**D. Final acceptance with the published values (the owner), only after C is complete.** Run `first-accept.sh`
+again, with the fingerprints read from ORCID, from Zenodo and from the bootstrap record; it must accept.
 
-**Failures in states P and K** (the key is kept in every case):
-- **A channel or record is wrong; the signed files are fine:** correct the channel or record, then repeat D. No new
-  signature is needed: the archive and both signatures are unchanged.
-- **The signed files themselves cannot be used** (the archive must change, or a signature file is lost): release 2
-  is withheld, and a **re-signing sitting** (below) signs the corrected archive with YubiKey B and the same SLH key,
-  loaded from SLH-1 or SLH-2. The statement and the NEXT key stand unchanged.
+**State R, released.** Only after C is complete and D accepted: publish the release files exactly as A and D checked
+them (the archive the NUC built, equal to `<FILL: archive>`, its two signatures, the SLH public key, and the
+relying-party guide and service page text). Nothing is published in R without the records of C.
+
+**Failures in states P and K. Steward's decision (2026-12-15): there is no re-signing in this ceremony.**
+- **A channel or a record is wrong, and the signed files are fine:** correct the channel or the record (a correction
+  is published beside the wrong value, never in place of it, and dated); complete C if it is not complete; then D.
+  No new signature is needed.
+- **Anything else** (the signed files cannot be used, a signature or OUT is lost, D refuses, an SLH or NEXT stick
+  fails): **keep the SLH and NEXT keys and all four sticks exactly as stored, withhold release 2, and halt
+  releases** until a separate re-signing ceremony is written, reviewed and rehearsed keylessly. Nothing is improvised
+  at the table. What the halt costs: no release 2 until then; release 1 remains exactly as it was, with its own
+  acquisition procedure; issuance and receipt verification are unaffected.
 - **The SLH key is lost (both copies) or suspected compromised:** A14's loss-or-compromise rule: releases halt, and a
   new lineage with both keys new needs its own sheet and amendment. This sheet does not cover it.
-
-## Re-signing sitting (only in state P or K, only when the signed files must change)
-
-A new source commit, so this sheet is refilled from it (`release-v1-2-values.sh`) and Parts 0 and 1 are done as
-above, with two differences in Part 1: INPUT also gets the published SLH public key, and does not get the template:
-```
-cp docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der /media/amnesia/INPUT/slh.pub.der
-```
-Part 2 is a new Tails boot, network off, with INPUT and, one at a time, SLH-1 (or SLH-2), YubiKey B and a new OUT:
-```
-bash /tmp/s.sh start resign
-```
-It shows the SLH fingerprint from INPUT: it must equal your photograph of the first sitting's step 2.4 and both
-channels; type `yes`. Insert SLH-1, **locked**:
-```
-bash /tmp/s.sh load SLH-1
-```
-It shows the stick's LUKS UUID: it must equal the custody record's for SLH-1; type `yes`; then unlock it as every
-restore goes. Want the SLH fingerprint and `==> PASS: load SLH-1`. Then `bash /tmp/s.sh sign` (as 2.16) and
-`bash /tmp/s.sh out` (as 2.17; OUT holds four files: `record.txt`, the SLH public key and the two signatures), and
-your own check (2.18). After it: A (without A3), then D. Before it is used, rehearse it keylessly: a dry run
-through `out`, then a new boot with `start dryrun-resign` on that dry run's DRY-SLH sticks.

@@ -10,6 +10,8 @@ header-includes:
 
 # DRY RUN: verifier release 2, throwaway keys only: operator sheet
 
+Sheet revision r4 (2026-12-15).
+
 **DRY RUN. Throwaway keys. Nothing made today is a release, a key or a statement of Tessera's. YubiKey B is not
 used and is not brought to the table.**
 
@@ -351,7 +353,8 @@ Successfully`; `==> PASS: restore DRY-SLH-1`. **[PHOTO]** both screens.
 ```
 bash /tmp/s.sh restore SLH-2
 ```
-Want: as 2.7's second run, with `DRY-SLH-2`. **[PHOTO]**
+Want: `DRY-SLH-2 is inserted and LOCKED`; after you unlock it, the fingerprint of 2.4; `Signature Verified
+Successfully`; `==> PASS: restore DRY-SLH-2` (as in 2.7's third, right-way run). **[PHOTO]**
 
 **2.9 The NEXT key (throwaway).**
 ```
@@ -505,8 +508,7 @@ Deviations (what, when, why, what was restored): _______________________________
 
 ## After the dry run
 
-- DRY-SLH-1, DRY-SLH-2, DRY-NEXT-1, DRY-NEXT-2 are reformatted (or destroyed) after Part 3 (or after the keyless
-  re-signing rehearsal, `start dryrun-resign`, if the owner asks for one) and never brought to the
+- DRY-SLH-1, DRY-SLH-2, DRY-NEXT-1, DRY-NEXT-2 are reformatted (or destroyed) after Part 3  and never brought to the
   production sitting. DRY-OUT and DRY-INPUT likewise. Nothing named `DRYRUN-` is ever published.
 - Every deviation and every **[WRITE]** comment above goes to the owner, who fixes the sheet or the script before
   production. A fix that changes a file in the repository changes the source commit; the production sheet then has

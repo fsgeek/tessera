@@ -54,24 +54,28 @@ the next SLH-DSA key only. r2 answers `docs/reviews/release-2/CODEX-sheets-r1.md
     fingerprint refusing the result.
 14. **Stick identity by volume UUID**: FAT UUID for INPUT and OUT (OUT must differ from INPUT); LUKS UUID for key
     sticks. No device serials.
-15. **The image is the dry run's (Codex r1 M1, r2 N6).** `platform` prints the SHA-256 over the sorted
-    `sha256sum` listing of every file in `/run/live/medium/live` (kernel, initrd, root filesystem) as well as the
-    Tails line; production compares all 64 characters with the photograph of the dry run's and requires the same
-    un-upgraded Tails stick; if Tails must change, the dry run's Parts 1 and 2 are repeated on the new image first
-    (ruling 7 as corrected). `start` fails if the image cannot be identified.
-16. **Publication states (Codex r1 H3, r2 N2, N3).** State U (unpublished): A, the owner shows on the NUC that the
-    release is accepted using the photographed fingerprints, and that the A14.3 evidence exists (A5). A failure in
-    A1 to A4: nothing published, new sitting, the keys abandoned; missing A14.3 evidence: stay in U. State P
-    (publication begun) starts when the author **submits** the first channel update: the irreversible boundary;
-    from then on the SLH and NEXT keys are kept; a half-done or wrong publication is finished or corrected beside
-    what is already public; the release stays withheld. State K: both channels show the photographed value; C
-    (records, which are evidence and may be published) and D (final acceptance with the published values), then
-    the release (state R). In P or K: a wrong channel or record is corrected and D repeated, with no new
-    signature; signed files that cannot be used are replaced at a **re-signing sitting** (`start resign`,
-    `load SLH-1`, `sign`, `out`), which loads the published SLH key from a copy, checks it against the
-    fingerprint on INPUT and the custody record's LUKS UUID, and signs a new archive with it and YubiKey B; the
-    statement and the NEXT key stand. A lost or compromised SLH key halts releases (A14's rule) and is outside
-    this sheet.
+15. **The image is the dry run's (Codex r1 M1, r2 N6, r3 N12).** `platform` prints the Tails line and an image ID:
+    the SHA-256 of the `hash  ./name` lines, in byte order, of every file in `/run/live/medium/live`, which must
+    include a kernel (`vmlinuz*`), an initrd (`initrd*`) and `filesystem.squashfs`; `find`, the sort and every hash
+    are checked, and any failure gives no ID (it prints the file count beside the ID). Production compares all 64
+    characters with the photograph of the dry run's and requires the same un-upgraded Tails stick; if Tails must
+    change, the dry run's Parts 1 and 2 are repeated on the new image first (ruling 7 as corrected). `start` fails
+    if the image cannot be identified.
+16. **Publication states (Codex r1 H3, r2 N2, r3 N9; steward's decision on re-signing).** State U (unpublished): A,
+    the owner shows on the NUC that the release is accepted using the photographed fingerprints, and that the A14.3
+    evidence exists (A5). A failure in A1 to A4: nothing published, new sitting, the keys abandoned; missing A14.3
+    evidence: stay in U. State P (publication begun) starts when the author **submits** the first channel update:
+    the irreversible boundary; from then on the SLH and NEXT keys are kept; a half-done or wrong channel is finished
+    or corrected beside what is already public; the release stays withheld. State K: both channels show the
+    photographed value; what is published in K is the two channel entries and then the five records of C, nothing
+    else. D (final acceptance with the published values) only after C is complete. State R: the release files are
+    published only after C is complete and D accepted. **Failures in P or K:** a wrong channel or record with sound
+    signed files is corrected beside the wrong value, C is completed, D repeated, and no new signature is made;
+    **anything else** keeps the SLH and NEXT keys and all four sticks as stored, withholds release 2 and **halts
+    releases until a separate re-signing ceremony is written, reviewed and rehearsed keylessly** (steward's
+    decision after Codex r3; the r2 re-sign mode is removed). The halt costs release 2 only: release 1 stays as it
+    was, and issuance and receipt verification are unaffected. A lost or compromised SLH key halts releases under
+    A14's rule and is outside this sheet.
 17. **Storage (recommendation):** no place holds an SLH stick together with YubiKey B or its backup; the NEXT sticks
     apart from the SLH sticks. That is up to six places plus passphrase papers.
 18. **The sheets are filled by the values script, not by hand (Codex r1 H5).** The repository's sheets carry named
@@ -82,18 +86,22 @@ the next SLH-DSA key only. r2 answers `docs/reviews/release-2/CODEX-sheets-r1.md
 The **source commit** is fixed only after the template is filled, the receipt inventory committed, release 2's
 content final, and every fix from the dry run in. Then, on the NUC, after the commit is on GitHub:
 
-`bash docs/ceremony/release-v1-2-values.sh <source commit> <manual file> <new output dir> docs/ceremony/release-v1-2-PRODUCTION-SHEET.md docs/ceremony/release-v1-2-DRYRUN-SHEET.md`
+`bash docs/ceremony/release-v1-2-values.sh <source commit> <sheet commit> <manual file> <new output dir> dryrun`
+(and again with `production` once the dry run's facts exist).
 
 It clones from GitHub at the source commit and computes every value: the source commit, the hashes of
 `release_tool.py`, `sign-release.sh`, `first-accept.sh`, the template and the release key file; the BUILT line and
 archive; the part count; the DIFF line and the change list's digest; the template line; the whole `check` output and
 the freeze lines (as blocks); and the BASELINE PASS line (network: the two explorers). Each `<FILL: name>` is
-replaced by the value of that name, where it stands; an unknown name, a value it cannot compute, a sheet argument
-missing, a failed command or an unfilled template all fail. **The input sheets must be the pristine templates**
-(Codex r2 N4): each is identified by its title, must carry exactly the marks listed in the script's `REQ` table
+replaced by the value of that name, where it stands; an unknown name, a value it cannot compute, a failed command
+or an unfilled template all fail. **The sheet is read from git** at the sheet commit, which must be the source
+commit or a first-parent descendant of it (Codex r3 N11), so a sheet older than the source commit cannot be filled;
+it is read once and those bytes are validated and filled. **It must be the pristine, current template** (r2 N4, r3
+N11): it carries the line `Sheet revision r4 (2026-12-15).` that the script expects (bumped with every reviewed
+revision), is identified by its title, must carry exactly the marks listed in the script's `REQ` table
 (so a mark deleted or replaced by a stale literal fails), and may hold no literal 64-hex value (so an already-filled
 sheet fails); a production sheet needs all three manual facts whatever marks remain. The filled copies are written
-to a temporary directory and renamed to the output directory only when every one succeeded (N7). To check a printed
+to a temporary directory and renamed to the output directory only when it succeeded (N7). To check a printed
 sheet, fill again into a new directory and `cmp` the two files. A change to a sheet's marks changes `REQ` in the
 same commit.
 
@@ -142,30 +150,30 @@ record and the receipt inventory hashed at the named head; the inventory's line 
 3. **A14 r4 is unsigned.** The production sheet's first tick is its signing commit.
 4. **Tails image:** keep the dry run's Tails stick un-upgraded until production (proposed correction to ruling 7).
 
-## 5. What was tested (2026-12-15, NUC, no Tails; rerun after Codex r2)
+## 5. What was tested (2026-12-15, NUC, no Tails; rerun after Codex r3)
 
 - `bash -n` on `sign-release.sh`, `release-v1-2-values.sh` and `first-accept.sh`: clean.
 - **The whole dry-run flow** on a copy of `sign-release.sh` with test stubs inserted before its dispatch (sticks
   modelled as inserted, unlocked, mapping-open or absent; the operator acted out at each prompt; an observation can
   be made to fail). Nothing in the production script was changed for testing. 15 steps PASS with real OpenSSL 3.5.5
   SLH-DSA keys and a real gpg 2.4.8 throwaway P-256 key; no private key left in the working directory or on OUT.
-- **The re-signing path:** after a dry run, a new session `start dryrun-resign`, `load SLH-2`, `sign`, `out`: 4 PASS;
-  the new signatures pass `acquire` under the same SLH fingerprint; a DRY-SLH-2 holding another key is refused.
+- **The image ID** (the real `image_id` from the script, on fake live directories): stable on a complete directory;
+  no ID for a missing `filesystem.squashfs`, an empty directory, a missing directory, an unreadable directory (`find`
+  fails), one unreadable file, an unreadable subdirectory (`find` exits 1).
 - **Part 3, run literally** from the dry-run sheet (photographed values substituted), with upstream GnuPG 2.4.4
   `gpgv`: ACCEPTED; ACQUIRED; RELEASE_SIG under CADC…035E with no output directory; STOP (exit 3); the statement
   verifies and reads DRY RUN.
 - **Session refusals, each with its own `==> FAIL`:** 36 cases, including for H1 (unlocked since copy; mapping open
   but unmounted; absent; never unlocked), **N1** (crypt mapping, LUKS device, mount and mapping enumerations each
   failing; the removal check failing after unlock; the image unidentifiable at start; mounts unlistable at keygen),
-  H2 (reformatted stick; wrong key at inventory), the re-sign step in a normal session, OUT and staging cases, and
+  H2 (reformatted stick; wrong key at inventory), the removed re-sign step (`load`) refused, OUT and staging cases, and
   M6 (a failure after writing OUT is a quarantine; a session killed while writing leaves `DRYRUN-INCOMPLETE` on OUT).
 - **The values script** on a scratch commit with an inventory head and a filling commit (baseline read over the
-  network): both sheets filled; refill byte-identical. Refused with no output directory and no temporary directory
-  left: no sheet argument; output exists; production without manual facts; **N4** an already-filled sheet, a mark
-  replaced by a stale literal, a mark deleted, a file that is not a sheet template, the same sheet twice; a manual
-  commit that does not exist; a wrong inventory count; **M3** a cutoff before the head and a head that is an older
-  ancestor; **N7** a failure while writing the second sheet (the first had been written into the temporary
-  directory) leaves nothing.
+  network): both sheets filled. Refused with no output directory and no temporary directory left: wrong arguments;
+  output exists; production without manual facts; **N11** sheets from the superseded commit `0c7cafa`, sheets from
+  an ancestor of the source commit, a descendant commit that carries the superseded sheet; **N4** a mark replaced by
+  a stale literal, a mark deleted; a manual commit that does not exist; a wrong inventory count; **M3** a cutoff
+  before the head.
 - `.venv/bin/pytest -q tests/test_release_tool.py tests/test_release2_acquire.py tests/test_first_accept.py`: 184
   passed.
 - **Only the dry run can test:** Disks, LUKS and `sudo cryptsetup` on Tails; *Forget password immediately* and the
@@ -210,7 +218,7 @@ Every PARTIAL in r2 is listed here.)
 |---|---|
 | N1 failed observations read as locked/absent | every storage helper returns nonzero when its producer fails or prints nothing (`all_blk`, `media_mounts`, `crypt_over`, `luks_dev(s)`, `blk_type`, `vol`, `luks_uuid`, `src_of`); every caller fails on that; the dry run's 2.7 now has a second wrong way (unmounted but unlocked) |
 | N2 publication in progress | states U, P (from the first submitted channel update: keys kept), K, R, with the next action in each |
-| N3 re-signing not performable | `start resign` or `dryrun-resign`, `load SLH-1` (or SLH-2), then `sign` and `out`; the production sheet's "Re-signing sitting"; a channel or record fix needs no new signature |
+| N3 re-signing not performable | (r2: a re-sign mode; **removed after r3** by the steward's decision, section 8) |
 | N4 filler accepts filled or incomplete sheets | title-identified templates, exact mark counts (`REQ`), no literal 64-hex values, production manual facts required independently |
 | N5 approval of unread content | the changed-source branch shows `/tmp/diff.txt` in `less` before the approval, which names both readings |
 | N6 image compared on 64 bits | full 64-character comparison with the dry-run photograph; the digest covers every file in `/run/live/medium/live`; same un-upgraded stick |
@@ -228,8 +236,33 @@ Every PARTIAL in r2 is listed here.)
 
 **Where I think Codex is wrong:** nowhere in substance. Two limits stand and are stated rather than fixed: no script
 can prove a human typed a passphrase (H1), and the `witnesses checked` lines cannot be verified by the filler (M3).
-The re-signing path is a minimal script mode, tested only in scratch: it needs its own keyless rehearsal before use,
-which the production sheet requires.
+(The r2 re-signing mode was removed after r3 by the steward's decision; see section 8.)
+
+## 8. Codex sheets r3: what changed per item
+
+Steward's decision first: the re-sign path (`start resign`, `start dryrun-resign`, `load`, the production sheet's
+"Re-signing sitting") is removed. After state P any failure other than a correctable channel or record keeps the
+published keys and their sticks as stored, withholds release 2 and halts releases until a separate re-signing
+ceremony is written, reviewed and rehearsed keylessly.
+
+| Item | Change |
+|---|---|
+| N8 re-signing prerequisites missing in P | resolved by removal: there is no re-signing in this ceremony |
+| N9 recovery bypasses records | K publishes only the channel entries and C's five records; D only after C is complete (written on the sheet); R only after C and D; a correctable failure completes C before D; everything else halts |
+| N10 re-signing inherits key destruction | resolved by removal; 2.16's "reformat" now applies only in state U, where it is right |
+| N11 superseded template accepted | the filler reads the sheet from git at a sheet commit that must be the source commit or its first-parent descendant, once; plus `Sheet revision r4` required; plus the mark table |
+| N12 failed image enumeration gives an ID | `image_id` checks `find`, the sort and every hash, requires kernel, initrd and squashfs, validates the digest; tested on six failure shapes |
+| N13 load counts unrelated LUKS devices | resolved by removal |
+| N14 re-sign rehearsal input | resolved by removal |
+| N15 2.8 expectation after the wrong-way runs | 2.8 states its own successful output (2.7's third run) |
+| H3, N2, N3 | N9 and the halt rule |
+| H5, N4 | N11 |
+| M1, N6 | N12 |
+| M4, M5, M10, N1 (filter stages) | storage observations filter in bash itself (no `grep`/`awk` stage whose failure reads as "nothing"); `mounted_at` fails the step when it cannot observe, so "INPUT still mounted" cannot pass on an error; `/proc/swaps`, the mount-source list, the disk lookup and OUT's emptiness check are bash loops; the sorted staging list must be non-empty |
+
+**Where I think Codex is wrong:** nowhere. Residuals stated, not fixed: a person typing the passphrase cannot be
+proved; the witness lines are the steward's evidence; `gpg --card-status` failing for another reason reads as
+"YubiKey B removed" (the operator removes it by hand when told, and the sheet says so).
 
 ## Corrections to the steward's rulings proposed after Codex r1 (accepted by the steward 2026-12-15; applied above)
 
