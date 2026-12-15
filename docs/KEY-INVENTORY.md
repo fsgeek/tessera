@@ -20,3 +20,5 @@ Kept by the steward. Update it when a key is added, rotated or retired. It holds
 post-quantum YubiKey with ML-DSA and ML-KEM has been in beta since 2026-11-03, on new hardware with no GA date
 (https://www.yubico.com/pqc-beta-program). A V2 root or release key could pair ML-DSA on such a token with SLH-DSA
 in software.
+**2026-12-15: the author signed up for Yubico's ML-DSA YubiKey beta.** Beta units are for rehearsing a V2 key ceremony
+and testing tooling (PIV ML-DSA signing, attestation), never for a production key.
