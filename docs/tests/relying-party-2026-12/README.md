@@ -130,3 +130,11 @@ evidence, the steward redacted only `sk-`-shaped strings; the Moonshot key had a
 hours and capped). It remains in git history, revoked. The DeepSeek key was never exposed. All key files and harness
 configs on pippin were shredded. Lesson recorded in qhaway: redact by field name, check each raw secret value before
 any push, never print a partly masked secret.
+
+## Rows i, i′ and f under release 2's trust (2026-12-15)
+
+Release 2's trust file (v1-2, `docs/releases/v1-2/PINS.md`) pins block 978503. Verified offline under the v1-2 trust
+and constants, the kept receipts give the verdicts the rows expect: `f-impostor-statement`, `i-contract-signed` and
+`i-prime-contract-one-bad-signature` are each **`VALID_STRICT / OK`**. This removes the reason they were deferred. The
+testers' run of rows i, i′ and f, which judges their reading of these verdicts, needs release 2 to be published, and
+follows the sitting.
