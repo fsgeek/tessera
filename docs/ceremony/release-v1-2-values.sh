@@ -5,7 +5,7 @@
 # GitHub (the clone) and, with --network, the two Bitcoin explorers (baseline). It writes only into a temp dir.
 #   bash docs/ceremony/release-v1-2-values.sh SOURCE_COMMIT [--network] [SHEET.md ...]
 # REPO=<path or URL> overrides the clone source (default: GitHub). Exit 0 only if every value is in every sheet.
-set -u
+set -uo pipefail
 export LC_ALL=C
 REPO=${REPO:-https://github.com/fsgeek/tessera.git}
 BASE=88c0b4ff4a60c338d261231550530e494b2fe05b          # release 1's source commit: release 2's diff baseline
@@ -47,7 +47,9 @@ python3 -I formal/freeze-v1/assemble.py --repo . --commit 270ca49 --out "$T/fz" 
 tee -a "$V" < "$T/fz.txt"
 if [ $NET = 1 ]; then
   echo; echo "baseline (network):"
-  python3 -I $RT baseline --repo . --commit $BASE --source HEAD | tee "$T/bl.txt" | tee -a "$V" || exit 1
+  python3 -I $RT baseline --repo . --commit $BASE --source HEAD > "$T/bl.txt" || { cat "$T/bl.txt"; echo "baseline FAILED"; exit 1; }
+  grep -q '^BASELINE PASS: ' "$T/bl.txt" || { cat "$T/bl.txt"; echo "baseline printed no BASELINE PASS line"; exit 1; }
+  tee -a "$V" < "$T/bl.txt"
 fi
 rc=0
 for sheet in "${SHEETS[@]}"; do
