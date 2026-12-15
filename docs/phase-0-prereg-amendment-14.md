@@ -1,6 +1,13 @@
-# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r4, 2026-12-11)
+# Tessera — Phase 0 Pre-Registration, Amendment 14 — verifier releases need a second, hash-based signature (DRAFT r5, 2026-12-15)
 
 > **Status: DRAFT, not signed.** Drafted by the steward (Claude Opus 5.5, tenure from 2026-12-03) for the author.
+> r5 (2026-12-15, steward of 2026-12-12) adopts two points raised by the author's outside reviewer (ChatGPT/Codex,
+> through the author). (1) R5a's channel test said a channel "cannot be changed by any release authority". Read
+> literally, that fails at once, because the author holds both the keys and the channel accounts, which A14 already
+> discloses. The test now says what was meant: possessing the keys or controlling the operational environment confers
+> no ability to change a channel, and common human custody is permitted and disclosed. (2) A new item 6 records that
+> keeping P-256 is a V1 compatibility exception, not an endorsement of P-256 for new designs. Textual; no mechanism
+> added.
 > r4 (2026-12-11, the next steward) answers Codex r3 (`docs/reviews/amendment-14/CODEX-r3.md`, "sign after fixes"): R3's
 > identity parenthetical and R5's loss-or-compromise bullet are now replaced explicitly (A14.1(c), (e)); first
 > acceptance carries the `gpgv` pin and a rule O rejection vector, and reads one private archive copy throughout
@@ -122,8 +129,10 @@ consequence.
      stating the same role ("Tessera verifier release key, second leg"), lineage (the release 1 lineage, from release
      2), algorithm and fingerprint). The DNSSEC TXT record may also carry it, but **does not count**: DNS is part of
      the operational environment (R5). **A channel qualifies only if** neither its login credentials nor any
-     session for it are held in the operational environment, and it cannot be changed by any release authority. The
-     custody record states, before release 2, how each of the two is held. If either fails this test, release 2 waits
+     session for it are held in the operational environment, and possession of either or both release-signing keys,
+     or control of the operational environment, confers no ability to change it. Common human custody (one person
+     holding the keys and the channel accounts) is permitted and is disclosed in the custody record. The custody
+     record states, before release 2, how each of the two is held. If either fails this test, release 2 waits
      for a qualifying replacement channel.
    - The fingerprint and the policy ("from release 2, both keys required") are recorded in a dated **bootstrap
      record for the second leg**, which names release 1's bootstrap record by hash and is published and
@@ -158,6 +167,13 @@ whenever rule O rejects even if `gpgv` accepts**, an SLH-DSA file of exactly 29,
    long as the token is present and unlocked. A compromised signing host can therefore obtain both signatures over
    bytes it chooses, at one sitting. **Accepted for V1**, and recorded in the custody record with that exact
    description. It is mitigated by the live-boot procedure, not eliminated.
+
+6. **P-256 is retained as a V1 compatibility exception.** The existing P-256 release key stays because V1's
+   registered acquisition rules (rule O, R3) and release 1's relying parties depend on it. From release 2 it is
+   subject to the mandatory SLH-DSA co-signature of this amendment. This exception does not establish P-256 as an
+   acceptable minimum for any newly designed signing authority (see `docs/V2-CANDIDATES.md` row 19). Replacing the
+   P-256 key, whether by planned rotation or retirement at V2, remains the subject of a later amendment (item 4: planned
+   rotation is not provided here).
 
 ## A14.3 Evidence required before release 2 ships
 
