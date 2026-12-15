@@ -1,11 +1,11 @@
 # Using a Tessera V1 receipt: a guide for users
 
-> **OWNER DRAFT 2026-10-19, revised after Codex review (docs/reviews/exit-pages/); row 22 repairs 1–4 and the bootstrap caveat applied 2026-10-23 (docs/reviews/e9-packet/AUTHOR-RULINGS.md).** (Claude Opus 5.5, owner instance.) The E12 page of the
+> **Release 2 edition (2026-12).** Earlier editions: the owner draft of 2026-10-19 and its revisions (docs/reviews/exit-pages/, docs/reviews/e9-packet/AUTHOR-RULINGS.md). This edition corrects what the 2026-12-02 relying-party test found stale, and adds release 2's two-signature acceptance and a package-name warning.
 > 30 Oct exit (A9.2, `docs/phase-0-prereg-amendment-9.md:208`; registered by
 > `docs/phase-0-prereg-amendment-3.md:89-95`). It is based on `docs/V1-CONTRACT.md` (owner draft). It is written in
 > the plain style of `docs/plain/STE-STYLE.md`. It adds no rule. If it differs from A9, A10, the V1 profile or the
-> contract, they apply and this page is wrong. Markers such as [R4] point to the references at the end. The 4 Dec
-> relying-party test will test this page; that test has not occurred [R27].
+> contract, they apply and this page is wrong. Markers such as [R4] point to the references at the end. The relying-party test of
+> 2026-12-02 tested the release 1 edition of this page (8 of 11 rows; `docs/tests/relying-party-2026-12/`) [R27].
 
 ## What Tessera can establish, and what it does not establish
 
@@ -116,9 +116,16 @@ are VALID. V1 gives no protection against this [R15].
 ## Before you check a receipt
 
 1. Get the verifier release from its publisher.
-2. Check the release signature with an independently authenticated production release key [R16][R17]. **This step
-   is not usable yet.** The production release key and the channels that publish its fingerprint are not yet fixed
-   (see "Open items in this draft" below). Until they are, no release is for a real decision.
+2. Check the release signatures with independently authenticated production release keys [R16][R17]. **From
+   release 2, a release carries two signatures, and both must verify:** one by the P-256 release key (fingerprint
+   `CADC 96CF 0023 55F8 E83F  E97F AFF8 0961 D825 035E`) and one by the SLH-DSA release key. Get each key's
+   fingerprint from the ORCID record and the Zenodo record, not from the release or from DNS. If they disagree,
+   stop. The first time you take release 2, use the procedure in `docs/release-2-FIRST-ACCEPTANCE.md` and its script
+   `service/verifier/release/first-accept.sh`, with your own tools. After that, the release tool's `acquire` checks
+   later releases. Release 1 has only the P-256 signature, so if you take release 1 by its own procedure, P-256 is
+   your only protection.
+   **The verifier is not on PyPI.** A package called `tessera-verify` there belongs to an unrelated project. Do not
+   `pip install` it. Get the verifier only as a signed release.
 3. Reject TEST keys. A release that is marked TEST is never for a real decision [R17].
 4. Do not trust a key that came with the release. A substituted release brings its own key [R17].
 5. Get all files of the receipt from the holder. The holder is the person who keeps a receipt.
@@ -154,7 +161,7 @@ different verdict [R21a].
 | a, g | An honest receipt, as the service shipped it. | VALID | Accept only this, under the conditions above: these bytes were given to the service, and they existed no later than chain time T. |
 | b | An attacker signs the content again with its own keys. The honest DNS and git evidence stays. | INVALID | Reject. |
 | c | Someone puts a receipt inside a second layer. | CANNOT VERIFY | Reject. |
-| d1 | Someone asks for a check with fewer checks than strict, then asks for the strict check of honest receipt a. | The verifier refuses the first request. The strict check gives VALID. | Accept only the result of the strict check. The refused request does not become VALID. |
+| d1 | Someone asks for a check with fewer checks than strict, then asks for the strict check of honest receipt a. | The first request is not answered VALID: the verifier gives `UNVERIFIABLE / OUT_OF_PROFILE` (exit 0). The strict check gives VALID. | Accept only the result of the strict check. The reduced request does not become VALID. |
 | d2 | An honest receipt without its git evidence. | CANNOT VERIFY | Reject. This is an honest receipt that V1 rejects. Ask the holder for the complete receipt. |
 | d3 | A copy with one attacker key in both slots. It has the honest DNS evidence and no git evidence. | INVALID | Reject. |
 | e, e′ | One key was revoked, before or after the issue time. | VALID | The receipt does not show that the key was not revoked. If your decision needs that, get other evidence. |
@@ -165,9 +172,11 @@ different verdict [R21a].
 
 Cases e, f and i′ have one hazard. The verdict is VALID, but the receipt does not answer your question [R22].
 
-## Open items in this draft
+## Open items
 
-- The release key and its fingerprint are not yet fixed. A TEST release key must never appear on this page [R23].
+- A TEST release key must never appear on this page [R23]. The SLH-DSA release key's fingerprint is published in
+  the ORCID and Zenodo records and the second leg's bootstrap record, not here: it is created after this page is
+  packaged.
 - The scenario wording follows the registered mapping. A10 narrowed T to chain time and the window to two
   comparisons; this page uses the narrowed meaning [R5][R6].
 - The registered text says the opening list is "verbatim" [R24]. The ruling asks for the list "nearly

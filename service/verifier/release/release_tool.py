@@ -67,7 +67,9 @@ FROZEN_CATALOG_SHA256 = "aaf4306fed070119022c8486219f5160dc869edaa929f323d962fbb
 V = "service/verifier/"
 SHA1DC = V + "vendor/sha1collisiondetection/"
 FILES = ["docs/V1-RELYING-PARTY.md", FROZEN_CATALOG, V + "README.md", V + "install.sh", V + "requirements.lock",
-         V + "release/release_tool.py"]
+         V + "release/release_tool.py",
+         "docs/release-2-FIRST-ACCEPTANCE.md", V + "release/first-accept.sh"]   # release 2: shipped for later reference;
+#   a first acceptance must use a copy obtained and read apart from the archive (A14.2(2)), never this one.
 DIRS = [V + "tessera_verify/", V + "vendor/"]
 EXCLUDE = {V + "tessera_verify/release_constants.py"}          # the source tree's unprovisioned copy
 REQUIRED = FILES + [V + "vendor/SHA1DC-PIN.md", V + "tessera_verify/__init__.py", V + "tessera_verify/cli.py",
