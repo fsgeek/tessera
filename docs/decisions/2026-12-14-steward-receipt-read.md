@@ -56,9 +56,19 @@ follows.
   destroyed the watcher's runtime pin (Manual, `eaebdc11...`) and emptied its `CLIENT_KEY_IDS`. That produced the four
   alarm mails at 01:32Z: three `UpdateFunctionConfiguration` calls and one `PutRuntimeManagementConfig` (Auto).
   **No harm:** every watcher run in the window started on `eaebdc11...`, which is still current, with 0 findings.
-- **Restored at about 02:0xZ** by a second apply, from `deployed.auto.tfvars` holding all six deployed values (recovered
+- **Restored at 03:08:32-38Z** (CloudTrail: `UpdateFunctionConfiguration`, `PutRuntimeManagementConfig`) by a second apply, from `deployed.auto.tfvars` holding all six deployed values (recovered
   from the pre-apply state, serial 111). The plan was "1 to add, 1 to change": the runtime pin, Manual on
   `eaebdc11...`, and `CLIENT_KEY_IDS` with both clients. State serial 118.
 - **Verified by the steward:** listing and reading `result/` work (one receipt's SHA-256 matched its name);
   `content/`, unscoped listing and DynamoDB are refused; metric filters and CloudTrail are readable. Watcher runs
   02:27-03:07Z were on the pinned runtime with 0 findings.
+- **2026-12-15 daily check (21:17Z) reported NEEDS-STEWARD; every item explained by CloudTrail**, all made by the
+  author's admin session:
+  - the D4 alarm (Yanantin's extra batch, 12-14 22:52Z; OK again at 12-15 14:33Z);
+  - 4 mails at 01:32Z: the first apply's 3 `UpdateFunctionConfiguration` and 1 `PutRuntimeManagementConfig`,
+    01:31:52-54Z;
+  - D7 `IAM_WRITE` at 01:37Z, and the one watcher finding: `PutRolePolicy` at 01:31:52Z, in us-east-1;
+  - 2 mails at 03:08Z: the restore.
+
+  CloudTrail lookups for IAM need `--region us-east-1`. Filter by `EventName`; the newest-first page fills with
+  `CreateLogStream`.
