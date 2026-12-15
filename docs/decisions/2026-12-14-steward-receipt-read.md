@@ -36,19 +36,9 @@ hold) and the account's CloudTrail management-event history (who did what and wh
 
 ## For the author
 
-```
-cd service/detect/infra
-V="-var alarm_email=aws-tessera@wamason.com -var watcher_zip=../../watcher/dist/watcher.zip \
-   -var results_bucket=tessera-v1-issuer-results-0241cd18c7441abb3eaab257e8 \
-   -var trail_bucket=tessera-v1-signer-kms-trail-13dedbd0aa681d7e13ea797992"
-terraform plan  $V    # expect ONLY aws_iam_role_policy.steward_read, in place: "1 to change"
-terraform apply $V
-```
-`alarm_email` must be the current subscription, `aws-tessera@wamason.com` (the group that includes
-`tessera-alarms@`; from the Terraform state). The four values are the deployed ones (Terraform state, 2026-12-15; the local watcher.zip hashes to the
-deployed `source_code_hash`). Any other `alarm_email` would make the plan change the SNS subscription: if the
-plan shows an `aws_sns_topic_subscription` change, stop. No `init -upgrade`, which keeps to the HashiCorp freeze (DEPLOY.md). Expect a D7 alarm pair for the IAM policy change.
-The steward explains it in the next daily report.
+Applied 2026-12-15 (see Progress). For any later change to this stack: `cd service/detect/infra && terraform plan`.
+The deployed values are in `deployed.auto.tfvars` beside the Terraform (kept out of git, loaded automatically), so no
+`-var` flags are needed. The plan must show only the change you intend.
 
 ## Then the steward
 
@@ -57,3 +47,18 @@ heights, and runs `release_tool.py pins` on `v1-2/trust.json`, which regenerates
 follows.
 
 **Reversal:** remove the two statements and apply.
+
+## Progress
+
+- **2026-12-15 01:32Z, applied, with an error of the steward's.** The command the steward gave passed only the four
+  *required* variables. Two others, `runtime_version_arn` and `client_api_key_ids`, default to empty but had been
+  deployed with real values (hand-passed; a deploy note said so, and the steward missed it). So the apply also
+  destroyed the watcher's runtime pin (Manual, `eaebdc11...`) and emptied its `CLIENT_KEY_IDS`. That produced the four
+  alarm mails at 01:32Z: three `UpdateFunctionConfiguration` calls and one `PutRuntimeManagementConfig` (Auto).
+  **No harm:** every watcher run in the window started on `eaebdc11...`, which is still current, with 0 findings.
+- **Restored at about 02:0xZ** by a second apply, from `deployed.auto.tfvars` holding all six deployed values (recovered
+  from the pre-apply state, serial 111). The plan was "1 to add, 1 to change": the runtime pin, Manual on
+  `eaebdc11...`, and `CLIENT_KEY_IDS` with both clients. State serial 118.
+- **Verified by the steward:** listing and reading `result/` work (one receipt's SHA-256 matched its name);
+  `content/`, unscoped listing and DynamoDB are refused; metric filters and CloudTrail are readable. Watcher runs
+  02:27-03:07Z were on the pinned runtime with 0 findings.
