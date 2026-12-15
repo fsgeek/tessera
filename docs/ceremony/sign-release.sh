@@ -9,18 +9,25 @@
 #   bash /tmp/s.sh restore SLH-1         bash /tmp/s.sh restore SLH-2
 #   bash /tmp/s.sh keygen NEXT           bash /tmp/s.sh copy NEXT-1     bash /tmp/s.sh copy NEXT-2
 #   bash /tmp/s.sh restore NEXT-1        bash /tmp/s.sh restore NEXT-2
+#   bash /tmp/s.sh inventory             (all four sticks once more, one at a time)
 #   bash /tmp/s.sh statement             bash /tmp/s.sh sign            bash /tmp/s.sh out
 #   bash /tmp/s.sh status                (any time: what has been done)
 #
 # Keys. YubiKey B: the P-256 release key CADC...035E (serial 39975596). SLH key: the new SLH-DSA-SHA2-256s release
 # key (second leg, A14 R3a). NEXT key: the pre-committed next SLH-DSA release key; only its fingerprint leaves.
 # A key's fingerprint is the lowercase hex SHA-256 of its DER SubjectPublicKeyInfo (A14 R5a).
-# Where secrets live. Each private key exists in this session's RAM (/tmp, tmpfs) and on two LUKS2 sticks of its
-# own (SLH-1, SLH-2; NEXT-1, NEXT-2), nowhere else. NEXT leaves RAM after its second restore test; SLH after
-# signing, before OUT is inserted. OUT receives public files only, and the script refuses any file holding
-# "PRIVATE KEY". A14.2 item 5: while the SLH key is in RAM, this host can read it, and while YubiKey B is inserted
-# and unlocked it can have the card sign bytes of its choosing. A compromised host could therefore take both
-# signatures at one sitting. Accepted for V1; mitigated by the live boot and the offline session, not eliminated.
+# Where secrets live. Each private key is written to this session's working directory /tmp/rel (RAM, tmpfs) and to
+# two LUKS2 sticks of its own (SLH-1, SLH-2; NEXT-1, NEXT-2). The NEXT key's file is removed from /tmp/rel after its
+# second restore, the SLH key's after signing, before OUT is inserted; removal is checked. Freed RAM is not
+# overwritten until shutdown, which is what ends the session's copies. OUT receives a fixed list of public files.
+# What a restore establishes: the stick with the recorded LUKS UUID was present with NO open mapping (locked), then
+# was unlocked during the step, and its key reproduces the fingerprint and makes a signature that verifies. It
+# cannot establish that a person typed the passphrase rather than a saved one being used: the sheet says to choose
+# "Forget password immediately". 'inventory' repeats this for all four sticks just before signing, so a stick that
+# was reformatted after its restore is caught (its old LUKS UUID is gone).
+# A14.2 item 5: while the SLH key is in RAM, this host can read it, and while YubiKey B is inserted and unlocked it
+# can have the card sign bytes of its choosing. A compromised host could therefore take both signatures at one
+# sitting. Accepted for V1; mitigated by the live boot and the offline session, not eliminated.
 # Dry run (start dryrun): the same steps with throwaway keys. Every stick label starts DRY- and every file written
 # to DRY-OUT starts DRYRUN-; a throwaway P-256 key made in memory replaces YubiKey B.
 set -u
@@ -36,38 +43,49 @@ M=/media/amnesia
 W=/tmp/rel
 STATE=$W/state
 INFILES="$NAME release_tool.py release.pub.asc reanchor.txt"
+IMG=/run/live/medium/live/filesystem.squashfs
+LABELS="SLH-1 SLH-2 NEXT-1 NEXT-2"
+WRITING=
 
-fail() { printf '\n==> FAIL: %s\n    Nothing has left this session. [PHOTO] this screen.\n\n' "$*"; exit 1; }
 quarantine() { printf '\n==> FAIL: %s\n==> OUT IS QUARANTINED: write QUARANTINE on it; nothing on it is used.\n\n' "$*"
                exit 1; }
+fail() { [ -n "$WRITING" ] && quarantine "$*"
+         printf '\n==> FAIL: %s\n    Nothing has left this session. [PHOTO] this screen.\n\n' "$*"; exit 1; }
 pass() { printf '\n==> PASS: %s\n\n' "$*"; exit 0; }
 say()  { printf '\n%s\n' "$*"; }
 ask()  { printf '\n%s Type yes: ' "$1"; read -r ok; [ "$ok" = yes ] || fail "not confirmed"; }
 g8()   { printf '%s' "$1" | sed 's/.\{8\}/& /g; s/ $//'; }
-sha()  { sha256sum "$1" | cut -d' ' -f1; }
+sha()  { local h; h=$(sha256sum < "$1") || return 1; h=${h%% *}; [[ $h =~ ^[0-9a-f]{64}$ ]] && printf '%s' "$h"; }
+shaf() { sha "$1" || fail "cannot hash $1"; }
 var()  { printf '%s' "$1" | tr -- '-' '_'; }
 tails_version() { head -1 /etc/amnesia/version 2>/dev/null || echo "not Tails"; }
+lsb()  { sudo lsblk "$@"; }                         # PROTOCOL-ISSUES 1: lsblk needs sudo on Tails
 mounted_at() { [ "$(findmnt -n -o TARGET --target "$1" 2>/dev/null)" = "$1" ]; }
-mount_id() { awk -v t="$1" '$5==t{print $1}' /proc/self/mountinfo | tail -1; }
-disk_of() { lsblk -nrso NAME,TYPE "$1" 2>/dev/null | awk '$2=="disk"{print $1; exit}'; }
-vol() { lsblk -ndo LABEL,UUID,FSTYPE "$(findmnt -n -o SOURCE --target "$1")" 2>/dev/null; }
-vol_uuid() { lsblk -ndo UUID "$(findmnt -n -o SOURCE --target "$1")" 2>/dev/null; }
+src_of() { findmnt -n -o SOURCE --target "$1"; }
+media_mounts() { findmnt -rn -o TARGET | grep "^$M/" | sort; }
+open_crypts() { lsb -nrpo NAME,TYPE | awk '$2=="crypt"{print $1}' | sort -u; }
+vol() { lsb -ndo LABEL,UUID,FSTYPE "$(src_of "$1")"; }
+vol_uuid() { lsb -ndo UUID "$(src_of "$1")"; }
+is_crypt() { [ "$(lsb -ndo TYPE "$(src_of "$1")")" = crypt ]; }
+luks_status() { sudo cryptsetup status "$(src_of "$1")"; }
 # The LUKS UUID of the encrypted stick mounted at $1 (the first non-crypt device under its mapper).
-luks_uuid() { lsblk -nrso NAME,TYPE,UUID "$(findmnt -n -o SOURCE --target "$1")" | awk '$2!="crypt"{print $3; exit}'; }
-is_crypt() { [ "$(lsblk -ndo TYPE "$(findmnt -n -o SOURCE --target "$1")")" = crypt ]; }
-luks_status() { sudo cryptsetup status "$(findmnt -n -o SOURCE --target "$1")"; }
+luks_uuid() { lsb -nrso NAME,TYPE,UUID "$(src_of "$1")" | awk '$2!="crypt"{print $3; exit}'; }
+# The LUKS partition carrying UUID $1, if present; and the open mappings over a device.
+luks_dev() { lsb -nrpo NAME,FSTYPE,UUID | awk -v u="$1" '$2=="crypto_LUKS" && $3==u {print $1; exit}'; }
+crypt_over() { lsb -nrpo NAME,TYPE "$1" | awk '$2=="crypt"{print $1}'; }
+remount_ro() { sudo mount -o remount,ro "$1" && findmnt -n -o OPTIONS --target "$1" | grep -q '^ro\(,\|$\)'; }
 rt() { python3 -I -B - "$W/release_tool.py" "$@"; }   # runs a heredoc with release_tool imported as rt
 
 save() {
   local k
-  { for k in MODE T0 INPUT_UUID ARCH_SHA SLH_FP NEXT_FP STMT_SHA SIGNER SIGNED OUTDONE \
-             C_SLH_1 C_SLH_2 C_NEXT_1 C_NEXT_2 MID_SLH_1 MID_SLH_2 MID_NEXT_1 MID_NEXT_2 \
-             R_SLH_1 R_SLH_2 R_NEXT_1 R_NEXT_2; do printf '%s=%q\n' "$k" "${!k:-}"; done; } > "$STATE.new" \
-    && mv "$STATE.new" "$STATE" || fail "could not save state to $STATE"
+  { for k in MODE T0 INPUT_UUID ARCH_SHA SLH_FP NEXT_FP STMT_SHA SIGNER SIGNED OUTDONE INV \
+             C_SLH_1 C_SLH_2 C_NEXT_1 C_NEXT_2 R_SLH_1 R_SLH_2 R_NEXT_1 R_NEXT_2; do
+      printf '%s=%q\n' "$k" "${!k:-}"; done; } > "$STATE.new" && mv "$STATE.new" "$STATE" \
+    || fail "could not save state to $STATE"
 }
 load() {
   [ -f "$STATE" ] || fail "no session: run 'start' first"
-  . "$STATE"; paths; session_checks
+  . "$STATE"; paths; sudo -v || fail "sudo (the administration password) is needed"; session_checks
   export GNUPGHOME=$W/gnupg
 }
 paths() {
@@ -75,33 +93,91 @@ paths() {
   else P=; F=; IN=$M/INPUT; OUT=$M/OUT; fi
 }
 session_checks() {
-  local i src d
-  for i in /sys/class/net/*; do
-    [ -e "$i/device" ] || continue
-    [ "$(cat "$i/operstate")" = down ] || fail "network interface $(basename "$i") is not down: Offline Mode?"
+  local i src d t ifs
+  ifs=$(ls /sys/class/net) || fail "cannot list network interfaces"
+  for i in $ifs; do
+    [ -e "/sys/class/net/$i/device" ] || continue
+    [ "$(cat "/sys/class/net/$i/operstate")" = down ] || fail "network interface $i is not down: Offline Mode?"
   done
-  [ -z "$(ip route show default)$(ip -6 route show default)" ] || fail "a default route exists"
+  r4=$(ip route show default) && r6=$(ip -6 route show default) || fail "cannot read the routing table"
+  [ -z "$r4$r6" ] || fail "a default route exists"
   [ "$(awk 'NR>1 && $1 !~ /^\/dev\/zram/' /proc/swaps | wc -l)" -eq 0 ] || fail "non-zram swap is active"
   for src in $(findmnt -rn -o SOURCE | sed 's/\[.*//' | grep '^/dev/' | sort -u); do
-    d=$(disk_of "$src"); [ -n "$d" ] || continue
-    [ "$(lsblk -ndo TRAN "/dev/$d")" = usb ] || fail "$src is mounted and is not a USB stick (internal disk?)"
+    t=$(lsb -ndo TYPE "$src") || fail "cannot read the type of $src (sudo lsblk)"
+    [ "$t" = loop ] && continue                      # Tails' own image, on the Tails stick
+    d=$(lsb -nrso NAME,TYPE "$src" | awk '$2=="disk"{print $1; exit}')
+    [ -n "$d" ] || fail "cannot find the disk under mounted $src"
+    [ "$(lsb -ndo TRAN "/dev/$d")" = usb ] || fail "$src is mounted and is not a USB stick (internal disk?)"
   done
   [ ! -e "$W" ] || [ "$(findmnt -n -o FSTYPE --target "$W")" = tmpfs ] || fail "$W is not in memory"
 }
-need_key_label() {   # $1 as typed (SLH-1 ...) -> K (SLH|NEXT), L (label on the stick), X (state suffix)
+# expect_media [MOUNTPOINT]: exactly that mount (or none) under /media/amnesia, and open encrypted mappings only
+# under it: no forgotten unlocked key stick, no extra stick.
+expect_media() {
+  local want="${1:-}" got oc
+  got=$(media_mounts); [ "$got" = "$want" ] || fail "mounted under $M: '${got//$'\n'/ }'; expected '${want:-nothing}'. Eject the others"
+  oc=$(open_crypts) || fail "cannot list encrypted mappings"
+  if [ -n "$want" ] && is_crypt "$want"; then
+    [ "$oc" = "$(src_of "$want")" ] || fail "another encrypted volume is unlocked: lock it in Disks"
+  else
+    [ -z "$oc" ] || fail "an encrypted volume is unlocked ($oc): lock it in Disks"
+  fi
+}
+need_key_label() {   # $1 as typed (SLH-1 ...) -> K (SLH|NEXT), L (label on the stick), X (state suffix), D (mount)
   case "${1:-}" in SLH-1|SLH-2) K=SLH;; NEXT-1|NEXT-2) K=NEXT;; *) fail "say SLH-1, SLH-2, NEXT-1 or NEXT-2";; esac
   L=$P$1; X=$(var "$1"); D=$M/$L
 }
 # The fingerprint of an SLH-DSA-SHA2-256s DER public key file; returns 1 if it is not one (callers then fail).
-fp_of() { local h; h=$(od -An -v -tx1 "$1" | tr -d ' \n'); [ "${#h}" -eq 164 ] && [ "${h#"$SPKI_PREFIX"}" != "$h" ] \
-            && sha "$1"; }
+fp_of() { local h; h=$(od -An -v -tx1 "$1" | tr -d ' \n') || return 1
+          [ "${#h}" -eq 164 ] && [ "${h#"$SPKI_PREFIX"}" != "$h" ] && sha "$1"; }
 slh_sign()   { openssl pkeyutl -sign -rawin -inkey "$1" -in "$2" -out "$3" || fail "SLH-DSA signing failed"; }
 slh_verify() { openssl pkeyutl -verify -pubin -keyform DER -inkey "$1" -rawin -in "$2" -sigfile "$3"; }
+gone() { shred -u "$1" 2>/dev/null || rm -f "$1"; [ ! -e "$1" ] || fail "could not remove $1"; }
+
+# unlock_fresh L D UUID: the stick must be present and LOCKED, then the operator unlocks it; it ends mounted
+# read-only at D, its LUKS UUID equal to UUID.
+unlock_fresh() {
+  local l=$1 d=$2 u=$3 dev
+  expect_media
+  dev=$(luks_dev "$u")
+  [ -n "$dev" ] || fail "the stick written as $l (LUKS UUID $u) is not inserted. Insert it; do NOT unlock it yet"
+  [ -z "$(crypt_over "$dev")" ] || fail "$l is already unlocked: in Disks, select it and press the lock button; run this step again"
+  say "$l is inserted and LOCKED (LUKS UUID $u)."
+  say "Now unlock it in Files: type its passphrase, choose 'Forget password immediately'. Then press Enter."
+  read -r _
+  [ -n "$(crypt_over "$dev")" ] && mounted_at "$d" || fail "$l is not unlocked and open in Files at $d"
+  [ "$(luks_uuid "$d")" = "$u" ] || fail "the volume open at $d is not the stick written as $l"
+  expect_media "$d"
+  remount_ro "$d" || fail "could not make $l read-only"
+  echo "  $l unlocked by you just now, mounted read-only"
+}
+# check_copy K D: the key on the open stick at D reproduces K's fingerprint and signs; prints the fingerprint.
+check_copy() {
+  local k=$1 d=$2 want t got v
+  want=$([ "$k" = SLH ] && echo "$SLH_FP" || echo "$NEXT_FP")
+  t=$(mktemp -d "$W/restore.XXXXXX") || fail "mktemp"
+  cp "$d/key.pem" "$t/key.pem" || fail "read key.pem"
+  openssl pkey -in "$t/key.pem" -pubout -outform DER -out "$t/pub.der" 2>/dev/null || fail "key.pem does not load"
+  got=$(fp_of "$t/pub.der") || fail "the stick's key is not an $ALG key"
+  [ "$got" = "$want" ] && [ "$(shaf "$d/key.pub.der")" = "$want" ] || fail "the stick does not reproduce the $k fingerprint"
+  echo "check $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$t/m"
+  slh_sign "$t/key.pem" "$t/m" "$t/m.sig"
+  v=$(slh_verify "$t/pub.der" "$t/m" "$t/m.sig")
+  [ "$v" = "Signature Verified Successfully" ] && [ "$(wc -c < "$t/m.sig")" -eq $SLH_LEN ] || fail "test signature"
+  gone "$t/key.pem"; rm -rf "$t"; [ ! -e "$t" ] || fail "could not remove $t"
+  echo "  fingerprint $(g8 "$got")"
+  echo "  test signature: $SLH_LEN bytes, openssl: $v"
+}
+wait_removed() {   # $1 label, $2 LUKS UUID: the operator ejects and removes the stick
+  say "Eject $1 in Files, remove it, put it in the DONE place. Then press Enter."; read -r _
+  [ -z "$(luks_dev "$2")" ] || fail "$1 is still inserted"
+}
 
 # ---- platform: the image's tools (Part 1 on the networked boot; again inside 'start') ----
 platform_checks() {   # $1: release_tool.py to take the OpenSSL known-answer check from
-  local t v
+  local t v ih
   echo "  Tails:   $(tails_version)"
+  if [ -r "$IMG" ]; then ih=$(shaf "$IMG"); echo "  image:   sha256 $(g8 "$ih")"; else echo "  image:   not a live boot ($IMG absent)"; fi
   echo "  kernel:  $(uname -r)"
   echo "  python:  $(python3 --version 2>&1)"
   echo "  gpg:     $(gpg --version | head -1)"
@@ -127,15 +203,17 @@ EOF
 step_platform() {
   [ -s "${1:-}" ] || fail "say: platform PATH-TO-release_tool.py"
   say "Platform check (nothing is kept):"; platform_checks "$1"
-  pass "platform. Compare the Tails line with your sheet."
+  pass "platform. Compare the Tails and image lines with your sheet."
 }
 
 # ---- start: INPUT into memory, checks, INPUT out ----
 step_start() {
+  local f
   case "${1:-}" in sign|dryrun) MODE=$1;; *) fail "say: start sign   (the dry run: start dryrun)";; esac
   [ -e "$W" ] && fail "$W exists: this is not a fresh session; shut down and start again"
-  paths; session_checks
+  paths; sudo -v || fail "sudo (the administration password) is needed"; session_checks
   mounted_at "$IN" || fail "$IN is not mounted: open the stick named ${IN##*/} in Files"
+  expect_media "$IN"
   for f in $INFILES; do [ -s "$IN/$f" ] || fail "${IN##*/} must hold $INFILES"; done
   INPUT_UUID=$(vol_uuid "$IN"); [ -n "$INPUT_UUID" ] || fail "cannot read ${IN##*/}'s UUID"
   mkdir "$W" && chmod 700 "$W" || fail "mkdir $W"
@@ -144,7 +222,7 @@ step_start() {
   mkdir -m 700 "$W/gnupg"; export GNUPGHOME=$W/gnupg
   T0=$(date -u +%Y-%m-%dT%H:%M:%SZ); save
   say "1. The files now in memory. Compare each with the value printed at this step on your sheet:"
-  for f in $INFILES; do printf '  %s\n    %s\n' "$f" "$(g8 "$(sha "$W/$f")")"; done
+  for f in $INFILES; do printf '  %s\n    %s\n' "$f" "$(g8 "$(shaf "$W/$f")")"; done
   ask "Every value equals the sheet's?"
   say "2. The stick:"; echo "  ${IN##*/}: $(vol "$IN")"
   ask "Its UUID is the one you wrote in Part 1?"
@@ -175,12 +253,13 @@ assert b'<FILL' not in t, 'a value is still to be filled in'
 print('  ASCII, %d lines, each of @KIND@ @SLH@ @NEXT@ exactly once' % t.count(b'\n'))
 EOF
   say "6. Platform:"; platform_checks "$W/release_tool.py"
-  ARCH_SHA=$(sha "$W/$NAME"); save
+  ARCH_SHA=$(shaf "$W/$NAME"); save
   pass "start ($MODE). Archive $(g8 "$ARCH_SHA")"
 }
 
 # ---- keys ----
 step_keygen() {
+  local fp
   load; K=${1:-}
   case "$K" in
     SLH)  [ -z "$SLH_FP" ] || fail "the SLH key was already generated in this session";;
@@ -189,6 +268,7 @@ step_keygen() {
     *) fail "say: keygen SLH   or: keygen NEXT";;
   esac
   [ -n "$ARCH_SHA" ] || fail "run start first"
+  expect_media
   say "Generating the $K key ($ALG) in memory:"
   openssl genpkey -algorithm "$ALG" -out "$W/$K.key.pem" || fail "key generation"
   openssl pkey -in "$W/$K.key.pem" -pubout -outform DER -out "$W/$K.pub.der" || fail "public key"
@@ -204,67 +284,81 @@ step_keygen() {
 }
 
 step_copy() {
+  local c u fp st f x
   load; need_key_label "${1:-}"
   [ -s "$W/$K.key.pem" ] || fail "no $K key in memory: run 'keygen $K' first"
   c=C_$X; [ -z "${!c}" ] || fail "$L was already written in this session"
   mounted_at "$D" || fail "$D is not mounted. In Disks: Format Disk, then +, Ext4, Password protect volume (LUKS), name $L"
+  expect_media "$D"
   is_crypt "$D" || fail "$L is not an encrypted (LUKS) volume"
-  say "LUKS ([PHOTO]; sudo asks the administration password):"
+  say "LUKS ([PHOTO]):"
   st=$(luks_status "$D") || fail "cryptsetup status"
   echo "$st" | grep -E ' type:| cipher:| device:'
   echo "$st" | grep -q 'type: *LUKS2' || fail "$L is not LUKS2"
   u=$(luks_uuid "$D"); [ -n "$u" ] || fail "cannot read $L's LUKS UUID"
-  [ -z "$(ls -A "$D" | grep -vx lost+found)" ] || fail "$L is not empty: format it again"
+  for x in $LABELS; do x=C_$(var "$x"); [ "${!x}" != "$u" ] || fail "this LUKS UUID was already recorded for another stick"; done
+  f=$(ls -A "$D") || fail "cannot list $L"
+  [ -z "$(echo "$f" | grep -vx lost+found)" ] || fail "$L is not empty: format it again"
   cp "$W/$K.key.pem" "$D/key.pem" && cp "$W/$K.pub.der" "$D/key.pub.der" || fail "could not write to $L"
   fp=$([ "$K" = SLH ] && echo "$SLH_FP" || echo "$NEXT_FP")
   printf 'Tessera %s key (%s), written %s\nfingerprint (SHA-256 of key.pub.der) %s\n' \
     "$K" "$ALG" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$fp" > "$D/fingerprint.txt" || fail "write fingerprint.txt"
   sync || fail "sync"
   cmp -s "$D/key.pem" "$W/$K.key.pem" && cmp -s "$D/key.pub.der" "$W/$K.pub.der" || fail "$L does not read back equal"
-  printf -v "$c" '%s' "$u"; printf -v "MID_$X" '%s' "$(mount_id "$D")"; save
+  printf -v "$c" '%s' "$u"; save
   ls -l "$D"
   echo "  $L LUKS UUID: $u"
-  pass "copy $L. Eject $L in Files and remove it."
+  pass "copy $L. Eject $L in Files, remove it, put it in the DONE place."
 }
 
 step_restore() {
+  local c r
   load; need_key_label "${1:-}"
-  c=C_$X; m=MID_$X; r=R_$X
+  c=C_$X; r=R_$X
   [ -n "${!c}" ] || fail "$L has not been written in this session: run 'copy ${L#"$P"}' first"
   [ -z "${!r}" ] || fail "$L has already passed its restore test"
-  mounted_at "$D" || fail "$D is not mounted: insert it and unlock it in Files (its passphrase)"
-  is_crypt "$D" || fail "$L is not a LUKS volume"
-  [ "$(luks_uuid "$D")" = "${!c}" ] || fail "this is not the stick written as $L (LUKS UUID differs)"
-  [ "$(mount_id "$D")" != "${!m}" ] || fail "$L has not been ejected since it was written: eject it, then unlock it again"
-  want=$([ "$K" = SLH ] && echo "$SLH_FP" || echo "$NEXT_FP")
-  T=$(mktemp -d "$W/restore.XXXXXX") || fail "mktemp"
-  cp "$D/key.pem" "$T/key.pem" || fail "read key.pem from $L"
-  openssl pkey -in "$T/key.pem" -pubout -outform DER -out "$T/pub.der" 2>/dev/null || fail "$L's key.pem does not load"
-  got=$(fp_of "$T/pub.der") || fail "$L's key is not an $ALG key"
-  [ "$got" = "$want" ] && [ "$(sha "$D/key.pub.der")" = "$want" ] || fail "$L does not reproduce the $K fingerprint"
-  echo "restore test $L $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$T/m"
-  slh_sign "$T/key.pem" "$T/m" "$T/m.sig"
-  v=$(slh_verify "$T/pub.der" "$T/m" "$T/m.sig")
-  [ "$v" = "Signature Verified Successfully" ] && [ "$(wc -c < "$T/m.sig")" -eq $SLH_LEN ] || fail "test signature"
-  rm -rf "$T"
-  printf -v "$r" 1; save
-  say "Restored from $L ([PHOTO]):"
-  echo "  fingerprint $(g8 "$got")"
-  echo "  test signature: $SLH_LEN bytes, openssl: $v"
+  unlock_fresh "$L" "$D" "${!c}"
+  say "Restoring from $L ([PHOTO]):"
+  check_copy "$K" "$D"
+  printf -v "$r" '%s' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if [ "$K" = NEXT ] && [ -n "$R_NEXT_1" ] && [ -n "$R_NEXT_2" ]; then
-    shred -u "$W/NEXT.key.pem" 2>/dev/null || rm -f "$W/NEXT.key.pem"; rm -f "$W/NEXT.pub.der"
-    [ ! -e "$W/NEXT.key.pem" ] || fail "could not remove the NEXT key from memory"
-    echo "  The NEXT key has left memory: only NEXT-1, NEXT-2 hold it; only its fingerprint goes further."
+    gone "$W/NEXT.key.pem"; gone "$W/NEXT.pub.der"
+    echo "  The NEXT key's file is removed from this session's working directory."
   fi
-  pass "restore $L. Eject $L in Files and remove it."
+  save
+  wait_removed "$L" "${!c}"
+  pass "restore $L"
+}
+
+# ---- inventory: all four copies once more, just before anything is signed (Codex r1 H2) ----
+step_inventory() {
+  local x l k d u
+  load
+  for x in R_SLH_1 R_SLH_2 R_NEXT_1 R_NEXT_2; do [ -n "${!x}" ] || fail "all four restore tests come first"; done
+  [ -z "$INV" ] || fail "the inventory was already done"
+  [ ! -e "$W/NEXT.key.pem" ] || fail "the NEXT key is still in memory"
+  for l in $LABELS; do
+    case "$l" in SLH*) k=SLH;; *) k=NEXT;; esac
+    x=C_$(var "$l"); u=${!x}; d=$M/$P$l
+    say "=== $P$l: take it from the DONE place and insert it (do not unlock it yet). Then press Enter."; read -r _
+    unlock_fresh "$P$l" "$d" "$u"
+    check_copy "$k" "$d"
+    wait_removed "$P$l" "$u"
+  done
+  INV=$(date -u +%Y-%m-%dT%H:%M:%SZ); save
+  say "All four copies are present, each with its recorded LUKS UUID, each reproducing its fingerprint ([PHOTO])."
+  pass "inventory"
 }
 
 # ---- the re-anchoring statement, signed by the SLH key ----
 step_statement() {
+  local kind STMT v
   load
-  for x in R_SLH_1 R_SLH_2 R_NEXT_1 R_NEXT_2; do [ -n "${!x}" ] || fail "all four restore tests come first"; done
+  [ -n "$INV" ] || fail "run 'inventory' first"
   [ -z "$STMT_SHA" ] || fail "the statement was already signed in this session"
+  expect_media
   kind=PRODUCTION; [ "$MODE" = dryrun ] && kind="DRY RUN, THROWAWAY KEYS, NOT A TESSERA STATEMENT"
+  rm -f "$W/statement.txt"
   python3 -I -B - "$W/reanchor.txt" "$W/statement.txt" "$kind" "$SLH_FP" "$NEXT_FP" <<'EOF' || fail "statement"
 import sys
 t = open(sys.argv[1], 'rb').read()
@@ -275,7 +369,7 @@ EOF
   say "The statement, exactly the bytes signed ([PHOTO] the whole screen; scroll if needed):"
   echo "------------------------------------------------------------------------"; cat "$W/statement.txt"
   echo "------------------------------------------------------------------------"
-  STMT=$(sha "$W/statement.txt"); echo "  sha256 $(g8 "$STMT")"
+  STMT=$(shaf "$W/statement.txt"); echo "  sha256 $(g8 "$STMT")"
   ask "It reads as the template you read in Part 1, with the SLH and NEXT fingerprints you photographed?"
   slh_sign "$W/SLH.key.pem" "$W/statement.txt" "$W/statement.txt.slhdsa.sig"
   v=$(slh_verify "$W/SLH.pub.der" "$W/statement.txt" "$W/statement.txt.slhdsa.sig")
@@ -284,17 +378,19 @@ EOF
   STMT_SHA=$STMT; save
   say "Signed by the SLH key ([PHOTO]):"
   echo "  statement sha256 $(g8 "$STMT")"
-  echo "  signature sha256 $(g8 "$(sha "$W/statement.txt.slhdsa.sig")")"
+  echo "  signature sha256 $(g8 "$(shaf "$W/statement.txt.slhdsa.sig")")"
   echo "  signature $SLH_LEN bytes; openssl: $v"
   pass "statement"
 }
 
 # ---- both release signatures over the one in-memory copy of the archive ----
 step_sign() {
+  local A serial card t H vs rc v
   load
   [ -n "$STMT_SHA" ] || fail "run 'statement' first"
   [ -z "$SIGNED" ] || fail "already signed in this session"
-  [ "$(sha "$W/$NAME")" = "$ARCH_SHA" ] || fail "the archive in memory changed since start"
+  expect_media
+  [ "$(shaf "$W/$NAME")" = "$ARCH_SHA" ] || fail "the archive in memory changed since start"
   A=$W/$NAME
   if [ "$MODE" = sign ]; then
     ask "Paper, ORCID and screen all read CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E?"
@@ -338,10 +434,11 @@ print('  P-256 RULE O PASS, signer', rt.groups(i))
 EOF
   H=$(mktemp -d "$W/verify.XXXXXX") || fail "mktemp"
   gpg --homedir "$H" --import "$W/p256.pub" 2>/dev/null || fail "verification keyring"
-  vs=$(gpg --homedir "$H" --status-fd 1 --verify "$A.sig" "$A" 2>/dev/null | awk '$2=="VALIDSIG"{print $3, $12}')
+  gpg --homedir "$H" --status-file "$H/status" --verify "$A.sig" "$A" 2>/dev/null; rc=$?
+  vs=$(awk '$2=="VALIDSIG"{print $3, $12}' "$H/status") || fail "cannot read gpg's status"
   gpgconf --homedir "$H" --kill all 2>/dev/null; rm -rf "$H"
-  [ "$vs" = "$SIGNER $SIGNER" ] || fail "gpg does not verify the P-256 signature with only that key ($vs)"
-  echo "  P-256 VERIFIED by gpg with a keyring holding only $(echo "$SIGNER" | sed 's/.\{4\}/& /g')"
+  [ "$rc" -eq 0 ] && [ "$vs" = "$SIGNER $SIGNER" ] || fail "gpg does not verify the P-256 signature with only that key (exit $rc, $vs)"
+  echo "  P-256 VERIFIED by gpg (exit 0) with a keyring holding only that key"
   v=$(slh_verify "$W/SLH.pub.der" "$A" "$A.slhdsa.sig"); echo "  SLH-DSA openssl: $v"
   [ "$v" = "Signature Verified Successfully" ] || fail "the SLH-DSA signature does not verify"
   rt "$A" "$A.slhdsa.sig" "$W/SLH.pub.der" "$SLH_FP" <<'EOF' || fail "the SLH-DSA signature fails R3a"
@@ -351,69 +448,77 @@ r = lambda p: open(p, 'rb').read()
 rt.verify_slh(r(sys.argv[2]), r(sys.argv[3]), r(sys.argv[4]), sys.argv[5])
 print('  SLH-DSA R3a PASS: %d bytes, key hashes to the fingerprint, verified' % len(r(sys.argv[3])))
 EOF
-  [ "$(sha "$A")" = "$ARCH_SHA" ] || fail "the archive changed during signing"
-  shred -u "$W/SLH.key.pem" 2>/dev/null || rm -f "$W/SLH.key.pem"
-  [ ! -e "$W/SLH.key.pem" ] || fail "could not remove the SLH key from memory"
+  [ "$(shaf "$A")" = "$ARCH_SHA" ] || fail "the archive changed during signing"
+  gone "$W/SLH.key.pem"
   SIGNED=1; save
-  say "Both signatures, over archive $(g8 "$ARCH_SHA") ([PHOTO]):"
-  echo "  P-256 .sig          $(g8 "$(sha "$A.sig")")"
-  echo "  SLH-DSA .slhdsa.sig $(g8 "$(sha "$A.slhdsa.sig")")  ($(wc -c < "$A.slhdsa.sig") bytes)"
-  echo "  The SLH key has left memory: only SLH-1, SLH-2 hold it."
+  say "Both signatures ([PHOTO]), over the archive"
+  echo "  $(g8 "$ARCH_SHA")"
+  echo "  P-256 .sig          $(g8 "$(shaf "$A.sig")")"
+  echo "  SLH-DSA .slhdsa.sig $(g8 "$(shaf "$A.slhdsa.sig")")  ($(wc -c < "$A.slhdsa.sig") bytes)"
+  echo "  The SLH key's file is removed from this session's working directory."
   pass "sign. Next: format OUT, then: out"
 }
 
 # ---- OUT: public files only, read back ----
 step_out() {
+  local u S A SLHPUB FILES f g x c r
   load
   [ -n "$SIGNED" ] || fail "run 'sign' first"
   [ -z "$OUTDONE" ] || fail "OUT was already written"
-  [ ! -e "$W/SLH.key.pem" ] && [ ! -e "$W/NEXT.key.pem" ] || fail "a private key is still in memory"
+  [ -z "$(find "$W" -name '*.pem' -print -quit)" ] || fail "a private key file is still in $W"
   mounted_at "$OUT" || fail "$OUT is not mounted: format the stick FAT, volume name ${OUT##*/}, open it in Files"
-  [ -z "$(ls -A "$OUT")" ] || fail "${OUT##*/} is not empty: format it again"
+  expect_media "$OUT"
+  f=$(ls -A "$OUT") || fail "cannot list ${OUT##*/}"; [ -z "$f" ] || fail "${OUT##*/} is not empty: format it again"
   u=$(vol_uuid "$OUT"); [ -n "$u" ] && [ "$u" != "$INPUT_UUID" ] || fail "OUT's UUID is empty or equals INPUT's"
   say "The stick:"; echo "  ${OUT##*/}: $(vol "$OUT")"
   ask "This is the stick you just formatted as ${OUT##*/}?"
-  S=$W/out; mkdir "$S" || fail "mkdir"
+  S=$W/out; rm -rf "$S"; mkdir "$S" || fail "mkdir"
   A=$W/$NAME; SLHPUB=${F}release-slhdsa-$SLH_FP.pub.der
   cp "$A.sig" "$S/$F$NAME.sig" && cp "$A.slhdsa.sig" "$S/$F$NAME.slhdsa.sig" && cp "$W/SLH.pub.der" "$S/$SLHPUB" \
     && cp "$W/statement.txt" "$S/${F}reanchor-statement.txt" \
     && cp "$W/statement.txt.slhdsa.sig" "$S/${F}reanchor-statement.txt.slhdsa.sig" || fail "staging"
-  [ "$MODE" = dryrun ] && { cp "$W/p256.pub" "$S/${F}p256.pub.pgp" || fail "staging"; }
+  if [ "$MODE" = dryrun ]; then cp "$W/p256.pub" "$S/${F}p256.pub.pgp" || fail "staging"; fi
   { [ "$MODE" = dryrun ] && echo "DRY RUN: THROWAWAY KEYS. NOTHING HERE IS A TESSERA RELEASE OR STATEMENT."
     echo "mode $MODE"; echo "tails $(tails_version)"; echo "started $T0"; echo "finished $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     gpg --version | head -1; openssl version
     echo "p256 signer $SIGNER"
     echo "slh key $ALG sha256(DER SPKI) $SLH_FP"
     echo "next key $ALG sha256(DER SPKI) $NEXT_FP"
-    for x in SLH_1 SLH_2 NEXT_1 NEXT_2; do c=C_$x; echo "copy $P$(echo "$x" | tr _ -) LUKS2 UUID ${!c}"; done
+    for x in SLH_1 SLH_2 NEXT_1 NEXT_2; do c=C_$x; r=R_$x
+      echo "copy $P$(echo "$x" | tr _ -) LUKS2 UUID ${!c} restore PASS ${!r} inventory PASS $INV"; done
     echo "$ARCH_SHA  $NAME"
     (cd "$S" && sha256sum -- *); } > "$W/record.tmp" && mv "$W/record.tmp" "$S/${F}record.txt" || fail "record.txt"
-  grep -l 'PRIVATE KEY' "$S"/* && fail "a staged file holds a private key: nothing written to OUT"
-  FILES=$(cd "$S" && ls -A | sort)
+  grep -l 'PRIVATE KEY' "$S"/*; g=$?
+  [ "$g" -eq 1 ] || fail "a staged file holds a private key, or grep failed (exit $g): nothing written to OUT"
+  FILES=$(cd "$S" && ls -A | sort) || fail "cannot list the staging"
+  WRITING=1; trap 'quarantine "interrupted while writing OUT"' INT TERM HUP
   for f in $FILES; do cp "$S/$f" "$OUT/$f" || quarantine "could not write $f"; done
   sync || quarantine "sync failed"
   for f in $FILES; do cmp -s "$OUT/$f" "$S/$f" || quarantine "OUT's $f does not read back equal"; done
-  [ "$(ls -A "$OUT" | sort)" = "$FILES" ] || quarantine "OUT holds other files"
+  g=$(ls -A "$OUT" | sort) || quarantine "could not list OUT"
+  [ "$g" = "$FILES" ] || quarantine "OUT holds other files"
   OUTDONE=1; save
   say "OUT ([PHOTO]):"; (cd "$OUT" && sha256sum $FILES) || quarantine "could not hash OUT"
-  pass "out ($MODE). Shut down; remove ${OUT##*/} once the screen is dark."
+  trap - INT TERM HUP
+  pass "out ($MODE). Now your own check of ${OUT##*/} (the sheet's next step); only then shut down."
 }
 
 step_status() {
+  local x c r
   [ -f "$STATE" ] || { echo "no session yet"; exit 0; }
   . "$STATE"; paths
   echo "mode $MODE, started $T0; archive ${ARCH_SHA:0:8}...${ARCH_SHA:56:8}"
   echo "SLH ${SLH_FP:-not generated}"; echo "NEXT ${NEXT_FP:-not generated}"
   for x in SLH_1 SLH_2 NEXT_1 NEXT_2; do c=C_$x; r=R_$x
-    echo "  $P$(echo "$x" | tr _ -): written ${!c:-no}, restored ${!r:+yes}"; done
-  echo "statement ${STMT_SHA:-not signed}; release signed ${SIGNED:+yes}; OUT written ${OUTDONE:+yes}"
+    echo "  $P$(echo "$x" | tr _ -): written ${!c:-no}, restored ${!r:-no}"; done
+  echo "inventory ${INV:-no}; statement ${STMT_SHA:-not signed}; release signed ${SIGNED:-no}; OUT written ${OUTDONE:-no}"
 }
 
 # ---- dispatch ----
 case "${1:-}" in
   platform) step_platform "${2:-}";; start) step_start "${2:-}";; keygen) step_keygen "${2:-}";;
-  copy) step_copy "${2:-}";; restore) step_restore "${2:-}";; statement) step_statement;;
-  sign) step_sign;; out) step_out;; status) step_status;;
-  *) echo "steps: platform RT | start sign|dryrun | keygen SLH|NEXT | copy L | restore L | statement | sign | out | status"
+  copy) step_copy "${2:-}";; restore) step_restore "${2:-}";; inventory) step_inventory;;
+  statement) step_statement;; sign) step_sign;; out) step_out;; status) step_status;;
+  *) echo "steps: platform RT | start sign|dryrun | keygen SLH|NEXT | copy L | restore L | inventory | statement | sign | out | status"
      exit 2;;
 esac

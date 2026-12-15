@@ -16,14 +16,18 @@ used and is not brought to the table.**
 This is the production sitting's sheet, step for step and in the same order, with three differences: the offline
 session starts with `start dryrun`; a throwaway P-256 key made in memory stands in for YubiKey B; and every stick
 name begins `DRY-`, and every file written to DRY-OUT begins `DRYRUN-`. It checks the Tails image (OpenSSL 3.5 or
-later with SLH-DSA), SLH-DSA key generation, two encrypted copies of each key and a restore from each, the NEXT key,
-the re-anchoring statement and both signatures; then the owner runs the published first acceptance and `acquire`
-on what you made (Part 3). It is also where you **read and approve release 2's change list** on the Pangolin's
-screen; the production sitting compares against what you approve here (A14.3: a rehearsal on the exact live-boot
-image).
+later with SLH-DSA), SLH-DSA key generation, two encrypted copies of each key and a restore from each, the inventory
+of all four, the NEXT key, the re-anchoring statement and both signatures; then the owner runs the published first
+acceptance and `acquire` on what you made (Part 3). It is also where you **read and approve release 2's change
+list** on the Pangolin's screen; the production sitting compares against what you approve here (A14.3: a rehearsal
+on the exact live-boot image). The one production branch it cannot rehearse is YubiKey B itself (its code is
+release 1's, used on 2026-11-29).
 
 **Time:** Part 0 (gazelle) about 30 minutes; Part 1 about 60, plus about 2 hours reading the change list; Part 2
-about 90 (six sticks, one at a time); Part 3 (the owner, on the NUC) about 15.
+about 2 hours; Part 3 (the owner, on the NUC) about 15 minutes.
+
+**This printout** is a `.filled.md` file written by `docs/ceremony/release-v1-2-values.sh` from the source commit
+below; it computes every value, and nothing on it was typed by hand.
 
 **Keep this sheet outside the release tree.** Checking out the source commit rewinds the repository's copy of this
 file. Part 1 copies it to `~/sheet.md` before the checkout; copy and paste only from that copy, after comparing it
@@ -36,7 +40,7 @@ with this printout.
 | **gazelle** (hostname `pop-os`) | Part 0 only: two network checks over a direct connection. Signs nothing, holds no key. |
 | **the Pangolin** | Parts 1 and 2, always booted from the Tails stick. Never called "laptop" here. |
 | **the NUC** (`wam-nuc`) | the owner's machine; Part 3. DRY-OUT goes there. No other stick from today enters it. |
-| throwaway P-256 key | made in memory by the script in Part 2; stands in for YubiKey B (`CADC 96CF … D825 035E`) |
+| throwaway P-256 key | made in memory by the script in Part 2; stands in for YubiKey B (`CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E`) |
 | **SLH key** (throwaway) | stands in for the SLH-DSA-SHA2-256s release key, second leg. On DRY-SLH-1, DRY-SLH-2. |
 | **NEXT key** (throwaway) | stands in for the pre-committed next SLH-DSA release key. On DRY-NEXT-1, DRY-NEXT-2. |
 | fingerprint (SLH, NEXT) | the SHA-256 of the key's DER public key, 64 lowercase hex characters |
@@ -49,9 +53,14 @@ with this printout.
 | two passphrases | throwaway ones for today, **not** the ones you will use at production | never photographed |
 | Paper | your 2026-11-10 ceremony record | for the fingerprint check |
 
+**Two places on the table, marked on paper:** **NEW** (the four unused key sticks, DRY-OUT) and **DONE** (every key
+stick once it has been written). A stick goes from NEW to DONE after its `copy` step and never goes back: format only
+sticks taken from NEW.
+
 Every command is on its own line: type one, press Enter, read the result, then the next. **[PHOTO]** = photograph
 the screen; every hex value is photographed. **[WRITE]** = write on this sheet: only decisions, times, short
-identifiers, and the first and last 8 characters of a value. Hashes are shown in groups of 8.
+identifiers, and the first and last 8 characters of a value. Hashes are shown in groups of 8. Keep every
+photograph: the evidence record indexes them by step number.
 
 **Stop rule, all parts:** if anything differs from what is written here: stop, **[PHOTO]**, write it in the part's
 deviation log. In the dry run you may then continue if the owner can tell you why and the cause is written down;
@@ -61,15 +70,16 @@ Values (each must equal what you see, in full; each step repeats the one it need
 
 | Name | Value |
 |---|---|
-| source commit | `<FILL: 40 hex, groups of 8>` |
+| source commit | `<FILL: source commit, groups>` |
 | baseline commit (release 1's source) | `88c0b4ff 4a60c338 d2612315 50530e49 4b2fe05b` |
-| archive `tessera-verifier-v1-2.parts` | `<FILL: groups of 8>` |
-| `release_tool.py` | `<FILL>` |
-| `sign-release.sh` | `<FILL>` |
-| `reanchor-template.txt` (DRY-INPUT's `reanchor.txt`) | `<FILL>` |
-| release public key file | `1a817ae3 9f974501 84d85e5c 09bbdc0a 301b18be 65c8c397 5144d3d8 160cf6f3` |
-| change list, last line | `<FILL: the whole DIFF line>` |
-| change list, whole file `/tmp/diff.txt` | `<FILL>` |
+| archive `tessera-verifier-v1-2.parts` | `<FILL: archive>` |
+| `release_tool.py` | `<FILL: release_tool.py>` |
+| `sign-release.sh` | `<FILL: sign-release.sh>` |
+| `first-accept.sh` | `<FILL: first-accept.sh>` |
+| `reanchor-template.txt` (DRY-INPUT's `reanchor.txt`) | `<FILL: reanchor-template.txt>` |
+| release public key file | `<FILL: release.pub.asc>` |
+| change list, last line | `<FILL: DIFF line>` |
+| change list, whole file `/tmp/diff.txt` | `<FILL: change list>` |
 | release key fingerprint (YubiKey B; only compared today) | `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` |
 | repository root fingerprint (YubiKey A) | `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A` |
 
@@ -82,7 +92,7 @@ git clone https://github.com/fsgeek/tessera.git /tmp/t0
 cd /tmp/t0
 ```
 ```
-git checkout <FILL: source commit, 40 hex>
+git checkout <FILL: source commit>
 ```
 ```
 sha256sum service/verifier/release/release_tool.py
@@ -91,7 +101,7 @@ Want: `<FILL: release_tool.py>`.
 ```
 python3 service/verifier/release/release_tool.py baseline --repo . --commit 88c0b4ff4a60c338d261231550530e494b2fe05b --source HEAD
 ```
-Want exactly two lines: `<FILL: the BASELINE PASS line>` and
+Want exactly two lines: `<FILL: BASELINE line>` and
 `  freeze commit 52ee17918c5ed841587d78cb2ca3e8c54c4682d2 is its ancestor.` **[PHOTO]**
 ```
 python3 service/verifier/release/release_tool.py build --repo . --commit HEAD --release 2 --out /tmp/out0
@@ -117,51 +127,55 @@ git clone https://github.com/fsgeek/tessera.git
 ```
 cp tessera/docs/ceremony/release-v1-2-DRYRUN-SHEET.md ~/sheet.md
 ```
+(`~/sheet.md` is the unfilled sheet: it shows a FILL mark where this printout shows values. Paste only commands that
+have no FILL mark; type the others.)
 ```
 cd tessera
 ```
 ```
-git checkout <FILL: source commit, 40 hex>
+git checkout <FILL: source commit>
 ```
 ```
 git rev-parse HEAD
 ```
-Want: `<FILL: source commit, 40 hex>`.
+Want: `<FILL: source commit>`.
 ```
-sha256sum service/verifier/release/release_tool.py docs/ceremony/sign-release.sh docs/releases/v1-2/reanchor-template.txt
+sha256sum service/verifier/release/release_tool.py docs/ceremony/sign-release.sh service/verifier/release/first-accept.sh docs/releases/v1-2/reanchor-template.txt
 ```
-Want, in that order: `<FILL: release_tool.py>`, `<FILL: sign-release.sh>`, `<FILL: reanchor-template.txt>`.
+Want, in that order: `<FILL: release_tool.py>`, `<FILL: sign-release.sh>`, `<FILL: first-accept.sh>`,
+`<FILL: reanchor-template.txt>`.
 
 **Platform check:**
 ```
 bash docs/ceremony/sign-release.sh platform service/verifier/release/release_tool.py
 ```
-Want: the `Tails:` line; `gpgv: none (expected on Tails; …)`; the two `openssl:` lines; `SLH-DSA-SHA2-256s: a
-throwaway key generated, signed (29792 bytes), verified, refused a changed message; destroyed`;
-`==> PASS: platform.` **[PHOTO]** **[WRITE]** the `Tails:` line exactly: ______________________________ (the
-production sitting must show the same).
+Want: the `Tails:` line; `image: sha256 …` (eight groups); `gpgv: none (expected on Tails; …)`; the two `openssl:`
+lines; `SLH-DSA-SHA2-256s: a throwaway key generated, signed (29792 bytes), verified, refused a changed message;
+destroyed`; `==> PASS: platform.` **[PHOTO]** **[WRITE]** the `Tails:` line exactly: ______________________________
+and the image's first 8 ________ last 8 ________ . The production sitting must show the same image: do not upgrade
+this Tails stick until then.
 
 **The change list.**
 ```
 python3 service/verifier/release/release_tool.py diff --repo . --base 88c0b4ff4a60c338d261231550530e494b2fe05b --commit HEAD --release 2 --out /tmp/diff.txt
 ```
-Want one line: `<FILL: the whole DIFF line>`.
+Want one line: `<FILL: DIFF line>`.
 ```
 sha256sum /tmp/diff.txt
 ```
-Want: `<FILL: change list, whole file>`. **[PHOTO]** **[WRITE]** first 8 ________ last 8 ________ (the production
-sitting compares against these).
+Want: `<FILL: change list>`. **[PHOTO]** **[WRITE]** first 8 ________ last 8 ________ (the production sitting
+compares against these if the source commit does not change).
 ```
-grep -E '  (service/verifier/release/release_tool.py|docs/ceremony/sign-release.sh)$' /tmp/diff.txt
+grep -E '  (service/verifier/release/release_tool.py|service/verifier/release/first-accept.sh|docs/ceremony/sign-release.sh)$' /tmp/diff.txt
 ```
-Want two lines whose hashes equal `<FILL: release_tool.py>` and `<FILL: sign-release.sh>`.
+Want three lines whose hashes equal `<FILL: release_tool.py>`, `<FILL: first-accept.sh>` and `<FILL: sign-release.sh>`.
 
-**Read the change.** The release tool writes the change list, including its own text, so read the two scripts from
-the files themselves:
+**Read the change.** The release tool writes the change list, including its own text, so read the three programs
+from the files themselves:
 ```
-less service/verifier/release/release_tool.py docs/ceremony/sign-release.sh
+less service/verifier/release/release_tool.py docs/ceremony/sign-release.sh service/verifier/release/first-accept.sh
 ```
-(Space: next page; `b`: back; `:n`: the second file; `q`: quit.) Then the whole change list:
+(Space: next page; `b`: back; `:n`: the next file; `q`: quit.) Then the whole change list:
 ```
 less /tmp/diff.txt
 ```
@@ -173,11 +187,7 @@ python3 formal/freeze-v1/assemble.py --repo . --commit 270ca49 --out /tmp/fz
 ```
 Want exactly these five lines:
 ```
-spec.bin                      470034 397581f781830b38ce1d07a25867f26d2c025e439cdd2a94e83ee77685d26daf
-vectors.bin                  3123748 19ac772a155daf3808727587407a09410572e8291235524b8c36a1ac870bdf3f
-preamble.bin                    1205 1eebd4a8c2ac405117ba5c4951f053c92459952194a760993dafea1c8959468f
-dependency-manifest.json       41181 20020475a8ef852fbd3d9331b370a3161e925a44cddf83c8f51d26be2ac9e063
-catalog.json                     662 aaf4306fed070119022c8486219f5160dc869edaa929f323d962fbb679e27fc2
+<FILL-BLOCK: freeze>
 ```
 ```
 python3 service/verifier/release/release_tool.py build --repo . --commit HEAD --release 2 --out /tmp/out
@@ -189,57 +199,12 @@ python3 service/verifier/release/release_tool.py check /tmp/out/tessera-verifier
 ```
 Want exactly these lines (the pins: one run per line, as printed here). **[PHOTO]** each screen.
 ```
-CHECK PASS: grammar, R2 bindings, every part equals its blob at the source commit, catalog = freeze record.
-  archive        tessera-verifier-v1-2.parts  sha256 <FILL: archive>
-  namespace      PRODUCTION   release 2   successor None
-  source commit  <FILL: source commit, 40 hex>
-  freeze commit  52ee17918c5ed841587d78cb2ca3e8c54c4682d2   record sha256 05542967 b091424a 614afd38 a32cfb84 7b9b6b3f 0e5a7b71 03b11cd2 2d95575e
-  catalog        sha256 aaf4306f ed070119 022c8486 219f5160 dc869eda a929f323 d962fbb6 79e27fc2
-  trust file     sha256 1d99ad36 94afe2da 89ea3938 c8a3c561 585ed1a2 15b3d7de c647b76f d0022d46   version 2   as_of 2026-12-14T15:49:22Z
-  parts          31
-  repository key 6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A  from 2026-11-10T19:44:55Z to None
-  root KSK       KSK-2017 tag 20326 DS e06d44b8 0b8f1d39 a95c0b0d 7c65d084 58e88040 9bbc6834 57104237 c7f8ec8d
-  root KSK       KSK-2024 tag 38696 DS 683d2d0a cb8c9b71 2a1948b2 7f741219 298d0a45 0d612c48 3af444a4 c0fb2b16
-  header pins    212 heights in 34 runs, one run per line:
-    975705 975706 975707 975708 975709 975710
-    976141 976142 976143 976144 976145 976146
-    976209 976210 976211 976212 976213 976214
-    976283 976284 976285 976286 976287 976288
-    976445 976446 976447 976448 976449 976450
-    976596 976597 976598 976599 976600 976601
-    976735 976736 976737 976738 976739 976740
-    976918 976919 976920 976921 976922 976923
-    977072 977073 977074 977075 977076 977077
-    977216 977217 977218 977219 977220 977221
-    977379 977380 977381 977382 977383 977384
-    977531 977532 977533 977534 977535 977536
-    977690 977691 977692 977693 977694 977695
-    977825 977826 977827 977828 977829 977830
-    977958 977959 977960 977961 977962 977963
-    978078 978079 978080 978081 978082 978083
-    978206 978207 978208 978209 978210 978211
-    978339 978340 978341 978342 978343 978344
-    978481 978482 978483 978484 978485 978486
-    978503 978504 978505 978506 978507 978508
-    978638 978639 978640 978641 978642 978643
-    978770 978771 978772 978773 978774 978775
-    978896 978897 978898 978899 978900 978901
-    979022 979023 979024 979025 979026 979027
-    979177 979178 979179 979180 979181 979182
-    979294 979295 979296 979297 979298 979299
-    979445 979446 979447 979448 979449 979450
-    979470 979471 979472 979473 979474 979475
-    979564 979565 979566 979567 979568 979569
-    979697 979698 979699 979700 979701 979702
-    979731 979732 979733 979734 979735 979736
-    979831 979832 979833 979834 979835 979836
-    979989 979990 979991 979992 979993 979994 979995 979996 979997 979998 979999
-    980149 980150 980151 980152 980153 980154 980155 980156 980157
+<FILL-BLOCK: check>
 ```
 ```
 sha256sum docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc
 ```
-Want: `1a817ae3 9f974501 84d85e5c 09bbdc0a 301b18be 65c8c397 5144d3d8 160cf6f3`.
+Want: `<FILL: release.pub.asc>`.
 ```
 gpg --show-keys docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc
 ```
@@ -253,8 +218,10 @@ cat docs/releases/v1-2/reanchor-template.txt
 ```
 **[PHOTO]** **[WRITE]** anything in it you would change before production: ____________________________________
 
-**The fingerprint check.** In Tor Browser open `https://orcid.org/0000-0002-0651-5019`; compare the two keys in the
-Biography with your paper ceremony record and the table above. **[WRITE]** ORCID = paper = sheet: yes / no ____ .
+**The fingerprint check.** In Tor Browser open `https://orcid.org/0000-0002-0651-5019`. In the Biography, the
+release key must read `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` and the repository root
+`6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A`, as on your paper ceremony record. **[WRITE]** ORCID = paper =
+sheet: yes / no ____ .
 
 **Your decision (practice).** **[WRITE]** every Want above held: yes / no ____ , time ________
 
@@ -281,7 +248,7 @@ cp docs/releases/v1-2/reanchor-template.txt /media/amnesia/DRY-INPUT/reanchor.tx
 sha256sum /media/amnesia/DRY-INPUT/*
 ```
 Want exactly five lines, one per file (in any order): `reanchor.txt` `<FILL: reanchor-template.txt>`;
-`release.pub.asc` `1a817ae3 … 160cf6f3`; `release_tool.py` `<FILL: release_tool.py>`; `sign-release.sh`
+`release.pub.asc` `<FILL: release.pub.asc>`; `release_tool.py` `<FILL: release_tool.py>`; `sign-release.sh`
 `<FILL: sign-release.sh>`; `tessera-verifier-v1-2.parts` `<FILL: archive>`. **[PHOTO]** Eject DRY-INPUT; remove
 it; shut down.
 
@@ -289,7 +256,8 @@ Deviations (what, when, why, what was restored): _______________________________
 
 ## Part 2: keys, statement, signatures (the Pangolin, a new Tails boot, network OFF) (DRY RUN)
 
-**Everything in this part is typed by hand** from this printout. Six sticks pass through, **one at a time**.
+**Everything in this part is typed by hand** from this printout. Six sticks pass through, **one at a time**. Each
+step checks that nothing else is mounted or unlocked; when it asks, sudo wants the administration password.
 
 **What this session can do (A14.2 item 5, accepted for V1; the custody record states it):** while the SLH key
 is in memory, this machine can read it; while YubiKey B is inserted and unlocked, it can have the card sign bytes of
@@ -323,12 +291,12 @@ Want: `<FILL: sign-release.sh>`.
 bash /tmp/s.sh start dryrun
 ```
 It asks: the four values (`tessera-verifier-v1-2.parts` `<FILL: archive>`; `release_tool.py`
-`<FILL: release_tool.py>`; `release.pub.asc` `1a817ae3 9f974501 84d85e5c 09bbdc0a 301b18be 65c8c397 5144d3d8
-160cf6f3`; `reanchor.txt` `<FILL: reanchor-template.txt>`), type `yes`; `DRY-INPUT: DRY-INPUT <UUID> vfat`, the
-UUID you wrote, type `yes`; eject DRY-INPUT, remove it, press Enter. Then `INSPECT PASS: PRODUCTION release 2, 31
-parts, successor None, R2 bindings hold.`; `key file holds exactly the key CADC 96CF 0023 55F8 E83F E97F AFF8 0961
-D825 035E`; `<FILL: the template line, "ASCII, n lines, …">`; the platform lines; `==> PASS: start (dryrun). Archive
-<FILL: archive>`. **[PHOTO]**
+`<FILL: release_tool.py>`; `release.pub.asc` `<FILL: release.pub.asc>`; `reanchor.txt`
+`<FILL: reanchor-template.txt>`), type `yes`; `DRY-INPUT: DRY-INPUT <UUID> vfat`, the UUID you wrote, type `yes`;
+eject DRY-INPUT, remove it, press Enter. Then `INSPECT PASS: PRODUCTION release 2, <FILL: parts> parts, successor
+None, R2 bindings hold.`; `key file holds exactly the key CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E`;
+`<FILL: template line>`; the platform lines, `Tails:` and `image:` equal to Part 1's; `==> PASS: start (dryrun).
+Archive <FILL: archive>`. **[PHOTO]**
 
 **2.4 The SLH key (throwaway).**
 ```
@@ -337,36 +305,49 @@ bash /tmp/s.sh keygen SLH
 Want: `SLH key fingerprint …`, eight groups; `==> PASS: keygen SLH.` **[PHOTO]**
 **[WRITE]** first 8 ________ last 8 ________
 
-**2.5 DRY-SLH-1.** Insert the stick labelled DRY-SLH-1. In *Disks*: it → *Format Disk* → `+` → *Internal disk for
+**2.5 DRY-SLH-1.** Take DRY-SLH-1 from NEW and insert it. In *Disks*: it → *Format Disk* → `+` → *Internal disk for
 use with Linux systems only (Ext4)*, volume name `DRY-SLH-1`, **Password protect volume (LUKS)**, today's throwaway
 SLH passphrase. Open it in *Files*.
 ```
 bash /tmp/s.sh copy SLH-1
 ```
-(Type `SLH-1`, as at production; the script adds `DRY-`.) sudo asks the administration password. Want:
-`type: LUKS2`, a `cipher:` line, `key.pem`, `key.pub.der`, `fingerprint.txt`, `DRY-SLH-1 LUKS UUID: …`,
-`==> PASS: copy DRY-SLH-1.` **[PHOTO]** Eject; remove.
+(Type `SLH-1`, as at production; the script adds `DRY-`.) Want: `type: LUKS2`, a `cipher:` line, `key.pem`,
+`key.pub.der`, `fingerprint.txt`, `DRY-SLH-1 LUKS UUID: …`, `==> PASS: copy DRY-SLH-1.` **[PHOTO]** Eject; remove;
+put it in **DONE**.
 
-**2.6 DRY-SLH-2.** The same with DRY-SLH-2, volume name `DRY-SLH-2`, the same passphrase.
+**2.6 DRY-SLH-2.** The same with DRY-SLH-2 from NEW, volume name `DRY-SLH-2`, the same passphrase.
 ```
 bash /tmp/s.sh copy SLH-2
 ```
-**[PHOTO]** Eject; remove.
+Want: as 2.5, with `DRY-SLH-2`. **[PHOTO]** Eject; remove; **DONE**.
 
-**2.7 Restore DRY-SLH-1.** Insert DRY-SLH-1; unlock it in *Files* with its passphrase.
+**How every restore goes (2.7, 2.8, 2.12, 2.13, and each stick in 2.14):** insert the stick but **do not unlock
+it**; if a passphrase window opens by itself, press *Cancel*. Run the step. It must say `<stick> is inserted and
+LOCKED (LUKS UUID …)`. Only then unlock it in *Files*, typing the passphrase, and choose *Forget password
+immediately*; press Enter. Want `unlocked by you just now, mounted read-only`, the fingerprint, and
+`test signature: 29792 bytes, openssl: Signature Verified Successfully`. When it says so, eject the stick, remove
+it, put it back in **DONE**, press Enter.
+
+**2.7 Restore DRY-SLH-1.** **First, on purpose, the wrong way:** insert DRY-SLH-1 and unlock it in *Files* at once,
+then run the step:
 ```
 bash /tmp/s.sh restore SLH-1
 ```
-Want: `fingerprint` equal to 2.4's; `test signature: 29792 bytes, openssl: Signature Verified Successfully`;
-`==> PASS: restore DRY-SLH-1.` **[PHOTO]** Eject; remove.
-**Also try once, on purpose:** before 2.8, run `bash /tmp/s.sh restore SLH-2` **without** inserting DRY-SLH-2.
-Want `==> FAIL: /media/amnesia/DRY-SLH-2 is not mounted …`. Then insert and unlock it.
+Want a `==> FAIL:` line saying a volume is mounted, unlocked or already unlocked: the script refuses a restore
+from a stick that was not locked when the step began. **[PHOTO]** **[WRITE]** did
+*Disks* show a lock button, and did *Files* offer *Forget password immediately*? ________ . Now lock it (in *Disks*:
+select it, unmount, press the lock button) and run the same command again, the right way:
+```
+bash /tmp/s.sh restore SLH-1
+```
+Want: `DRY-SLH-1 is inserted and LOCKED`; after you unlock it, the fingerprint of 2.4; `Signature Verified
+Successfully`; `==> PASS: restore DRY-SLH-1`. **[PHOTO]** both screens.
 
-**2.8 Restore DRY-SLH-2.**
+**2.8 Restore DRY-SLH-2** (as every restore goes).
 ```
 bash /tmp/s.sh restore SLH-2
 ```
-Want: as 2.7, with `DRY-SLH-2`. **[PHOTO]** Eject; remove.
+Want: as 2.7's second run, with `DRY-SLH-2`. **[PHOTO]**
 
 **2.9 The NEXT key (throwaway).**
 ```
@@ -375,27 +356,44 @@ bash /tmp/s.sh keygen NEXT
 Want: `NEXT key fingerprint …`, different from the SLH key's; `==> PASS: keygen NEXT.` **[PHOTO]**
 **[WRITE]** first 8 ________ last 8 ________
 
-**2.10, 2.11 DRY-NEXT-1, DRY-NEXT-2.** As 2.5 and 2.6, volume names `DRY-NEXT-1` and `DRY-NEXT-2`, today's
-throwaway NEXT passphrase (not the SLH one).
+**2.10 DRY-NEXT-1.** As 2.5, with DRY-NEXT-1 from NEW, volume name `DRY-NEXT-1`, today's throwaway NEXT passphrase
+(not the SLH one).
 ```
 bash /tmp/s.sh copy NEXT-1
 ```
+Want: `type: LUKS2`, `DRY-NEXT-1 LUKS UUID: …`, `==> PASS: copy DRY-NEXT-1.` **[PHOTO]** Eject; remove; **DONE**.
+
+**2.11 DRY-NEXT-2.** The same with DRY-NEXT-2, volume name `DRY-NEXT-2`.
 ```
 bash /tmp/s.sh copy NEXT-2
 ```
-**[PHOTO]** each. Eject and remove each.
+Want: as 2.10, with `DRY-NEXT-2`. **[PHOTO]** Eject; remove; **DONE**.
 
-**2.12, 2.13 Restore DRY-NEXT-1, DRY-NEXT-2.**
+**2.12 Restore DRY-NEXT-1.** Insert DRY-NEXT-1 from DONE, **do not unlock it**, run the step, unlock it when it says
+LOCKED (NEXT passphrase).
 ```
 bash /tmp/s.sh restore NEXT-1
 ```
+Want: `DRY-NEXT-1 is inserted and LOCKED`; the NEXT fingerprint of 2.9; `Signature Verified Successfully`;
+`==> PASS: restore DRY-NEXT-1`. **[PHOTO]**
+
+**2.13 Restore DRY-NEXT-2.** The same with DRY-NEXT-2.
 ```
 bash /tmp/s.sh restore NEXT-2
 ```
-Want each: the NEXT fingerprint of 2.9 and `Signature Verified Successfully`; after NEXT-2 also `The NEXT key has
-left memory: …`. **[PHOTO]** each. Eject and remove each.
+Want: as 2.12, with `DRY-NEXT-2`, and also `The NEXT key's file is removed from this session's working directory.`
+**[PHOTO]**
 
-**2.14 The re-anchoring statement.**
+**2.14 Inventory: all four copies once more.**
+```
+bash /tmp/s.sh inventory
+```
+It asks for DRY-SLH-1, DRY-SLH-2, DRY-NEXT-1, DRY-NEXT-2 in turn, each from DONE, each as every restore goes. Want
+for each: `LOCKED`, then the fingerprint of 2.4 or 2.9 and `Signature Verified Successfully`; at the end
+`All four copies are present, …` and `==> PASS: inventory`. **[PHOTO]** each stick's screen.
+**[WRITE]** how long the inventory took: ________
+
+**2.15 The re-anchoring statement.**
 ```
 bash /tmp/s.sh statement
 ```
@@ -404,26 +402,28 @@ fingerprints. **[PHOTO]** the whole statement. Type `yes`. Then the statement an
 `signature 29792 bytes; openssl: Signature Verified Successfully`, `==> PASS: statement`. **[PHOTO]**
 **[WRITE]** how many screens the statement took, and anything hard to read: ________________________________
 
-**2.15 Sign with both throwaway keys.**
+**2.16 Sign with both throwaway keys.**
 ```
 bash /tmp/s.sh sign
 ```
 Want `Dry run: a throwaway P-256 key in memory stands in for YubiKey B.` and `throwaway key <40 hex>`, not
 `CADC…`. It asks: the archive `<FILL: archive>`; type `yes`. No PIN, no touch. Then:
-`P-256 RULE O PASS, signer <the throwaway key>`; `P-256 VERIFIED by gpg with a keyring holding only <the same>`;
-`SLH-DSA openssl: Signature Verified Successfully`; `SLH-DSA R3a PASS: 29792 bytes, key hashes to the fingerprint,
-verified`; the two signature hashes; `==> PASS: sign.` **[PHOTO]** **[WRITE]** how long the signing took: ________
+`P-256 RULE O PASS, signer <the throwaway key>`; `P-256 VERIFIED by gpg (exit 0) with a keyring holding only that
+key`; `SLH-DSA openssl: Signature Verified Successfully`; `SLH-DSA R3a PASS: 29792 bytes, key hashes to the
+fingerprint, verified`; the archive and the two signature hashes; `==> PASS: sign.` **[PHOTO]** **[WRITE]** how long
+the signing took: ________
 
-**2.16 DRY-OUT.** Insert DRY-OUT. In *Disks*: *Format Disk* → `+` → FAT, volume name `DRY-OUT`. Open it in *Files*.
+**2.17 DRY-OUT.** Take DRY-OUT from NEW and insert it. In *Disks*: *Format Disk* → `+` → FAT, volume name
+`DRY-OUT`. Open it in *Files*.
 ```
 bash /tmp/s.sh out
 ```
 Want `DRY-OUT: DRY-OUT <UUID> vfat`, a UUID different from DRY-INPUT's; type `yes`. Then exactly seven hash lines,
 every name beginning `DRYRUN-`: `p256.pub.pgp`, `reanchor-statement.txt`, `reanchor-statement.txt.slhdsa.sig`,
 `record.txt`, `release-slhdsa-<SLH fingerprint>.pub.der`, `tessera-verifier-v1-2.parts.sig`,
-`tessera-verifier-v1-2.parts.slhdsa.sig`; `==> PASS: out (dryrun).` **[PHOTO]**
+`tessera-verifier-v1-2.parts.slhdsa.sig`; `==> PASS: out (dryrun). Now your own check …`. **[PHOTO]**
 
-**2.17 Your own check** (typed):
+**2.18 Your own check** (typed):
 ```
 ls -la /media/amnesia/DRY-OUT
 ```
@@ -431,44 +431,75 @@ Want: the seven names above and nothing else.
 ```
 grep -l PRIVATE /media/amnesia/DRY-OUT/*
 ```
-Want: no output. **[PHOTO]**
+Want: no output. **[PHOTO]** If either differs: write QUARANTINE on DRY-OUT and tell the owner.
 
-**2.18** Shut down. Remove DRY-OUT once the screen is dark. **End time:** ________
+**2.19** Shut down. Remove DRY-OUT once the screen is dark. **End time:** ________
 
 Deviations (what, when, why, what was restored): ____________________________________________________________
 
 ## Part 3: first acceptance and acquire on the result (the owner, on the NUC) (DRY RUN)
 
-The owner mounts DRY-OUT read-only and noexec at `/mnt/dry` and builds the archive from the same source commit at
-`/tmp/out/tessera-verifier-v1-2.parts` (equal to `<FILL: archive>`). `GPGV` is the qualified upstream 2.4.4 `gpgv`
-(its 9/9 vector run recorded first). `P` is the throwaway P-256 fingerprint and `H` the throwaway SLH fingerprint,
-**typed from the author's photographs** of 2.15 and 2.4, and compared with `DRYRUN-record.txt`. Each command's
-output is recorded in `docs/releases/v1-2/evidence/dry-run-<date>.md`.
+In a clone at the source commit, on the NUC. Mount DRY-OUT read-only and noexec at `/mnt/dry` first. `P` and `H`
+are typed by the owner from the author's photographs of 2.16 (the throwaway key) and 2.4, then compared with
+`/mnt/dry/DRYRUN-record.txt`. `G` is the qualified upstream 2.4.4 `gpgv` (its `9/9 match` vector run recorded
+first). Every command's output goes into `docs/releases/v1-2/evidence/dry-run-<date>.md`.
+```
+python3 service/verifier/release/release_tool.py build --repo . --commit HEAD --release 2 --out /tmp/out
+```
+Want: `BUILT tessera-verifier-v1-2.parts  sha256 <FILL: archive>`.
+```
+A=/tmp/out/tessera-verifier-v1-2.parts; O=/mnt/dry/DRYRUN-; FA=service/verifier/release/first-accept.sh
+P=<40 hex, from the photograph of 2.16>; H=<64 hex, from the photograph of 2.4>; G=<path of the qualified gpgv>
+C=CADC96CF002355F8E83FE97FAFF80961D825035E; CK=docs/ceremony/keys/release-$C.pub.asc
+```
+1. First acceptance, as a relying party would (all three sources of each fingerprint given the photographed values):
+```
+bash $FA --archive $A --sig ${O}tessera-verifier-v1-2.parts.sig --key ${O}p256.pub.pgp --slh-sig ${O}tessera-verifier-v1-2.parts.slhdsa.sig --slh-key ${O}release-slhdsa-$H.pub.der --p256-orcid $P --p256-zenodo $P --p256-bootstrap $P --slh-orcid $H --slh-zenodo $H --slh-bootstrap $H --gpgv $G
+```
+Want exit 0 and `ACCEPTED: both signatures verify over <the archive, 64 hex>`.
 
-1. **First acceptance, as a relying party would** (the three fingerprint sources all given the throwaway values):
-   `first-accept.sh --archive A --sig /mnt/dry/DRYRUN-tessera-verifier-v1-2.parts.sig --key
-   /mnt/dry/DRYRUN-p256.pub.pgp --slh-sig /mnt/dry/DRYRUN-tessera-verifier-v1-2.parts.slhdsa.sig --slh-key
-   /mnt/dry/DRYRUN-release-slhdsa-$H.pub.der --p256-orcid $P --p256-zenodo $P --p256-bootstrap $P --slh-orcid $H
-   --slh-zenodo $H --slh-bootstrap $H --gpgv $GPGV`. Want exit 0, `ACCEPTED: both signatures verify over <archive>`.
-2. **`acquire`** with the same files and `--fingerprint $P --slh-fingerprint $H --gpgv $GPGV`. Want
-   `ACQUIRED PRODUCTION release 2, sha256 <archive>; not unpacked (no --out)`.
-3. **Production fingerprint refuses the dry run** (A10 row 36's counterpart): `acquire` with `--fingerprint
-   CADC96CF002355F8E83FE97FAFF80961D825035E --key` the production key file, `--out /tmp/acq-dry`. Want `REFUSED:
-   RELEASE_SIG: signed by <P>, not by the authenticated key CADC96CF002355F8E83FE97FAFF80961D825035E`, exit 1, and
-   no `/tmp/acq-dry`. The same with `first-accept.sh` and the production P-256 fingerprint: `REFUSED: RELEASE_SIG`.
-4. **Disagreeing channels stop:** `first-accept.sh` as in 1 with one `--slh-zenodo` digit changed. Want exit 3,
-   `STOP:`.
-5. **The statement:** `openssl pkeyutl -verify -pubin -keyform DER -inkey /mnt/dry/DRYRUN-release-slhdsa-$H.pub.der
-   -rawin -in /mnt/dry/DRYRUN-reanchor-statement.txt -sigfile /mnt/dry/DRYRUN-reanchor-statement.txt.slhdsa.sig`.
-   Want `Signature Verified Successfully`; and the statement's second line reads `DRY RUN, THROWAWAY KEYS, NOT A
-   TESSERA STATEMENT`.
+2. `acquire`:
+```
+python3 service/verifier/release/release_tool.py acquire $A ${O}tessera-verifier-v1-2.parts.sig --fingerprint $P --key ${O}p256.pub.pgp --slh-sig ${O}tessera-verifier-v1-2.parts.slhdsa.sig --slh-key ${O}release-slhdsa-$H.pub.der --slh-fingerprint $H --gpgv $G
+```
+Want `ACQUIRED PRODUCTION release 2, sha256 <FILL: archive>; not unpacked (no --out)`.
+
+3. The production fingerprint refuses the dry run (A10 row 36's counterpart):
+```
+python3 service/verifier/release/release_tool.py acquire $A ${O}tessera-verifier-v1-2.parts.sig --fingerprint $C --key $CK --slh-sig ${O}tessera-verifier-v1-2.parts.slhdsa.sig --slh-key ${O}release-slhdsa-$H.pub.der --slh-fingerprint $H --gpgv $G --out /tmp/acq-dry
+```
+Want exit 1, `REFUSED: RELEASE_SIG: signed by <P>, not by the authenticated key CADC96CF002355F8E83FE97FAFF80961D825035E`,
+and no `/tmp/acq-dry` (`ls -d /tmp/acq-dry` fails).
+```
+bash $FA --archive $A --sig ${O}tessera-verifier-v1-2.parts.sig --key $CK --slh-sig ${O}tessera-verifier-v1-2.parts.slhdsa.sig --slh-key ${O}release-slhdsa-$H.pub.der --p256-orcid $C --p256-zenodo $C --p256-bootstrap $C --slh-orcid $H --slh-zenodo $H --slh-bootstrap $H --gpgv $G
+```
+Want exit 1, `REFUSED: RELEASE_SIG: signed by <P>, …`.
+
+4. Disagreeing channels stop (`H2` is `H` with its first digit changed by hand):
+```
+bash $FA --archive $A --sig ${O}tessera-verifier-v1-2.parts.sig --key ${O}p256.pub.pgp --slh-sig ${O}tessera-verifier-v1-2.parts.slhdsa.sig --slh-key ${O}release-slhdsa-$H.pub.der --p256-orcid $P --p256-zenodo $P --p256-bootstrap $P --slh-orcid $H --slh-zenodo $H2 --slh-bootstrap $H --gpgv $G
+```
+Want exit 3, `STOP: the SLH-DSA fingerprints disagree (orcid vs zenodo)`.
+
+5. The statement:
+```
+openssl pkeyutl -verify -pubin -keyform DER -inkey ${O}release-slhdsa-$H.pub.der -rawin -in ${O}reanchor-statement.txt -sigfile ${O}reanchor-statement.txt.slhdsa.sig
+```
+Want `Signature Verified Successfully`.
+```
+sed -n 2p ${O}reanchor-statement.txt
+```
+Want `DRY RUN, THROWAWAY KEYS, NOT A TESSERA STATEMENT`.
+
+Deviations (what, when, why, what was restored): ____________________________________________________________
 
 ## After the dry run
 
 - DRY-SLH-1, DRY-SLH-2, DRY-NEXT-1, DRY-NEXT-2 are reformatted (or destroyed) after Part 3 and never brought to the
   production sitting. DRY-OUT and DRY-INPUT likewise. Nothing named `DRYRUN-` is ever published.
 - Every deviation and every **[WRITE]** comment above goes to the owner, who fixes the sheet or the script before
-  production. A fix that changes `sign-release.sh` or `release_tool.py` changes the source commit; the production
-  sheet then has you read only what changed since today (its Part 1).
-- The `Tails:` line you wrote is the production sitting's image. If Tails publishes a new version before then, tell
-  the owner before you upgrade the Tails stick.
+  production. A fix that changes a file in the repository changes the source commit; the production sheet then has
+  you read, with git, every change to the three programs since today, and approve the new change list.
+- The `Tails:` line and image you wrote are the production sitting's image. Do not upgrade this Tails stick. If
+  Tails must change before production, tell the owner: Parts 1 and 2 of this dry run are repeated on the new image
+  first.
