@@ -149,10 +149,12 @@ Want, in that order: `<FILL: release_tool.py>`, `<FILL: sign-release.sh>`, `<FIL
 ```
 bash docs/ceremony/sign-release.sh platform service/verifier/release/release_tool.py
 ```
-Want: the `Tails:` line; `image: sha256 …` (eight groups); `gpgv: none (expected on Tails; …)`; the two `openssl:`
+Want: the `Tails:` line; `image: sha256 …` (eight groups: every file in `/run/live/medium/live`, that is the
+kernel, initrd and root filesystem); `gpgv: none (expected on Tails; …)`; the two `openssl:`
 lines; `SLH-DSA-SHA2-256s: a throwaway key generated, signed (29792 bytes), verified, refused a changed message;
 destroyed`; `==> PASS: platform.` **[PHOTO]** **[WRITE]** the `Tails:` line exactly: ______________________________
-and the image's first 8 ________ last 8 ________ . The production sitting must show the same image: do not upgrade
+and the image's first 8 ________ last 8 ________ ; the **[PHOTO]** keeps all 64 characters, which the production
+sitting compares in full. The production sitting must show the same image: do not upgrade
 this Tails stick until then.
 
 **The change list.**
@@ -333,10 +335,12 @@ then run the step:
 ```
 bash /tmp/s.sh restore SLH-1
 ```
-Want a `==> FAIL:` line saying a volume is mounted, unlocked or already unlocked: the script refuses a restore
-from a stick that was not locked when the step began. **[PHOTO]** **[WRITE]** did
-*Disks* show a lock button, and did *Files* offer *Forget password immediately*? ________ . Now lock it (in *Disks*:
-select it, unmount, press the lock button) and run the same command again, the right way:
+Want a `==> FAIL:` line saying a volume is mounted: the script refuses a restore from a stick that was not locked
+when the step began. **[PHOTO]** **Second wrong way:** in *Disks*, select it and **unmount it only** (the square
+button), leaving it unlocked; run the same command again. Want `==> FAIL: an encrypted volume is unlocked …`: an
+unmounted but unlocked stick is not a locked one. **[PHOTO]** **[WRITE]** did *Disks* show a separate lock button,
+and did *Files* offer *Forget password immediately*? ________ . Now lock it (the lock button in *Disks*) and run the
+same command a third time, the right way:
 ```
 bash /tmp/s.sh restore SLH-1
 ```
@@ -432,6 +436,8 @@ Want: the seven names above and nothing else.
 grep -l PRIVATE /media/amnesia/DRY-OUT/*
 ```
 Want: no output. **[PHOTO]** If either differs: write QUARANTINE on DRY-OUT and tell the owner.
+Once `out` has started, any other ending (power lost, a crash, Ctrl-C) also means QUARANTINE: the script
+writes `DRYRUN-INCOMPLETE` on DRY-OUT first and removes it last.
 
 **2.19** Shut down. Remove DRY-OUT once the screen is dark. **End time:** ________
 
@@ -439,7 +445,8 @@ Deviations (what, when, why, what was restored): _______________________________
 
 ## Part 3: first acceptance and acquire on the result (the owner, on the NUC) (DRY RUN)
 
-In a clone at the source commit, on the NUC. Mount DRY-OUT read-only and noexec at `/mnt/dry` first. `P` and `H`
+In a clone at the source commit, on the NUC. Mount DRY-OUT read-only and noexec at `/mnt/dry` first; a DRY-OUT
+holding `DRYRUN-INCOMPLETE` is quarantined (stop). `P` and `H`
 are typed by the owner from the author's photographs of 2.16 (the throwaway key) and 2.4, then compared with
 `/mnt/dry/DRYRUN-record.txt`. `G` is the qualified upstream 2.4.4 `gpgv` (its `9/9 match` vector run recorded
 first). Every command's output goes into `docs/releases/v1-2/evidence/dry-run-<date>.md`.
@@ -475,7 +482,10 @@ bash $FA --archive $A --sig ${O}tessera-verifier-v1-2.parts.sig --key $CK --slh-
 ```
 Want exit 1, `REFUSED: RELEASE_SIG: signed by <P>, …`.
 
-4. Disagreeing channels stop (`H2` is `H` with its first digit changed by hand):
+4. Disagreeing channels stop (`H2` is `H` with its first digit changed):
+```
+H2=$(echo $H | sed 's/^0/1/;t;s/^./0/')
+```
 ```
 bash $FA --archive $A --sig ${O}tessera-verifier-v1-2.parts.sig --key ${O}p256.pub.pgp --slh-sig ${O}tessera-verifier-v1-2.parts.slhdsa.sig --slh-key ${O}release-slhdsa-$H.pub.der --p256-orcid $P --p256-zenodo $P --p256-bootstrap $P --slh-orcid $H --slh-zenodo $H2 --slh-bootstrap $H --gpgv $G
 ```
@@ -495,7 +505,8 @@ Deviations (what, when, why, what was restored): _______________________________
 
 ## After the dry run
 
-- DRY-SLH-1, DRY-SLH-2, DRY-NEXT-1, DRY-NEXT-2 are reformatted (or destroyed) after Part 3 and never brought to the
+- DRY-SLH-1, DRY-SLH-2, DRY-NEXT-1, DRY-NEXT-2 are reformatted (or destroyed) after Part 3 (or after the keyless
+  re-signing rehearsal, `start dryrun-resign`, if the owner asks for one) and never brought to the
   production sitting. DRY-OUT and DRY-INPUT likewise. Nothing named `DRYRUN-` is ever published.
 - Every deviation and every **[WRITE]** comment above goes to the owner, who fixes the sheet or the script before
   production. A fix that changes a file in the repository changes the source commit; the production sheet then has

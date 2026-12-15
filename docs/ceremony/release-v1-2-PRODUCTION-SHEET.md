@@ -85,7 +85,7 @@ Values (each must equal what you see, in full; each step repeats the one it need
 | change list, last line | `<FILL: DIFF line>` |
 | change list, whole file `/tmp/diff.txt` | `<FILL: change list>` |
 | Tails line at the dry run | ______________________ (from your dry-run sheet) |
-| image at the dry run, first and last 8 | ________ … ________ (from your dry-run sheet) |
+| image at the dry run | your **photograph** of the dry run's `image:` line (all 64 characters) |
 | release key fingerprint (YubiKey B) | `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` |
 | repository root fingerprint (YubiKey A) | `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A` |
 
@@ -159,10 +159,13 @@ Want, in that order: `<FILL: release_tool.py>`, `<FILL: sign-release.sh>`, `<FIL
 ```
 bash docs/ceremony/sign-release.sh platform service/verifier/release/release_tool.py
 ```
-Want: `Tails:` equal to the dry run's (table above); `image: sha256 …` whose first and last 8 equal the dry run's;
+Want: `Tails:` equal to the dry run's (table above); `image: sha256 …` (every file in `/run/live/medium/live`:
+kernel, initrd and root filesystem) equal in **all 64 characters** to your photograph of the dry run's;
 `gpgv: none (expected on Tails; …)`; the two `openssl:` lines and the `SLH-DSA-SHA2-256s: a throwaway key generated,
 signed (29792 bytes), verified, refused a changed message; destroyed` line; then `==> PASS: platform.` **[PHOTO]**
-A different Tails line or image is a stop: the rehearsed image is the one used (A14.3).
+**[WRITE]** image equal to the dry run's, all 64 characters: yes / no ____ . A different Tails line or image is a
+stop: the rehearsed image, on the same un-upgraded Tails stick, is the one used (A14.3; ruling 7 as corrected). If
+the image had to change, the dry run's Parts 1 and 2 are repeated on the new image before this sitting.
 
 **Did the source commit change since the dry run?** Compare the two commits in the table above.
 **[WRITE]** same / changed ________
@@ -187,7 +190,7 @@ git diff --stat <FILL: dry-run commit> HEAD
 ```
 git diff <FILL: dry-run commit> HEAD -- docs/ceremony/sign-release.sh service/verifier/release/release_tool.py service/verifier/release/first-accept.sh
 ```
-(Space: next page; `q`: quit.) Then the new change list:
+(Space: next page; `q`: quit.) Then make the new change list:
 ```
 python3 service/verifier/release/release_tool.py diff --repo . --base 88c0b4ff4a60c338d261231550530e494b2fe05b --commit HEAD --release 2 --out /tmp/diff.txt
 ```
@@ -195,8 +198,13 @@ Want one line: `<FILL: DIFF line>`.
 ```
 sha256sum /tmp/diff.txt
 ```
-Want: `<FILL: change list>`. **[PHOTO]** **[WRITE]** I read the changes since the dry run and approve the new change
-list, first 8 ________ last 8 ________ : yes / no ____ . No is a stop.
+Want: `<FILL: change list>`. **[PHOTO]** Now read the new change list itself, on this screen (it prints in full every
+archive file changed since release 1, with each file's hash):
+```
+less /tmp/diff.txt
+```
+**[WRITE]** I read, on this screen, the git changes to the three programs and the new change list, and approve the
+new change list, first 8 ________ last 8 ________ : yes / no ____ . No is a stop.
 
 **Either way:**
 ```
@@ -468,23 +476,28 @@ Want: the six names above and nothing else.
 grep -l PRIVATE /media/amnesia/OUT/*
 ```
 Want: no output at all. **[PHOTO]** **If either differs: write QUARANTINE on OUT;** nothing on it is used; tell
-the owner.
+the owner. **And unconditionally:** once `out` has started, if the session ends in any way other than
+`==> PASS: out` followed by these two checks (power lost, a crash, Ctrl-C, the terminal closed), write QUARANTINE on
+OUT. The script writes `INCOMPLETE` on OUT first and removes it last, so an OUT that still holds it is quarantined
+whatever anyone remembers.
 
 **2.19** Shut down. Remove OUT once the screen is dark. **End time:** ________
 
 Deviations (what, when, why, what was restored): ____________________________________________________________
 
-## After: nothing is published until step B
+## After: states, and what is next in each
 
 - **Where things go** (the custody record states the arrangement, never the places): OUT to the owner. YubiKey B
   back to its place. SLH-1 and SLH-2 to two different places; NEXT-1 and NEXT-2 to two places apart from the SLH
   sticks; each passphrase paper apart from its sticks. No place should hold an SLH stick together with YubiKey B or
   its backup. SLH and NEXT sticks only ever enter the Pangolin in an offline Tails session.
 
-**A. Show the release is usable, before publishing anything (the owner, on the NUC).** The SLH fingerprint used here
-is typed by the owner from **your photograph of step 2.4**, and compared with `record.txt`; no channel is involved
-yet.
-1. Mount OUT read-only, noexec. Compare every file's hash with your photographs of 2.15, 2.16 and 2.17.
+**State U, unpublished** (from the end of Part 2 until the author first submits a channel update).
+
+**A. Show the release is usable (the owner, on the NUC).** The SLH fingerprint used here is typed by the owner from
+**your photograph of step 2.4**, and compared with `record.txt`; no channel is involved yet.
+1. Mount OUT read-only, noexec. **An OUT holding `INCOMPLETE`, or without `record.txt`, is quarantined**: stop.
+   Compare every file's hash with your photographs of 2.15, 2.16 and 2.17.
 2. Run the nine release-format vectors on the qualified upstream 2.4.4 `gpgv` (`9/9 match`); record its SHA-256.
 3. Verify the statement on its own: `openssl pkeyutl -verify` over `reanchor-statement.txt` with
    `release-slhdsa-<fingerprint>.pub.der` says `Signature Verified Successfully`; its line 2 is `PRODUCTION`; its two
@@ -493,28 +506,68 @@ yet.
    all three sources of each fingerprint set to the photographed values (`CADC…035E` and the SLH fingerprint), and
    `release_tool.py acquire` with the same; both must accept. A copy of the archive with one changed byte must be
    refused by both.
+5. The A14.3 evidence exists and passes: the acquisition and first-acceptance tests by another model family (the
+   test files, author, model and source commit recorded), the dry run's record, and every restore and the
+   inventory of this sitting. **If any is missing or failing: stay in state U** (nothing is published) until it
+   exists; the signatures of this sitting still stand.
 
-**If A fails:** nothing has been published. A new signing sitting follows; the SLH and NEXT keys of this sitting
-are abandoned (never published) and their sticks reformatted.
+**If A1 to A4 fail in state U:** nothing has been published. A new signing sitting follows; the SLH and NEXT keys of
+this sitting are abandoned (never published) and their sticks reformatted.
 
 **B. Publish the key (the author), only after A passed.** Publish the SLH fingerprint in the ORCID record and in the
 Zenodo record, typed from your photograph of step 2.4 (not from the NUC, the repository or OUT). Each states the role
 "Tessera verifier release key, second leg", the lineage (release 1's, from release 2), the algorithm SLH-DSA-SHA2-256s
-and the fingerprint (A14 R5a). The NEXT fingerprint is not published there (it is in the statement).
+and the fingerprint (A14 R5a). The NEXT fingerprint is not published there (it is in the statement). After each
+channel, **[PHOTO]** the public page and write its date and time: ORCID ________ Zenodo ________ .
 
-**C. Records (the owner).** Commit and OpenTimestamps-stamp the statement, its signature and `record.txt`. Write the
-dated **bootstrap record for the second leg** (A14 R5a): the SLH fingerprint, the DER public key itself, the policy
-"from release 2, both keys required", release 1's bootstrap record by hash, and the signed statement and its
-signature by hash; commit and stamp it. Update the custody record: the SLH key, its two copies and their LUKS UUIDs,
-the NEXT key's fingerprint and copies, A14.2 item 5's exposure word for word, and both channels. Write the evidence
-record: every photograph indexed by step, each copy's restore and inventory result, and the A14.3 test evidence
-relied on (the test files, their author and model family, the source commit they ran at, and any case not covered).
+**State P, publication begun** (from the moment the first channel update is submitted, whether or not it shows yet).
+This is the irreversible boundary: **from here the SLH and NEXT keys of this sitting are kept**, never abandoned.
+- One channel shows the fingerprint and the other does not yet, or a submission failed: finish or retry the other.
+- A channel shows a wrong value: correct that channel; photograph and date the correction; record it.
+- Either way, the release stays withheld until both channels show the photographed fingerprint. What is already
+  public is not withdrawn; a correction is published beside it.
+
+**State K, key published** (both channels show the photographed fingerprint, each photographed).
+
+**C. Records (the owner).** These are evidence, published now; the release is not. Commit and OpenTimestamps-stamp the
+statement, its signature and `record.txt`. Write the dated **bootstrap record for the second leg** (A14 R5a): the SLH
+fingerprint, the DER public key itself, the policy "from release 2, both keys required", release 1's bootstrap
+record by hash, and the signed statement and its signature by hash; commit and stamp it, with the DER key
+itself as `docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`. Update the custody record:
+the SLH key, its two copies and their LUKS UUIDs, the NEXT key's fingerprint and copies, A14.2 item 5's exposure
+word for word, and both channels with their dates. Write the evidence record: every photograph indexed by step, each
+copy's restore and inventory result, and the A14.3 evidence of A5.
 
 **D. Final acceptance with the published values (the owner).** Run `first-accept.sh` again, with the fingerprints
-read from ORCID, from Zenodo and from the bootstrap record; it must accept. Then publish release 2.
+read from ORCID, from Zenodo and from the bootstrap record; it must accept. Then publish release 2 (state R).
 
-**If anything fails after B** (the fingerprint is public): **keep the SLH key.** It is authenticated and nothing
-says it is compromised. Correct the release or the record and sign again at a later sitting with the same keys
-(restored from SLH-1 or SLH-2). A new SLH key is made only under A14's loss-or-compromise rule, which starts a new
-lineage. If a channel shows a wrong value, correct the channel; until both channels and the bootstrap record agree,
-nothing is published.
+**Failures in states P and K** (the key is kept in every case):
+- **A channel or record is wrong; the signed files are fine:** correct the channel or record, then repeat D. No new
+  signature is needed: the archive and both signatures are unchanged.
+- **The signed files themselves cannot be used** (the archive must change, or a signature file is lost): release 2
+  is withheld, and a **re-signing sitting** (below) signs the corrected archive with YubiKey B and the same SLH key,
+  loaded from SLH-1 or SLH-2. The statement and the NEXT key stand unchanged.
+- **The SLH key is lost (both copies) or suspected compromised:** A14's loss-or-compromise rule: releases halt, and a
+  new lineage with both keys new needs its own sheet and amendment. This sheet does not cover it.
+
+## Re-signing sitting (only in state P or K, only when the signed files must change)
+
+A new source commit, so this sheet is refilled from it (`release-v1-2-values.sh`) and Parts 0 and 1 are done as
+above, with two differences in Part 1: INPUT also gets the published SLH public key, and does not get the template:
+```
+cp docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der /media/amnesia/INPUT/slh.pub.der
+```
+Part 2 is a new Tails boot, network off, with INPUT and, one at a time, SLH-1 (or SLH-2), YubiKey B and a new OUT:
+```
+bash /tmp/s.sh start resign
+```
+It shows the SLH fingerprint from INPUT: it must equal your photograph of the first sitting's step 2.4 and both
+channels; type `yes`. Insert SLH-1, **locked**:
+```
+bash /tmp/s.sh load SLH-1
+```
+It shows the stick's LUKS UUID: it must equal the custody record's for SLH-1; type `yes`; then unlock it as every
+restore goes. Want the SLH fingerprint and `==> PASS: load SLH-1`. Then `bash /tmp/s.sh sign` (as 2.16) and
+`bash /tmp/s.sh out` (as 2.17; OUT holds four files: `record.txt`, the SLH public key and the two signatures), and
+your own check (2.18). After it: A (without A3), then D. Before it is used, rehearse it keylessly: a dry run
+through `out`, then a new boot with `start dryrun-resign` on that dry run's DRY-SLH sticks.

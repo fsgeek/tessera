@@ -5,10 +5,14 @@
 # lands exactly where its name stands and nothing is copied by hand. The filled copies are what is printed.
 #   bash docs/ceremony/release-v1-2-values.sh SOURCE_COMMIT MANUAL_FILE OUTDIR SHEET.md [SHEET.md ...]
 # MANUAL_FILE: lines "name=value" for facts that are not computed (production only: A14 commit, dry-run date,
-# dry-run commit); each is validated. OUTDIR must not exist. To check a printed sheet, fill again into a new OUTDIR
-# and compare the files byte for byte (cmp). It also checks the statement template's verifiable claims against the
-# repository (M3) and needs the network for `baseline` (the two Bitcoin explorers). REPO=<path or URL> overrides
-# the clone source (default GitHub). Any failure exits nonzero and writes nothing usable.
+# dry-run commit); each is validated. The SHEETs must be the pristine templates from the repository: each is
+# identified by its title, must carry exactly the required marks (table REQ below) and no literal 64-hex value, so
+# an already-filled or hand-edited sheet is refused (Codex r2 N4). OUTDIR must not exist; the filled copies are
+# written to a temporary directory and renamed to OUTDIR only when all succeeded (N7). To check a printed sheet,
+# fill again into a new OUTDIR and compare the files byte for byte (cmp). It checks the statement template's
+# verifiable claims (M3: the head is the parent of the commit that filled the template; the cutoff lies between
+# them) and needs the network for `baseline` (the two Bitcoin explorers). REPO=<path or URL> overrides the clone
+# source (default GitHub). Any failure exits nonzero and leaves no OUTDIR.
 set -uo pipefail
 export LC_ALL=C
 REPO=${REPO:-https://github.com/fsgeek/tessera.git}
@@ -20,8 +24,12 @@ S=$1; MAN=$(realpath "$2") || die "manual file"; OUTDIR=$3; shift 3
 [ -f "$MAN" ] || die "no manual file $MAN (it may be empty)"
 [ ! -e "$OUTDIR" ] || die "$OUTDIR exists"
 SHEETS=(); for f in "$@"; do SHEETS+=("$(realpath "$f")") && [ -f "${SHEETS[-1]}" ] || die "no sheet $f"; done
-mkdir -p "$OUTDIR" && OUTDIR=$(realpath "$OUTDIR") || die "mkdir $OUTDIR"
-T=$(mktemp -d) && [ -d "$T" ] || die "mktemp"; trap 'rm -rf "$T"' EXIT
+PARENT=$(realpath "$(dirname "$OUTDIR")") && [ -d "$PARENT" ] || die "no parent directory for $OUTDIR"
+OUTDIR=$PARENT/$(basename "$OUTDIR")
+# Atomic output (Codex r2 N7): everything is written into a hidden temporary directory beside OUTDIR, which is
+# renamed to OUTDIR only after every sheet is filled and written; a failure leaves no OUTDIR at all.
+TMPO=$(mktemp -d "$PARENT/.fill.XXXXXX") && [ -d "$TMPO" ] || die "mktemp"
+T=$(mktemp -d) && [ -d "$T" ] || die "mktemp"; trap 'rm -rf "$T" "$TMPO"' EXIT
 git clone -q "$REPO" "$T/t" && cd "$T/t" && git checkout -q "$S" || die "clone or checkout"
 [ "$(git rev-parse HEAD)" = "$S" ] || die "HEAD is not $S"
 RT=service/verifier/release/release_tool.py
@@ -31,7 +39,7 @@ python3 -I $RT check "$T/out/tessera-verifier-v1-2.parts" --repo . > "$T/check.t
 python3 -I $RT inspect "$T/out/tessera-verifier-v1-2.parts" > "$T/inspect.txt" || die "inspect"
 python3 -I formal/freeze-v1/assemble.py --repo . --commit 270ca49 --out "$T/fz" > "$T/fz.txt" || die "assemble"
 python3 -I $RT baseline --repo . --commit $BASE --source HEAD > "$T/bl.txt" || { cat "$T/bl.txt"; die "baseline (network)"; }
-python3 -I - "$T" "$S" "$BASE" "$MAN" "$OUTDIR" "${SHEETS[@]}" <<'EOF' || die "see above; nothing is to be printed"
+python3 -I - "$T" "$S" "$BASE" "$MAN" "$TMPO" "${SHEETS[@]}" <<'EOF' || die "see above; nothing is to be printed"
 import hashlib, os, re, subprocess, sys
 T, S, BASE, MAN, OUT = sys.argv[1:6]; sheets = sys.argv[6:]
 def sha(b): return hashlib.sha256(b).hexdigest()
@@ -87,7 +95,26 @@ def after(label):
     i = t.find(label + "\n")
     return t[i + len(label) + 1:].split("\n", 1)[0].strip() if i >= 0 else None
 head = after("repository head at the cutoff:")
-need(head and is_commit(head) and head != S and ancestor(head, S), "repository head %r: a commit before the source commit" % head)
+# The head must be exactly the commit before the one that filled the template (its first parent), and the cutoff
+# must lie between the head's commit time and the filling commit's (Codex r2, M3): not an arbitrary ancestor.
+filling = None
+for c in git("rev-list", "--reverse", "--first-parent", S, "--", TPL).decode().split():
+    try:
+        if b"<FILL" not in show(c, TPL):
+            filling = c; break
+    except subprocess.CalledProcessError:
+        pass
+need(filling, "no commit on the source commit's first-parent history fills the template")
+if filling:
+    parent = git("rev-parse", filling + "^").decode().strip()
+    need(head == parent, "repository head %r is not %s, the parent of the commit that filled the template" % (head, parent))
+    ct = lambda c: int(git("show", "-s", "--format=%ct", c).decode())
+    mc = re.search(r"^cutoff (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)$", t, re.M)
+    need(mc, "cutoff line")
+    if mc:
+        import calendar, time
+        cut = calendar.timegm(time.strptime(mc.group(1), "%Y-%m-%dT%H:%M:%SZ"))
+        need(ct(parent) <= cut <= ct(filling), "the cutoff is not between the head's commit time and the filling commit's")
 need(after("key assertion commit (window 2026-11-15T00:00:00Z to 2027-02-01T00:00:00Z):")
      == show(S, "docs/ceremony/assertion/git-stamp.txt").decode().strip(), "key assertion commit")
 need(after("release 1 source commit:") == BASE, "release 1 source commit")
@@ -107,6 +134,44 @@ if head and is_commit(head):
     except subprocess.CalledProcessError:
         errs.append("no RECEIPT-INVENTORY.txt at the repository head")
 need(after("release key, first leg: P-256, OpenPGP v4 fingerprint") == "CADC96CF002355F8E83FE97FAFF80961D825035E", "P-256 fingerprint")
+if errs:
+    print("\n".join("FAILED: " + e for e in errs)); sys.exit(1)
+# The sheets to fill must be the pristine templates (Codex r2 N4): the kind is read from the title, every required
+# mark must be present exactly as often as below (a mark replaced by a stale literal changes the count), and no
+# 64-hex value may appear as a literal (an already-filled sheet has many). Changing a sheet's marks means changing
+# this table in the same reviewed commit.
+REQ = {
+  "PRODUCTION": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: A14 commit": 1, "FILL: BASELINE line": 1,
+                 "FILL: DIFF line": 3, "FILL: archive": 8, "FILL: change list": 3, "FILL: dry-run commit, groups": 2,
+                 "FILL: dry-run commit": 2, "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
+                 "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
+                 "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
+                 "FILL: template line": 1},
+  "DRY RUN": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: BASELINE line": 1, "FILL: DIFF line": 2,
+              "FILL: archive": 9, "FILL: change list": 2, "FILL: first-accept.sh": 3, "FILL: parts": 1,
+              "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
+              "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
+              "FILL: template line": 1},
+}
+TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
+import collections
+kinds = []
+for p in sheets:
+    s = open(p, encoding="utf-8").read()
+    kind = [k for k, t in TITLE.items() if re.search("^" + re.escape(t), s, re.M)]
+    if len(kind) != 1:
+        errs.append("%s: not a release-2 sheet template (no PRODUCTION or DRY RUN title)" % p); continue
+    kind = kind[0]; kinds.append(kind)
+    if re.search(r"\b[0-9a-f]{64}\b|[0-9a-f]{8}(?: [0-9a-f]{8}){7}", s):
+        errs.append("%s: holds a literal 64-hex value: already filled, or a value typed in by hand" % p)
+    got = collections.Counter(re.findall(r"<(FILL(?:-BLOCK)?: [^>]+)>", s))
+    if got != collections.Counter(REQ[kind]):
+        errs.append("%s: marks differ from the required set: missing %s, extra %s" % (os.path.basename(p),
+            dict(collections.Counter(REQ[kind]) - got), dict(got - collections.Counter(REQ[kind]))))
+    if kind == "PRODUCTION":
+        for k in ("A14 commit", "dry-run date", "dry-run commit"):
+            need(k in V, "the production sheet needs the manual fact %r" % k)
+if len(set(kinds)) != len(kinds): errs.append("the same kind of sheet was given twice")
 if errs:
     print("\n".join("FAILED: " + e for e in errs)); sys.exit(1)
 # Fill each sheet.
@@ -130,7 +195,11 @@ for p in sheets:
 if errs:
     print("\n".join("FAILED: " + e for e in errs)); sys.exit(1)
 for name, filled in done:                       # written only when every sheet filled cleanly
-    open(os.path.join(OUT, name), "x", encoding="utf-8").write(filled)
+    with open(os.path.join(OUT, name), "x", encoding="utf-8") as f:
+        f.write(filled); f.flush(); os.fsync(f.fileno())
     print("%s  %s" % (sha(filled.encode()), name))
 print("source commit %s; every mark filled; the template's checkable claims hold." % S)
 EOF
+mv -T "$TMPO" "$OUTDIR" || die "could not rename the filled sheets into $OUTDIR"
+chmod 755 "$OUTDIR"
+echo "filled sheets in $OUTDIR"
