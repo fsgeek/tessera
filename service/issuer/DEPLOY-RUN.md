@@ -228,3 +228,12 @@ pre-registered exit). Suites on main at `286f027`: watcher 398, issuer 263, sign
   rule (`service/detect/infra/main.tf`) sends Lambda control-plane calls straight to SNS, not through the watcher (so
   the watcher logged no finding). Two calls, two mails; count, timing and route agree. Not traced in CloudTrail (the
   steward's read-only role has no CloudTrail access). Expect the same pair after every function deploy.
+## 2026-12-16 daily check: NEEDS-STEWARD from AWS marketing mail
+
+The only item was a withheld mail at 07:14Z: `aws-marketing-email-replies@amazon.com` to `aws-tessera@wamason.com`, the
+AWS account contact, whose group also delivers to `tessera-alarms@`. Its headers show SPF, DKIM, DMARC and compauth
+all pass, with header.from amazon.com and a List-Unsubscribe header. The steward checked headers only and never read
+the subject or body. It is benign but will recur, so it is fixed at the source: the author turns off marketing email
+in the AWS account's communication preferences. Fallback: an Exchange rule keeping that sender out of
+`tessera-alarms@`. The check is not taught to ignore Amazon senders, because it could then not tell a spoofed alarm
+from a newsletter.
