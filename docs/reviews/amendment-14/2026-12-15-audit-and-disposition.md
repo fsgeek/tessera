@@ -76,3 +76,11 @@ independently verifying the signature or timestamp.
 acquisition tests, signing rehearsal and backup restorations. This review assessed
 the wording only. The [2106 preservation question](../../exploration-2026-12-15-ceremonial-badger.md)
 is a separate proposed investigation.
+
+## Steward's verification of the signing (2026-12-16)
+
+`cb24fdb` changes only the status line. Its signature verifies (`G`) by key
+`15C27592E327789CA88A02CD005339578939227A` (P-384), which is published at `https://github.com/fsgeek.gpg`. It is
+stamped by `6293ef0` (`timestamps/cb24fdbe98…`), pending Bitcoin anchoring. The title's "DRAFT r5" is left
+unedited: the status line governs, and the signed text is not changed afterwards. The freshness limit named above is
+now V2-CANDIDATES row 20.

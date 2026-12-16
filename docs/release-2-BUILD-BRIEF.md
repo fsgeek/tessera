@@ -1,8 +1,7 @@
 # Release 2: build brief for the steward (2026-12-11)
 
 Release 2 is signed at the author's Christmas–New Year sitting (target 12-27..31, flexible). It is the first
-dual-signed release under Amendment 14 (DRAFT r4, `docs/phase-0-prereg-amendment-14.md`; **the author signs A14
-before the sitting**). Decision and reasoning: `docs/decisions/2026-12-05-hash-based-authorship-key.md`.
+dual-signed release under Amendment 14 (**signed by the author 2026-12-15, final text r5**, commit `cb24fdb`, `docs/phase-0-prereg-amendment-14.md`). Decision and reasoning: `docs/decisions/2026-12-05-hash-based-authorship-key.md`.
 
 ## What to build, in order
 
