@@ -237,3 +237,5 @@ the subject or body. It is benign but will recur, so it is fixed at the source: 
 in the AWS account's communication preferences. Fallback: an Exchange rule keeping that sender out of
 `tessera-alarms@`. The check is not taught to ignore Amazon senders, because it could then not tell a spoofed alarm
 from a newsletter.
+
+- **2026-12-17:** the author turned off marketing email in the new AWS account (the setting did not carry over from the old account). If such mail recurs, AWS is not honouring the setting: apply the Exchange-rule fallback.
