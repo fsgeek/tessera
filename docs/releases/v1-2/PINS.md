@@ -24,3 +24,12 @@ regenerated. Each header was fetched from both explorers and checked to hash to 
 
 **Not done here:** test rows i, i′ and f (deferred from the 12-02 relying-party test; build brief item 4) still need
 their definitions read and run.
+
+## Refresh, 2026-12-17 (before fixing the source commit)
+
+Read with the steward's own role (the read grant applied 12-15). 44 receipts retained. 5 new anchor runs pinned:
+980202, 980284, 980420, 980433, 980558 (30 headers; 242 in total; `as_of 2026-12-17T16:01:35Z`). Trust sha256
+`362e676e…e628bfdf`; constants regenerated. `--previous v1-1 --next v1-2`: ACCEPT. **All 44 retained receipts:
+VALID_STRICT under v1-2.** The inventory is `docs/releases/v1-2/RECEIPT-INVENTORY.txt`. Release 1's archive proof
+(`docs/releases/v1-1/published/tessera-verifier-v1-1.parts.ots`) was upgraded from pending to anchored (blocks
+978495, 978498, 978529; each checked on both explorers).
