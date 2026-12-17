@@ -8,10 +8,10 @@ the chain heads as they stood at the cutoff. It is adjudication evidence
 verifier rule. Its OpenTimestamps proof dates it; it does not
 authenticate it.
 
-cutoff <FILL: UTC time, form 2026-12-26T00:00:00Z>
+cutoff 2026-12-17T22:55:05Z
 repository https://github.com/fsgeek/tessera
 repository head at the cutoff:
-  <FILL: full commit id>
+  139770de68485ada769a452c88a118619db02826
 key assertion commit (window 2026-11-15T00:00:00Z to 2027-02-01T00:00:00Z):
   aad530edb510734056b10ab9ba1107fae1f2e3e2
 release 1 source commit:
@@ -21,12 +21,21 @@ release 1 archive tessera-verifier-v1-1.parts, sha256:
 release 1 signature tessera-verifier-v1-1.parts.sig, sha256:
   75a0dd32ad98b4dea21f913a9d411f9caccbda36a66af30b6ede4ee1d817b9f3
 release 1 bootstrap record docs/releases/v1-1/BOOTSTRAP-RECORD.md, sha256:
-  <FILL: sha256 of the file at the repository head above>
+  9b45b5acfef086a8d5a97b67f17f66f2dcf85f990bc38f16d3fd0a148d0e6795
 receipt inventory docs/releases/v1-2/RECEIPT-INVENTORY.txt, sha256:
-  <FILL: sha256 of the file at the repository head above>
-  (<FILL: n> receipts retained in the results bucket at the cutoff)
+  cd608dbce0cd3e16f23c775b19a389f8a2f6d3c03dbd56f0758a243243ba4398
+  (44 receipts retained in the results bucket at the cutoff)
 witnesses checked before the sitting:
-  <FILL: one line each: the witness, the check, the result, the date>
+  release 1 source commit 88c0b4ff: OTS proof anchored in Bitcoin block
+    977878 (2026-11-28T01:21:08Z); blockstream.info and mempool.space agree;
+    checked 2026-12-17
+  release 1 archive: OTS proof anchored in Bitcoin blocks 978495, 978498,
+    978529; both explorers agree; upgraded and checked 2026-12-17
+  receipt inventory: all 44 receipts VALID_STRICT under release 2's trust
+    file, which checks each receipt's anchors and its key assertion
+    commit's proof against headers pinned from both explorers; 2026-12-17
+  repository head: its OTS proof is pending at the cutoff; this statement's
+    own proof dates it
 release key, first leg: P-256, OpenPGP v4 fingerprint
   CADC96CF002355F8E83FE97FAFF80961D825035E
 release key, second leg: SLH-DSA-SHA2-256s, sha256 of its DER SPKI
