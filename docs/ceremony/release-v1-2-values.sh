@@ -140,7 +140,7 @@ if head and is_commit(head):
         inv = show(head, "docs/releases/v1-2/RECEIPT-INVENTORY.txt")
         need(after("receipt inventory docs/releases/v1-2/RECEIPT-INVENTORY.txt, sha256:") == sha(inv), "inventory digest")
         n = re.search(r"^  \((\d+) receipts", t, re.M)
-        need(n and int(n.group(1)) == len([x for x in inv.splitlines() if x.strip()]), "inventory count")
+        need(n and int(n.group(1)) == len([x for x in inv.splitlines() if x.strip() and not x.startswith("#")]), "inventory count")
     except subprocess.CalledProcessError:
         errs.append("no RECEIPT-INVENTORY.txt at the repository head")
 need(after("release key, first leg: P-256, OpenPGP v4 fingerprint") == "CADC96CF002355F8E83FE97FAFF80961D825035E", "P-256 fingerprint")
