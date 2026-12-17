@@ -28,7 +28,7 @@ dual-signed release under Amendment 14 (**signed by the author 2026-12-15, final
    guide is stale; release 2 fixes it.
 4. **Release-2 pins:** Bitcoin header pins for receipts since 2026-11-25, including the Apacheta ones; test rows i, i′
    and f (deferred from the 12-02 relying-party test).
-5. **Sheets for the sitting**, following `docs/ceremony/PROTOCOL-ISSUES.md`: the value to confirm printed at each
+5. **Sheets for the sitting** **Status 2026-12-17: dry-run sheet filled and printable** (`docs/ceremony/release-v1-2-NOTES.md` §14)., following `docs/ceremony/PROTOCOL-ISSUES.md`: the value to confirm printed at each
    step; [PHOTO] for every hex value; Part 2 short enough to type; the sheet kept outside the release tree (a
    checkout rewinds it). Include: checking the live-boot image's OpenSSL (≥ 3.5, SLH-DSA present); generating the
    SLH-DSA key; encrypted copies and a **restore test from each copy** (reproduce the fingerprint, verify a test

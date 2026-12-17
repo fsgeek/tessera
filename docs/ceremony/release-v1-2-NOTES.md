@@ -405,3 +405,17 @@ handling. The next review is the author's reading at the keyless dry run.
   YubiKeys, and proposed two new places: one for each SLH stick, neither holding YubiKey B or its backups, with
   NEXT-1 and NEXT-2 beside the existing backups. Awaiting the author's answer. Locations are never recorded or told
   to the steward (custody record).
+
+## 14. Dry-run sheet prepared (2026-12-17)
+
+- Final pin refresh (242 pins; all 44 retained receipts VALID_STRICT under v1-2). The receipt inventory is committed.
+  Release 1's archive proof was upgraded to anchored.
+- Statement template filled at `e8d4d93`: cutoff 2026-12-17T22:55:05Z, head `139770de…` (its parent). The witnesses
+  were checked that day (`docs/releases/v1-2/reanchor-template.txt`).
+- **Source commit `559c7b3c095336c7e29172b9c4fae5ce682669d8`** (and sheet commit). Filled with
+  `release-v1-2-values.sh 559c7b3c095336c7e29172b9c4fae5ce682669d8 559c7b3c095336c7e29172b9c4fae5ce682669d8 <empty manual file> OUTDIR dryrun`. A refill was byte-identical.
+- Filled sheet: `~/tessera-release2-dryrun/release-v1-2-DRYRUN-SHEET.filled.md` on the NUC (outside the release
+  tree), SHA-256 `df5d3f05223131bffea71541e66db5dd40b9450069e57e7bcb0b80844e0b8bd4`. Printable PDF beside it, 11
+  pages: pandoc and xelatex with fvextra line-breaking, so long commands wrap rather than being cut. Every code line
+  and every hex value was checked present in the PDF's text.
+- Two fixes to the filler on the way: the inventory count skips `#` comment lines, and compares bytes.
