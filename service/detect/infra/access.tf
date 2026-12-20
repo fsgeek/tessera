@@ -11,7 +11,8 @@ variable "invitations" {
   type        = map(object({ name = string, daily = number }))
   default = {
     g8plxeex43 = { name = "smoke-test", daily = 50 }     # busiest real day: 37 (first receipt, 2026-11-16)
-    l5hkmlu1yd = { name = "yanantin-pilot", daily = 10 } # busiest real day: 5 (setup); normal night: 3
+    l5hkmlu1yd = { name = "yanantin-pilot", daily = 16 } # normal day 7 (nightly 3, Apacheta batch 4); a rolling 24 h can hold
+    #   two of each when the schedule drifts early: 14. 2026-12-20: 11 from drift alone (12-14: 11 from a real extra batch)
   }
 }
 
