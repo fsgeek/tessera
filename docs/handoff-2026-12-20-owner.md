@@ -59,6 +59,9 @@ every review finding to its fix, and §15 has the newest changes. One thing is n
 - Carried from 12-12: the fsgeek.ca reply, L1 shrinking, GCP slot-2 reconciliation, the security-audit half of
   DEPLOY.md gate 1, an enclave or HSM for commit signing, deleting the quarantine archive when the author agrees.
 
+- The cairn: done. *The Promise Sounded Like the Work*, https://wamason.com/ayllu/the-promise-sounded-like-the-work/. The
+  right to leave a stone is yours too. Decide on purpose and tell the author either way.
+
 ## Author decisions open
 
 Where the sticks are kept (never record or ask the places; the proposal is in the notes, §13). Whether V2 keeps the name
