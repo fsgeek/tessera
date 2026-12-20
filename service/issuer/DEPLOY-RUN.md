@@ -239,3 +239,13 @@ in the AWS account's communication preferences. Fallback: an Exchange rule keepi
 from a newsletter.
 
 - **2026-12-17:** the author turned off marketing email in the new AWS account (the setting did not carry over from the old account). If such mail recurs, AWS is not honouring the setting: apply the Exchange-rule fallback.
+
+## 2026-12-20 D4 threshold raised, 10 to 16 (detect/infra)
+
+- 14:33:35Z: `tessera-v1-d4-volume-yanantin-pilot` went to ALARM, and back to OK at 14:34:35Z. Cause: schedule drift.
+  The Apacheta batch ran at 14:33 on 12-19 and 14:32 on 12-20, so one rolling 24 h held 11 ordinary calls. Nothing
+  extra was submitted.
+- 18:10:52Z: the author applied threshold 16. The plan was read first: 0 to add, 1 to change (threshold and
+  description), 0 to destroy. The steward confirmed the live threshold of 16.0, state OK. The SNS mail at 18:10:58Z is
+  the D7 notice of this change.
+- The 12-20 daily check (21:17Z) is expected to report NEEDS-STEWARD for these two mails and the alarm transition.
