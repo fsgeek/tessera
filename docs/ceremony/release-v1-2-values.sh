@@ -84,6 +84,12 @@ V = {
     "template line": "ASCII, %d lines, each of @KIND@ @SLH@ @NEXT@ exactly once" % tpl.count(b"\n"),
     "BASELINE line": bl[0] if bl else "", "parts": m.group(1) if m else "", "sheet commit": SC,
 }
+# The `sources` check's expected counts, from the trust file itself. They were typed by hand until r7 and went stale
+# when pins were added on 2026-12-17 (found by the biographer, 2026-12-20).
+import json
+tr = json.loads(rd("service/verifier/release/v1-2/trust.json"))
+need(len(tr["root_ksks"]) == 2, "the sheets say 2 KSKs; the trust file has %d" % len(tr["root_ksks"]))
+V["pin count"] = str(len(tr["header_pins"])); V["sources lines"] = str(len(tr["root_ksks"]) + len(tr["header_pins"]) + 1)
 B = {"check": rd(T + "/check.txt").decode().rstrip("\n"), "freeze": rd(T + "/fz.txt").decode().rstrip("\n")}
 # Manual facts, validated.
 for line in rd(MAN).decode().splitlines():
@@ -156,15 +162,17 @@ REQ = {
                  "FILL: dry-run commit": 2, "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
                  "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
                  "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
-                 "FILL: template line": 1, "FILL: sheet commit": 2},
+                 "FILL: template line": 1, "FILL: sheet commit": 2, "FILL: pin count": 2,
+                 "FILL: sources lines": 1},
   "DRY RUN": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: BASELINE line": 1, "FILL: DIFF line": 2,
               "FILL: archive": 9, "FILL: change list": 2, "FILL: first-accept.sh": 3, "FILL: parts": 1,
               "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
               "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
-              "FILL: template line": 1, "FILL: sheet commit": 2},
+              "FILL: template line": 1, "FILL: sheet commit": 2, "FILL: pin count": 2,
+                 "FILL: sources lines": 1},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
-REVISION = "Sheet revision r7 (2026-12-15)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
+REVISION = "Sheet revision r8 (2026-12-20)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
 import collections
 kinds = []
 TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled

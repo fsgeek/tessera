@@ -1,4 +1,4 @@
-# Release 2 sheets: notes for the author (steward draft, 2026-12-15; r7 after Codex sheets r6)
+# Release 2 sheets: notes for the author (steward draft, 2026-12-15; sheets r8, 2026-12-20)
 
 ## Status for the author
 
@@ -11,8 +11,8 @@
 3. **Only the Tails dry run can test:** Disks and LUKS, `sudo lsblk`/`cryptsetup` output, the passphrase dialog and
    *Forget password immediately*, the live-image path, read-only remount, the Pangolin's ports. YubiKey B's branch is
    release 1's code and cannot be rehearsed keylessly.
-4. **Your decisions:** (a) where the sticks live: up to six places, no SLH stick with YubiKey B or its backup;
-   (b) sign A14 r4 before the sitting; (c) the successor window's key assertion in December or in January.
+4. **Your decisions:** one is open: where the sticks live (§13 has a two-place proposal; never write the places down).
+   Settled: A14 is signed (final text r5, `cb24fdb`, 2026-12-15); the successor key assertion is in January.
 
 
 Files: `release-v1-2-PRODUCTION-SHEET.md`, `release-v1-2-DRYRUN-SHEET.md`, `sign-release.sh` (rewritten for release

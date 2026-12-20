@@ -10,7 +10,7 @@ header-includes:
 
 # DRY RUN: verifier release 2, throwaway keys only: operator sheet
 
-Sheet revision r7 (2026-12-15).
+Sheet revision r8 (2026-12-20).
 
 **DRY RUN. Throwaway keys. Nothing made today is a release, a key or a statement of Tessera's. YubiKey B is not
 used and is not brought to the table.**
@@ -113,8 +113,8 @@ Want one line: `BUILT tessera-verifier-v1-2.parts  sha256 <FILL: archive>`.
 ```
 python3 service/verifier/release/release_tool.py sources /tmp/out0/tessera-verifier-v1-2.parts
 ```
-Want exactly 215 lines: 2 `KSK-… digest equals IANA root-anchors.xml`, 212 `height … pin equals blockstream.info
-and mempool.space`, then `SOURCES PASS: 2 KSKs and 212 pins equal their public sources.` **[PHOTO]**
+Want exactly <FILL: sources lines> lines: 2 `KSK-… digest equals IANA root-anchors.xml`, <FILL: pin count> `height … pin equals blockstream.info
+and mempool.space`, then `SOURCES PASS: 2 KSKs and <FILL: pin count> pins equal their public sources.` **[PHOTO]**
 **[WRITE]** how long it took: ________
 
 Deviations (what, when, why, what was restored): ____________________________________________________________

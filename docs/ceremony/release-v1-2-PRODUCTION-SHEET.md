@@ -10,7 +10,7 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
-Sheet revision r7 (2026-12-15).
+Sheet revision r8 (2026-12-20).
 
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
@@ -122,8 +122,8 @@ Want one line: `BUILT tessera-verifier-v1-2.parts  sha256 <FILL: archive>`.
 ```
 python3 service/verifier/release/release_tool.py sources /tmp/out0/tessera-verifier-v1-2.parts
 ```
-Want exactly 215 lines: 2 `KSK-… digest equals IANA root-anchors.xml`, 212 `height … pin equals blockstream.info
-and mempool.space`, then `SOURCES PASS: 2 KSKs and 212 pins equal their public sources.` (10 to 20 minutes).
+Want exactly <FILL: sources lines> lines: 2 `KSK-… digest equals IANA root-anchors.xml`, <FILL: pin count> `height … pin equals blockstream.info
+and mempool.space`, then `SOURCES PASS: 2 KSKs and <FILL: pin count> pins equal their public sources.` (10 to 20 minutes).
 **[PHOTO]** the last screen. A network error (not an unequal value): run it once more; a second failure, or any
 unequal value, is a stop. **[WRITE]** both passed on gazelle, date and time: ______________
 

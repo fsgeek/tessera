@@ -6,7 +6,7 @@ Kept by the steward. Update it when a key is added, rotated or retired. It holds
 |---|---|---|---|---|
 | Root, YubiKey A ("Anchor" proposed) | Signs key-assertion commits | ECDSA P-256 | Yes: trust file `repository_keys`, profile | Retire (tombstone) at V2. Optional in V1: an SLH-DSA co-signature on root key assertions from the January successor sitting (needs a small amendment) |
 | Release, YubiKey B ("Build" proposed) | Signs verifier releases | ECDSA P-256 | Yes: rule O, R3 | From V1 release 2, paired with the SLH-DSA key (A14). Retire at V2 |
-| Release second leg | Signs verifier releases (A14) | SLH-DSA-SHA2-256s, software, offline, LUKS copies SLH-1/2 | A14 (r4, unsigned) | Generated at the release-2 sitting |
+| Release second leg | Signs verifier releases (A14) | SLH-DSA-SHA2-256s, software, offline, LUKS copies SLH-1/2 | A14 (signed 2026-12-15, `cb24fdb`) | Generated at the release-2 sitting |
 | Next release second leg | Pre-committed successor | SLH-DSA-SHA2-256s, LUKS copies NEXT-1/2 | Not yet binding (a later amendment) | Generated at the release-2 sitting; fingerprint in the anchored statement |
 | Receipt slot 1 | Receipt signatures | ML-DSA-65, AWS KMS | Yes | New key per window (A12.2); successor sitting January |
 | Receipt slot 2 | Receipt signatures | ECDSA P-256, GCP Cloud HSM | Yes | New key per window; V2 candidate: ML-DSA-87 + P-384 (V2-CANDIDATES row 4) |
