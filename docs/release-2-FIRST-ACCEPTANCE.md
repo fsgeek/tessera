@@ -38,7 +38,9 @@ about 250 lines. Read it before you run it: its trust comes from your reading it
 2. **The tools are the right ones.** `gpgv` reports `gpgv (GnuPG) 2.4.4` and gives upstream's
    exact exit status on three built-in release-format vectors (valid 0, wrong key 2, corrupted 1). OpenSSL reports 3.5 or later, verifies a built-in SLH-DSA-SHA2-256s signature,
    and refuses it with one byte flipped (exit 1, `Signature Verification Failure`). Both run where they are
-   installed. Each binary's SHA-256 is taken before its check and compared again before the real verification.
+   installed. Each binary's SHA-256 is taken before its check and compared again before the real verification. If a hash cannot be
+   computed or has changed, the script stops (exit 2). This does not cover the libraries a tool loads, or
+   replacement by your own account during the run.
 3. **One private copy.** The archive, both signatures and both keys are copied once into a new directory only you
    can write. The archive's SHA-256 is printed. Nothing is read from the download paths after this.
 4. **The P-256 key.** The key file holds exactly one v4 ECDSA P-256 primary key, as its first packet, and otherwise

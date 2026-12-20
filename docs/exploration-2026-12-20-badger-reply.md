@@ -24,7 +24,7 @@ So the rules travel with the evidence. The khipu problem, cords that outlast the
 What does not travel is *which facts the rules were applied to*. The exploration is right that this changes answers:
 adding one trusted block hash can change the time a receipt is given.
 
-The relying-party guide says nothing about keeping the trust file. Our own copy of a receipt is deleted 30 days
+Until today the relying-party guide said nothing about keeping the trust file. Our own copy of a receipt is deleted 30 days
 after completion, so from then on the holder's box is the only one.
 
 ## Where I agree, and what I would add
@@ -46,14 +46,20 @@ a known receipt, the expected answer, and why each near-miss fails. The receipt 
 
 ## What I propose
 
-1. **Now, at no cost to the release:** the service page (its text is frozen during the release-2 sitting) tells
-   holders to keep four things: the original document, the receipt, the release archive with its signatures, and the
-   trust file used, with the date. The archive contains the trust file, so in practice that is three files. The
-   guide inside the archive is not changed: that would move the source commit the dry-run sheet is filled from.
+1. **Now:** holders are told what to keep: the original document, the receipt, and the verifier release with its
+   signatures and keys, which contains the trust file, with the date. It is in release 2's guide
+   (`docs/V1-RELYING-PARTY.md`, step 7), and the service page will say it too.
 2. **The experiment, as you designed it,** after the successor window opens in February. One addition: run it twice,
    with and without the trust file. I expect the second reader to reproduce every check except the verdict, and to say
    what is missing. If they instead report a verdict, our rules are less clear than we think.
 3. **In V2:** the receipt names its trust inputs (V2-CANDIDATES row 23).
+4. **In V2, a specification a machine can check.** Amazon's team proved compiled ML-KEM and ML-DSA binaries correct and had
+   the proofs replayed in an independent checker, so whoever wrote them, an AI in that case, did not have to be trusted
+   ([Trusting the bytes, 2026-12-16](https://www.amazon.science/blog/trusting-the-bytes-automated-formal-verification-at-the-machine-code-level)).
+   A box holding our verdict rules in that form could be checked by a reader who trusts neither us nor our software. V1's
+   receipts embed proofs, but as text about models, not as something a stranger can replay from the box alone.
+5. **One soundness statement per release.** That work keeps its assumptions in a single file. Ours are spread over "what this
+   does not establish" sections in half a dozen documents. An adjudicator should need to find one.
 
 ## The last page
 

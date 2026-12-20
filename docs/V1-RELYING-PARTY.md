@@ -130,6 +130,10 @@ are VALID. V1 gives no protection against this [R15].
 4. Do not trust a key that came with the release. A substituted release brings its own key [R17].
 5. Get all files of the receipt from the holder. The holder is the person who keeps a receipt.
 6. Do not reformat the receipt files. A changed indentation makes the verdict INVALID [R18].
+7. If the receipt matters later, keep these together: the original document, the receipt, and the verifier release with
+   its signatures and keys. The release contains the trust file that the verdict depends on, and the receipt does
+   not. Write down the date and the release number you used. A later trust file can give a different T for the same
+   receipt.
 
 ## How to read the verdict
 

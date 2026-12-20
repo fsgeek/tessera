@@ -63,10 +63,12 @@ mkdir -m 700 "$P/home" "$P/kat" || die "mkdir failed"
 # point it at a directory others can write). Each binary's SHA-256 is taken at qualification and checked before
 # every later use, as release_tool does; replacement by your own account during the run is outside this procedure.
 tool() { local p; p=$(command -v -- "$1") || die "$2 not found"; p=$(readlink -f -- "$p") || die "$2 not found"; printf '%s' "$p"; }
-same() { [ "$(sha "$1")" = "$2" ] || die "$1 changed after qualification"; }
-GPGV=$(tool "${A[gpgv]}" gpgv); GPGV_SHA=$(sha "$GPGV")
+# die inside $(...) leaves only the subshell, so every assignment from tool() or sha() is checked: without that, two
+# failed hashes are two equal empty strings (Codex closing r1).
+same() { local h; h=$(sha "$1") || exit 2; [ "$h" = "$2" ] || die "$1 changed after qualification"; }
+GPGV=$(tool "${A[gpgv]}" gpgv) || exit 2; GPGV_SHA=$(sha "$GPGV") || exit 2
 v=$("$GPGV" --version 2>/dev/null) && [ "${v%%$'\n'*}" = "gpgv (GnuPG) 2.4.4" ] || die "gpgv is not the pinned upstream 2.4.4"
-OPENSSL=$(tool "${A[openssl]}" openssl); OPENSSL_SHA=$(sha "$OPENSSL")
+OPENSSL=$(tool "${A[openssl]}" openssl) || exit 2; OPENSSL_SHA=$(sha "$OPENSSL") || exit 2
 ov=$("$OPENSSL" version 2>/dev/null) || die "openssl does not run"
 [[ $ov =~ ^OpenSSL\ ([0-9]+)\.([0-9]+)\. ]] && { [ "${BASH_REMATCH[1]}" -gt 3 ] || { [ "${BASH_REMATCH[1]}" -eq 3 ] && [ "${BASH_REMATCH[2]}" -ge 5 ]; }; } \
   || die "openssl is not 3.5 or later: $ov"
@@ -101,7 +103,7 @@ cp_once "${A[sig]}" archive.sig "the OpenPGP signature"
 cp_once "${A[slh-sig]}" archive.slhdsa.sig "the SLH-DSA signature"
 cp_once "${A[key]}" release-key "the release key file"
 cp_once "${A[slh-key]}" slh.pub.der "the SLH-DSA key file"
-H=$(sha "$P/archive")
+H=$(sha "$P/archive") || exit 2
 echo "archive SHA-256 (private copy): $H"
 ks=$(stat -c %s -- "$P/release-key"); [ "$ks" -ge 1 ] && [ "$ks" -le 65536 ] || sigfail "the release key file is empty or over 64 KiB"
 ss=$(stat -c %s -- "$P/archive.sig"); [ "$ss" -ge 2 ] && [ "$ss" -le 1024 ] || sigfail "rule O: not one unarmored old-format signature packet"
@@ -210,14 +212,14 @@ dg=$( { cat -- "$P/archive"; slice "$P/archive.sig" "$h" "$tl"; printf '\x04\xff
   || die "sha256sum failed"
 [ "${dg:0:4}" = "$(printf '%02x%02x' "${B[pfx]}" "${B[pfx+1]}")" ] || sigfail "rule O: the hash prefix does not match"
 
-# ---- 5. R3: the qualified gpgv copy, a keyring holding only the authenticated key, over the private copy ----
+# ---- 5. R3: the qualified gpgv, its hash checked again, a keyring holding only the authenticated key, over the private copy ----
 same "$GPGV" "$GPGV_SHA"
 "$GPGV" --homedir "$P/home" --keyring "$P/ring.pgp" "$P/archive.sig" "$P/archive" >/dev/null 2>&1 \
   || sigfail "gpgv refused the P-256 signature"
 
 # ---- 6. R3a: exactly 29,792 bytes of SLH-DSA-SHA2-256s (pure, empty context) under the key hashing to SF ----
 [ "$(stat -c %s -- "$P/archive.slhdsa.sig")" -eq "$SLH_LEN" ] || sigfail "the SLH-DSA signature is not exactly $SLH_LEN bytes"
-[ "$(sha "$P/slh.pub.der")" = "$SF" ] || sigfail "the SLH-DSA key bytes do not hash to the authenticated fingerprint"
+x=$(sha "$P/slh.pub.der") || exit 2; [ "$x" = "$SF" ] || sigfail "the SLH-DSA key bytes do not hash to the authenticated fingerprint"
 [ "$(stat -c %s -- "$P/slh.pub.der")" -eq 82 ] && [ "$(od -An -v -tx1 -N18 -- "$P/slh.pub.der" | tr -d ' \n')" = "$SLH_PREFIX" ] \
   || sigfail "the SLH-DSA key is not an SLH-DSA-SHA2-256s public key"
 same "$OPENSSL" "$OPENSSL_SHA"
@@ -279,7 +281,7 @@ for k in trust_config_sha256 catalog_sha256 freeze_record_sha256; do [[ ${M[$k]}
 [ "${M[namespace]}" = "s:PRODUCTION" ] || refuse "RELEASE.json: not a PRODUCTION release"
 
 # ---- 8. The private copy is unchanged; then ACCEPTED ----
-[ "$(sha "$P/archive")" = "$H" ] || refuse "the private copy changed during the checks"
+x=$(sha "$P/archive") || exit 2; [ "$x" = "$H" ] || refuse "the private copy changed during the checks"
 echo "ACCEPTED: both signatures verify over $H (P-256 $F, SLH-DSA $SF)"
 [ -z "$out" ] && exit 0
 

@@ -419,3 +419,20 @@ handling. The next review is the author's reading at the keyless dry run.
   pages: pandoc and xelatex with fvextra line-breaking, so long commands wrap rather than being cut. Every code line
   and every hex value was checked present in the PDF's text.
 - Two fixes to the filler on the way: the inventory count skips `#` comment lines, and compares bytes.
+
+## 15. Corrected dry-run sheet, and a decision on pins (2026-12-20)
+
+**The r7 sheet was wrong.** Part 0 expected 215 lines and 212 pins from `sources`; the right numbers are 245 and 242. They
+had been typed into the template on 12-15 and went stale when 30 pins were added on 12-17. The steward had told the author
+that nothing was typed by hand. The biographer found it. In r8 the filler computes both. Checked by running the command at
+the source commit. Source commit unchanged: `559c7b3`. Sheet commit: `7402938`. The filled copies in
+`~/tessera-release2-dryrun/` are r8; r7 is in a subdirectory marked DO NOT USE.
+
+**Pins: do not refresh again before the sitting (steward's decision; the next steward may change it).** Release 2 covers
+receipts anchored up to block 980563 (12-17). Later ones, about two a day, answer `UNVERIFIABLE / HEADERS_NOT_COVERED` under
+release 2. Refreshing would move the source commit after the author has read and approved the change list, for a week or
+so of coverage. Better: a V1 release 3 after acceptance stops on 01-23, pinning every remaining receipt of the window at
+once. Yanantin has been told.
+
+**The test harness for the 35 session refusals is not in the repository.** It lived in a temporary directory that is gone.
+The cases are described in section 5; rerunning them means rebuilding it.
