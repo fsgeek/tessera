@@ -425,13 +425,19 @@ handling. The next review is the author's reading at the keyless dry run.
 **The r7 sheet was wrong.** Part 0 expected 215 lines and 212 pins from `sources`; the right numbers are 245 and 242. They
 had been typed into the template on 12-15 and went stale when 30 pins were added on 12-17. The steward had told the author
 that nothing was typed by hand. The biographer found it. In r8 the filler computes both. Checked by running the command at
-the source commit. Source commit unchanged: `559c7b3`. Sheet commit: `7402938`. The filled copies in
-`~/tessera-release2-dryrun/` are r8; r7 is in a subdirectory marked DO NOT USE.
+the source commit.
+
+**The source commit moved to `6ed0f21c615833cb9601341603f486ed73aca74c`** (also the sheet commit), before the author had
+started. Reason: a HIGH in `first-accept.sh`, introduced after Codex's "publish as is" and found by a closing review: two
+hashes that both fail were equal empty strings, so the tool-identity check passed on nothing. Fixed, with tests that fail on
+the old script; Codex closing r2: "publish as is". The guide gained step 7 (what to keep). Archive `b72b352f...3dc5d2ec`.
+Full suite 323 passed. `sources` run at this commit: 245 lines, 242 pins. The filled r8 sheet and PDF in
+`~/tessera-release2-dryrun/` are the only copies to use. §14 describes the earlier fill.
 
 **Pins: do not refresh again before the sitting (steward's decision; the next steward may change it).** Release 2 covers
 receipts anchored up to block 980563 (12-17). Later ones, about two a day, answer `UNVERIFIABLE / HEADERS_NOT_COVERED` under
-release 2. Refreshing would move the source commit after the author has read and approved the change list, for a week or
-so of coverage. Better: a V1 release 3 after acceptance stops on 01-23, pinning every remaining receipt of the window at
+release 2. Refreshing at production would move the source commit after the author has read and approved the change list, for a week
+or so of coverage. Better: a V1 release 3 after acceptance stops on 01-23, pinning every remaining receipt of the window at
 once. Yanantin has been told.
 
 **The test harness for the 35 session refusals is not in the repository.** It lived in a temporary directory that is gone.
