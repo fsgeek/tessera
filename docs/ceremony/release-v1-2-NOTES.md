@@ -472,4 +472,8 @@ holds the broken script. The filler would still accept it, so check that the sou
 **Codex r2** ("publish after fixes"): an empty first duplicate in os-release passed the parser (fixed, tested); the probe could
 write to a stick it had not identified (it now stops first, and uses a fresh file name).
 
+**Codex r3:** `sign-release.sh` with both sheets, "publish as is". On the probe it still asks for protection against a mount being
+replaced between check and write. Steward's decision: accepted as is. The probe is a one-off diagnostic for a throwaway stick,
+with the author present, and it is not part of any ceremony.
+
 Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.
