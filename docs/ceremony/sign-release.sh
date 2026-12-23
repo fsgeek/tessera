@@ -286,12 +286,23 @@ step_platform() {
   pass "platform. Compare the Tails line and all 64 characters of the image with your sheet."
 }
 
+# Tails asks for the administration password at every sudo (/etc/sudoers.d/always-ask-password), which would be well over a
+# hundred times in this session. This lets sudo remember it for four hours, in this terminal, until shutdown (Tails keeps
+# nothing). Only on Tails: never change another machine's sudoers.
+SUDOERS=/etc/sudoers.d/zz-tessera
+remember_sudo() {
+  tails_version > /dev/null || fail "$OSREL does not identify Tails and its version: not a Tails boot?"
+  say "The administration password, twice; then sudo remembers it for four hours in this terminal:"
+  echo 'Defaults:amnesia timestamp_timeout=240' | sudo tee "$SUDOERS" > /dev/null || fail "could not write $SUDOERS"
+  sudo -v && sudo -n true || fail "sudo does not remember the password: tell the owner"
+}
+
 # ---- start: INPUT into memory, checks, INPUT out ----
 step_start() {
   local f h
   case "${1:-}" in sign|dryrun) MODE=$1;; *) fail "say: start sign   (the dry run: start dryrun)";; esac
   [ -e "$W" ] && fail "$W exists: this is not a fresh session; shut down and start again"
-  paths; sudo -v || fail "sudo (the administration password) is needed"; session_checks
+  paths; remember_sudo; session_checks
   mounted_at "$IN" || fail "$IN is not mounted: open the stick named ${IN##*/} in Files"
   expect_media "$IN"
   for f in $INFILES; do [ -s "$IN/$f" ] || fail "${IN##*/} must hold $INFILES"; done

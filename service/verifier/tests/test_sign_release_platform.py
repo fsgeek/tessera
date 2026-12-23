@@ -13,7 +13,7 @@ TAILS = 'NAME="Tails"\nID="tails"\nID_LIKE="debian"\nVERSION="7.16"\nTAILS_GIT_C
 FILES = {"vmlinuz": b"k", "initrd.img": b"i", "filesystem.squashfs": b"s", "Tails.module": b"m"}
 
 
-def run(tmp_path, osrel=TAILS, files=FILES, step="platform", stub=""):
+def run(tmp_path, osrel=TAILS, files=FILES, step="platform", stub="", arg=str(TOOL)):
     live = tmp_path / "live"
     if files is not None:
         live.mkdir()
@@ -32,7 +32,7 @@ def run(tmp_path, osrel=TAILS, files=FILES, step="platform", stub=""):
     assert sum(x.startswith(("LIVE='", "OSREL='")) for x in out) == 2
     p = tmp_path / "s.sh"
     p.write_text("\n".join(out) + stub + "\n" + sep + tail)
-    return subprocess.run(["bash", str(p), step, str(TOOL)], capture_output=True, text=True)
+    return subprocess.run(["bash", str(p), step, arg], capture_output=True, text=True)
 
 
 def test_identifies_tails_and_image(tmp_path):
@@ -77,3 +77,18 @@ def test_out_refuses_without_a_version(tmp_path):
 def test_a_failed_hash_ends_the_step(tmp_path):
     r = run(tmp_path, step="status", stub="\nstep_status() { hash_to X /nonexistent; echo REACHED; }\n")
     assert r.returncode == 1 and "cannot hash" in r.stdout and "REACHED" not in r.stdout
+
+
+SUDO = "\nW=%s/rel; sudo() { echo \"SUDO $*\"; [ \"$1\" != tee ] || cat > %s/sudoers; }; session_checks() { fail STOP; }\n"
+
+
+def test_start_makes_sudo_remember(tmp_path):
+    r = run(tmp_path, step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path))
+    assert "==> FAIL: STOP" in r.stdout and "SUDO -v" in r.stdout and "SUDO -n true" in r.stdout
+    assert (tmp_path / "sudoers").read_text() == "Defaults:amnesia timestamp_timeout=240\n"
+
+
+def test_start_never_touches_sudoers_off_tails(tmp_path):
+    r = run(tmp_path, osrel='ID="ubuntu"\n', step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path))
+    assert r.returncode == 1 and "does not identify Tails" in r.stdout
+    assert "SUDO" not in r.stdout and not (tmp_path / "sudoers").exists()

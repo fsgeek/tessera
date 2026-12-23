@@ -294,7 +294,9 @@ Deviations (what, when, why, what was restored): _______________________________
 
 **Everything in this part is typed by hand** from this printout: the offline session has no copy of the sheet.
 Every command is short. Six sticks pass through, **one at a time**; only the Tails stick stays in. Each step checks
-that no other stick is open in *Files* and no other encrypted volume is unlocked; when it asks, sudo wants the administration password.
+that no other stick is open in *Files* and no other encrypted volume is unlocked; sudo wants the administration password:
+once in 2.1, twice at the start of 2.3, and then not again for four hours, **as long as you stay in the same terminal
+window**.
 
 **What this session can do (A14.2 item 5, accepted for V1; the custody record states it):** while the SLH key
 is in memory, this machine can read it; while YubiKey B is inserted and unlocked, it can have the card sign bytes of
@@ -330,7 +332,7 @@ else; the step stops.
 ```
 bash /tmp/s.sh start sign
 ```
-It asks, in order:
+It asks for the administration password twice, then, in order:
 1. Four values: `tessera-verifier-v1-2.parts` `<FILL: archive>`; `release_tool.py` `<FILL: release_tool.py>`;
    `release.pub.asc` `<FILL: release.pub.asc>`; `reanchor.txt` `<FILL: reanchor-template.txt>`. Type `yes`.
 2. `INPUT: INPUT <UUID> vfat`: the UUID you wrote in Part 1. Type `yes`.

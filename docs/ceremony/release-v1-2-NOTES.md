@@ -476,4 +476,15 @@ write to a stick it had not identified (it now stops first, and uses a fresh fil
 replaced between check and write. Steward's decision: accepted as is. The probe is a one-off diagnostic for a throwaway stick,
 with the author present, and it is not part of any ceremony.
 
+**Run on the Pangolin by the author, 2026-12-23** (script and probe at `c1a2d503`): `platform` identified Tails 7.16, commit
+`bc4ea73a20cfd2dae7379890e29334fdab33cacc`, image `2404a8a7 17982df8 669613f9 f6695e6a 6265a5c0 1f4a9b53 629ad31c
+1eca6246` (5 files), PASS. The probe: all as expected, so LUKS2 creation in Disks, the locked and unlocked states, the UUIDs, the
+read-only remount and removal behave on Tails as the script assumes.
+
+**Tails asks for the password at every sudo** (`/etc/sudoers.d/always-ask-password`, `timestamp_timeout=0`): about twenty times in
+the probe, and by estimate about 180 times in Part 2. `start` now writes `/etc/sudoers.d/zz-tessera`, tested by the author on the same
+boot: the second sudo no longer asked. Cost, accepted: for four hours, anything run in that terminal can use sudo without asking,
+in an offline session that ends at shutdown. Running the script as root was considered (the author's question) and declined:
+at production gpg would drive YubiKey B and its PIN window as root, which the keyless dry run cannot rehearse.
+
 Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.

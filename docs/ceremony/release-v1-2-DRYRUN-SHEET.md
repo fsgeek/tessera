@@ -262,7 +262,9 @@ Deviations (what, when, why, what was restored): _______________________________
 ## Part 2: keys, statement, signatures (the Pangolin, a new Tails boot, network OFF) (DRY RUN)
 
 **Everything in this part is typed by hand** from this printout. Six sticks pass through, **one at a time**. Each
-step checks that no other stick is open in *Files* and no other encrypted volume is unlocked; when it asks, sudo wants the administration password.
+step checks that no other stick is open in *Files* and no other encrypted volume is unlocked; sudo wants the administration password:
+once in 2.1, twice at the start of 2.3, and then not again for four hours, **as long as you stay in the same terminal
+window**.
 
 **What this session can do (A14.2 item 5, accepted for V1; the custody record states it):** while the SLH key
 is in memory, this machine can read it; while YubiKey B is inserted and unlocked, it can have the card sign bytes of
@@ -296,7 +298,7 @@ Want: `<FILL: sign-release.sh>`.
 ```
 bash /tmp/s.sh start dryrun
 ```
-It asks: the four values (`tessera-verifier-v1-2.parts` `<FILL: archive>`; `release_tool.py`
+It asks for the administration password twice, then: the four values (`tessera-verifier-v1-2.parts` `<FILL: archive>`; `release_tool.py`
 `<FILL: release_tool.py>`; `release.pub.asc` `<FILL: release.pub.asc>`; `reanchor.txt`
 `<FILL: reanchor-template.txt>`), type `yes`; `DRY-INPUT: DRY-INPUT <UUID> vfat`, the UUID you wrote, type `yes`;
 eject DRY-INPUT, remove it, press Enter. Then `INSPECT PASS: PRODUCTION release 2, <FILL: parts> parts, successor
