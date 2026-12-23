@@ -49,7 +49,8 @@ def test_identifies_tails_and_image(tmp_path):
 @pytest.mark.parametrize("osrel", [
     None, "", TAILS.replace('ID="tails"', 'ID="debian"'), TAILS.replace('VERSION="7.16"\n', ""),
     TAILS.replace('TAILS_GIT_COMMIT="%s"\n' % COMMIT, ""), TAILS.replace('"tails"', '"ta"ils'),
-    TAILS.replace("7.16", " "), TAILS.replace(COMMIT, "?"), TAILS + 'ID="tails"\n', TAILS + 'VERSION="7.17"\n'])
+    TAILS.replace("7.16", " "), TAILS.replace(COMMIT, "?"), TAILS + 'ID="tails"\n', TAILS + 'VERSION="7.17"\n',
+    "ID=\n" + TAILS, 'VERSION=""\n' + TAILS, "TAILS_GIT_COMMIT=\n" + TAILS])
 def test_refuses_when_not_tails(tmp_path, osrel):
     r = run(tmp_path, osrel=osrel)
     assert r.returncode == 1 and "does not identify Tails and its version" in r.stdout and "PASS" not in r.stdout

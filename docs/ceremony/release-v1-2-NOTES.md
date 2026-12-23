@@ -469,4 +469,7 @@ holds the broken script. The filler would still accept it, so check that the sou
 - M5: `shaf` is gone. `hash_to` checks in the calling shell, so `start` can no longer save a failed hash and print PASS.
 - L1, L2: wording. The remaining LUKS assumptions: `docs/ceremony/tails-probe.sh`, run by the author on the Pangolin.
 
+**Codex r2** ("publish after fixes"): an empty first duplicate in os-release passed the parser (fixed, tested); the probe could
+write to a stick it had not identified (it now stops first, and uses a fresh file name).
+
 Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.

@@ -67,13 +67,14 @@ var()  { printf '%s' "$1" | tr -- '-' '_'; }
 # "VERSION, commit TAILS_GIT_COMMIT" from os-release (read, never sourced). Returns 1 unless ID is tails, the version is
 # numeric, the commit is 40 hex characters, and each appears exactly once, bare or in one pair of double quotes.
 tails_version() {
-  local o l a k x id= v= c=
+  local o l a k x id= v= c= seen=
   o=$(cat "$OSREL") && to_lines a "$o" || return 1
   for l in "${a[@]}"; do
     [[ $l =~ ^(ID|VERSION|TAILS_GIT_COMMIT)=(.*)$ ]] || continue
     k=${BASH_REMATCH[1]}; x=${BASH_REMATCH[2]}
     [[ $x =~ ^\"([^\"]*)\"$ ]] && x=${BASH_REMATCH[1]}
-    case "$k" in ID) [ -z "$id" ] && id=$x;; VERSION) [ -z "$v" ] && v=$x;; *) [ -z "$c" ] && c=$x;; esac || return 1
+    [[ " $seen " != *" $k "* ]] || return 1; seen+=" $k"
+    case "$k" in ID) id=$x;; VERSION) v=$x;; *) c=$x;; esac
   done
   [ "$id" = tails ] && [[ $v =~ ^[0-9]+(\.[0-9]+)+$ ]] && [[ $c =~ ^[0-9a-f]{40}$ ]] || return 1
   printf '%s, commit %s' "$v" "$c"
