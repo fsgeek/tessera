@@ -152,8 +152,8 @@ paths() {
   case "$MODE" in dryrun*) P=DRY-; F=DRYRUN-; IN=$M/DRY-INPUT; OUT=$M/DRY-OUT;; *) P=; F=; IN=$M/INPUT; OUT=$M/OUT;; esac
   INFILES="$NAME release_tool.py release.pub.asc reanchor.txt"
 }
-session_checks() {
-  local i src d t ifs srcs o l a b
+offline_checks() {   # needs no sudo: 'start' runs it before it changes any sudo setting
+  local i ifs r4 r6
   ifs=$(ls /sys/class/net) && [ -n "$ifs" ] || fail "cannot list network interfaces"
   for i in $ifs; do
     [ -e "/sys/class/net/$i/device" ] || continue
@@ -161,6 +161,10 @@ session_checks() {
   done
   r4=$(ip route show default) && r6=$(ip -6 route show default) || fail "cannot read the routing table"
   [ -z "$r4$r6" ] || fail "a default route exists"
+}
+session_checks() {
+  local i src d t srcs o l a b
+  offline_checks
   o=$(cat /proc/swaps) && [ -n "$o" ] || fail "cannot read /proc/swaps"
   to_lines a "$o" || fail "cannot read /proc/swaps"
   for l in "${a[@]}"; do w=($l); i=${w[0]:-}; [ "$i" = Filename ] || [[ $i == /dev/zram* ]] || fail "non-zram swap is active ($i)"; done
@@ -287,12 +291,12 @@ step_platform() {
 }
 
 # Tails asks for the administration password at every sudo (/etc/sudoers.d/always-ask-password), which would be well over a
-# hundred times in this session. This lets sudo remember it for four hours, in this terminal, until shutdown (Tails keeps
-# nothing). Only on Tails: never change another machine's sudoers.
+# hundred times in this session. This lets sudo remember it, per terminal, until four hours pass without a sudo, or
+# shutdown (Tails keeps nothing). Only on Tails: never change another machine's sudoers.
 SUDOERS=/etc/sudoers.d/zz-tessera
 remember_sudo() {
   tails_version > /dev/null || fail "$OSREL does not identify Tails and its version: not a Tails boot?"
-  say "The administration password, twice; then sudo remembers it for four hours in this terminal:"
+  say "The administration password, twice; then sudo remembers it in this terminal tab:"
   echo 'Defaults:amnesia timestamp_timeout=240' | sudo tee "$SUDOERS" > /dev/null || fail "could not write $SUDOERS"
   sudo -v && sudo -n true || fail "sudo does not remember the password: tell the owner"
 }
@@ -302,7 +306,7 @@ step_start() {
   local f h
   case "${1:-}" in sign|dryrun) MODE=$1;; *) fail "say: start sign   (the dry run: start dryrun)";; esac
   [ -e "$W" ] && fail "$W exists: this is not a fresh session; shut down and start again"
-  paths; remember_sudo; session_checks
+  paths; offline_checks; remember_sudo; session_checks
   mounted_at "$IN" || fail "$IN is not mounted: open the stick named ${IN##*/} in Files"
   expect_media "$IN"
   for f in $INFILES; do [ -s "$IN/$f" ] || fail "${IN##*/} must hold $INFILES"; done

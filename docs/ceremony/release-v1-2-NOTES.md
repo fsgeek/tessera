@@ -483,8 +483,9 @@ read-only remount and removal behave on Tails as the script assumes.
 
 **Tails asks for the password at every sudo** (`/etc/sudoers.d/always-ask-password`, `timestamp_timeout=0`): about twenty times in
 the probe, and by estimate about 180 times in Part 2. `start` now writes `/etc/sudoers.d/zz-tessera`, tested by the author on the same
-boot: the second sudo no longer asked. Cost, accepted: for four hours, anything run in that terminal can use sudo without asking,
-in an offline session that ends at shutdown. Running the script as root was considered (the author's question) and declined:
+boot: the second sudo no longer asked. Cost, accepted: anything run in that terminal can use sudo without
+asking until four hours pass without a sudo (each step renews it), and any other terminal where the password is typed gets the
+same; it ends at shutdown. `start` checks that the machine is Tails and offline before it changes the setting (Codex r4). Running the script as root was considered (the author's question) and declined:
 at production gpg would drive YubiKey B and its PIN window as root, which the keyless dry run cannot rehearse.
 
 Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.

@@ -79,16 +79,22 @@ def test_a_failed_hash_ends_the_step(tmp_path):
     assert r.returncode == 1 and "cannot hash" in r.stdout and "REACHED" not in r.stdout
 
 
-SUDO = "\nW=%s/rel; sudo() { echo \"SUDO $*\"; [ \"$1\" != tee ] || cat > %s/sudoers; }; session_checks() { fail STOP; }\n"
+SUDO = "\nW=%s/rel; sudo() { echo \"SUDO $*\"; [ \"$1\" != tee ] || cat > %s/sudoers; }; session_checks() { fail STOP; }; offline_checks() { %s; }\n"
 
 
 def test_start_makes_sudo_remember(tmp_path):
-    r = run(tmp_path, step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path))
+    r = run(tmp_path, step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path, ":"))
     assert "==> FAIL: STOP" in r.stdout and "SUDO -v" in r.stdout and "SUDO -n true" in r.stdout
     assert (tmp_path / "sudoers").read_text() == "Defaults:amnesia timestamp_timeout=240\n"
 
 
 def test_start_never_touches_sudoers_off_tails(tmp_path):
-    r = run(tmp_path, osrel='ID="ubuntu"\n', step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path))
+    r = run(tmp_path, osrel='ID="ubuntu"\n', step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path, ":"))
     assert r.returncode == 1 and "does not identify Tails" in r.stdout
+    assert "SUDO" not in r.stdout and not (tmp_path / "sudoers").exists()
+
+
+def test_start_never_touches_sudoers_online(tmp_path):
+    r = run(tmp_path, step="start", arg="dryrun", stub=SUDO % (tmp_path, tmp_path, "fail ONLINE"))
+    assert r.returncode == 1 and "==> FAIL: ONLINE" in r.stdout
     assert "SUDO" not in r.stdout and not (tmp_path / "sudoers").exists()
