@@ -60,17 +60,22 @@ say()  { printf '\n%s\n' "$*"; }
 ask()  { printf '\n%s Type yes: ' "$1"; read -r ok; [ "$ok" = yes ] || fail "not confirmed"; }
 g8()   { printf '%s' "$1" | sed 's/.\{8\}/& /g; s/ $//'; }
 sha()  { local h; h=$(sha256sum < "$1") || return 1; h=${h%% *}; [[ $h =~ ^[0-9a-f]{64}$ ]] && printf '%s' "$h"; }
-shaf() { sha "$1" || fail "cannot hash $1"; }
+# hash_to VAR FILE: the checked assignment is here, in the calling shell, so a failed hash ends the step (a `fail` inside
+# $(...) would end only the subshell; Codex tails-paths r1 M5).
+hash_to() { local _h; _h=$(sha "$2") || fail "cannot hash $2"; printf -v "$1" '%s' "$_h"; }
 var()  { printf '%s' "$1" | tr -- '-' '_'; }
-# "VERSION, commit TAILS_GIT_COMMIT" from os-release (read, never sourced); returns 1 unless it says ID=tails and has both.
+# "VERSION, commit TAILS_GIT_COMMIT" from os-release (read, never sourced). Returns 1 unless ID is tails, the version is
+# numeric, the commit is 40 hex characters, and each appears exactly once, bare or in one pair of double quotes.
 tails_version() {
-  local o l a id= v= c=
+  local o l a k x id= v= c=
   o=$(cat "$OSREL") && to_lines a "$o" || return 1
   for l in "${a[@]}"; do
-    l=${l//\"/}
-    case "$l" in ID=*) id=${l#ID=};; VERSION=*) v=${l#VERSION=};; TAILS_GIT_COMMIT=*) c=${l#TAILS_GIT_COMMIT=};; esac
+    [[ $l =~ ^(ID|VERSION|TAILS_GIT_COMMIT)=(.*)$ ]] || continue
+    k=${BASH_REMATCH[1]}; x=${BASH_REMATCH[2]}
+    [[ $x =~ ^\"([^\"]*)\"$ ]] && x=${BASH_REMATCH[1]}
+    case "$k" in ID) [ -z "$id" ] && id=$x;; VERSION) [ -z "$v" ] && v=$x;; *) [ -z "$c" ] && c=$x;; esac || return 1
   done
-  [ "$id" = tails ] && [ -n "$v" ] && [ -n "$c" ] || return 1
+  [ "$id" = tails ] && [[ $v =~ ^[0-9]+(\.[0-9]+)+$ ]] && [[ $c =~ ^[0-9a-f]{40}$ ]] || return 1
   printf '%s, commit %s' "$v" "$c"
 }
 
@@ -221,13 +226,14 @@ unlock_fresh() {
 }
 # check_copy K D: the key on the open stick at D reproduces K's fingerprint and signs; prints the fingerprint.
 check_copy() {
-  local k=$1 d=$2 want t got v
+  local k=$1 d=$2 want t got v pk
   want=$([ "$k" = SLH ] && echo "$SLH_FP" || echo "$NEXT_FP")
   t=$(mktemp -d "$W/restore.XXXXXX") || fail "mktemp"
   cp "$d/key.pem" "$t/key.pem" || fail "read key.pem"
   openssl pkey -in "$t/key.pem" -pubout -outform DER -out "$t/pub.der" 2>/dev/null || fail "key.pem does not load"
   got=$(fp_of "$t/pub.der") || fail "the stick's key is not an $ALG key"
-  [ "$got" = "$want" ] && [ "$(shaf "$d/key.pub.der")" = "$want" ] || fail "the stick does not reproduce the $k fingerprint"
+  hash_to pk "$d/key.pub.der"
+  [ "$got" = "$want" ] && [ "$pk" = "$want" ] || fail "the stick does not reproduce the $k fingerprint"
   echo "check $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$t/m"
   slh_sign "$t/key.pem" "$t/m" "$t/m.sig"
   v=$(slh_verify "$t/pub.der" "$t/m" "$t/m.sig")
@@ -281,7 +287,7 @@ step_platform() {
 
 # ---- start: INPUT into memory, checks, INPUT out ----
 step_start() {
-  local f
+  local f h
   case "${1:-}" in sign|dryrun) MODE=$1;; *) fail "say: start sign   (the dry run: start dryrun)";; esac
   [ -e "$W" ] && fail "$W exists: this is not a fresh session; shut down and start again"
   paths; sudo -v || fail "sudo (the administration password) is needed"; session_checks
@@ -295,7 +301,7 @@ step_start() {
   mkdir -m 700 "$W/gnupg"; export GNUPGHOME=$W/gnupg
   T0=$(date -u +%Y-%m-%dT%H:%M:%SZ); save
   say "1. The files now in memory. Compare each with the value printed at this step on your sheet:"
-  for f in $INFILES; do printf '  %s\n    %s\n' "$f" "$(g8 "$(shaf "$W/$f")")"; done
+  for f in $INFILES; do hash_to h "$W/$f"; printf '  %s\n    %s\n' "$f" "$(g8 "$h")"; done
   ask "Every value equals the sheet's?"
   say "2. The stick:"; f=$(vol "$IN") || fail "cannot read ${IN##*/}"; echo "  ${IN##*/}: $f"
   ask "Its UUID is the one you wrote in Part 1?"
@@ -326,7 +332,7 @@ assert b'<FILL' not in t, 'a value is still to be filled in'
 print('  ASCII, %d lines, each of @KIND@ @SLH@ @NEXT@ exactly once' % t.count(b'\n'))
 EOF
   say "6. Platform:"; platform_checks "$W/release_tool.py"
-  ARCH_SHA=$(shaf "$W/$NAME"); save
+  hash_to ARCH_SHA "$W/$NAME"; save
   pass "start ($MODE). Archive $(g8 "$ARCH_SHA")"
 }
 
@@ -351,7 +357,7 @@ step_keygen() {
     && [ "$(wc -c < "$W/$K.t.sig")" -eq $SLH_LEN ] || fail "the new key's self-test failed"
   rm -f "$W/$K.t" "$W/$K.t.sig"
   if [ "$K" = SLH ]; then SLH_FP=$fp; else NEXT_FP=$fp; fi; save
-  say "$K key fingerprint, SHA-256 of its DER public key ([PHOTO]; write the first and last 8 on the sheet):"
+  say "$K key fingerprint, SHA-256 of its DER public key ([PHOTO]):"
   echo "  $(g8 "$fp")"
   pass "keygen $K. Next: copy ${K}-1"
 }
@@ -426,7 +432,7 @@ step_inventory() {
 
 # ---- the re-anchoring statement, signed by the SLH key ----
 step_statement() {
-  local kind STMT v
+  local kind STMT v h
   load
   [ -n "$INV" ] || fail "run 'inventory' first"
   [ -z "$STMT_SHA" ] || fail "the statement was already signed in this session"
@@ -443,28 +449,29 @@ EOF
   say "The statement, exactly the bytes signed ([PHOTO] the whole screen; scroll if needed):"
   echo "------------------------------------------------------------------------"; cat "$W/statement.txt"
   echo "------------------------------------------------------------------------"
-  STMT=$(shaf "$W/statement.txt"); echo "  sha256 $(g8 "$STMT")"
+  hash_to STMT "$W/statement.txt"; echo "  sha256 $(g8 "$STMT")"
   ask "It reads as the template you read in Part 1, with the SLH and NEXT fingerprints you photographed?"
   slh_sign "$W/SLH.key.pem" "$W/statement.txt" "$W/statement.txt.slhdsa.sig"
   v=$(slh_verify "$W/SLH.pub.der" "$W/statement.txt" "$W/statement.txt.slhdsa.sig")
   [ "$v" = "Signature Verified Successfully" ] && [ "$(wc -c < "$W/statement.txt.slhdsa.sig")" -eq $SLH_LEN ] \
     || fail "the statement's signature does not verify"
+  hash_to h "$W/statement.txt.slhdsa.sig"
   STMT_SHA=$STMT; save
   say "Signed by the SLH key ([PHOTO]):"
   echo "  statement sha256 $(g8 "$STMT")"
-  echo "  signature sha256 $(g8 "$(shaf "$W/statement.txt.slhdsa.sig")")"
+  echo "  signature sha256 $(g8 "$h")"
   echo "  signature $SLH_LEN bytes; openssl: $v"
   pass "statement"
 }
 
 # ---- both release signatures over the one in-memory copy of the archive ----
 step_sign() {
-  local A serial card t H vs rc v
+  local A serial card t H vs rc v h h1 h2
   load
   [ -n "$STMT_SHA" ] || fail "run 'statement' first"
   [ -z "$SIGNED" ] || fail "already signed in this session"
   expect_media
-  [ "$(shaf "$W/$NAME")" = "$ARCH_SHA" ] || fail "the archive in memory changed since start"
+  hash_to h "$W/$NAME"; [ "$h" = "$ARCH_SHA" ] || fail "the archive in memory changed since start"
   A=$W/$NAME
   case "$MODE" in
   sign)
@@ -524,23 +531,26 @@ r = lambda p: open(p, 'rb').read()
 rt.verify_slh(r(sys.argv[2]), r(sys.argv[3]), r(sys.argv[4]), sys.argv[5])
 print('  SLH-DSA R3a PASS: %d bytes, key hashes to the fingerprint, verified' % len(r(sys.argv[3])))
 EOF
-  [ "$(shaf "$A")" = "$ARCH_SHA" ] || fail "the archive changed during signing"
+  hash_to h "$A"; [ "$h" = "$ARCH_SHA" ] || fail "the archive changed during signing"
+  hash_to h1 "$A.sig"; hash_to h2 "$A.slhdsa.sig"
   gone "$W/SLH.key.pem"
   SIGNED=1; save
   say "Both signatures ([PHOTO]), over the archive"
   echo "  $(g8 "$ARCH_SHA")"
-  echo "  P-256 .sig          $(g8 "$(shaf "$A.sig")")"
-  echo "  SLH-DSA .slhdsa.sig $(g8 "$(shaf "$A.slhdsa.sig")")  ($(wc -c < "$A.slhdsa.sig") bytes)"
+  echo "  P-256 .sig          $(g8 "$h1")"
+  echo "  SLH-DSA .slhdsa.sig $(g8 "$h2")  ($(wc -c < "$A.slhdsa.sig") bytes)"
   echo "  The SLH key's file is removed from this session's working directory."
   pass "sign. Next: format OUT, then: out"
 }
 
 # ---- OUT: public files only, read back ----
 step_out() {
-  local u S A SLHPUB FILES f g x c r pems inc
+  local u S A SLHPUB FILES f g x c r pems inc tv
   load
   [ -n "$SIGNED" ] || fail "run 'sign' first"
   [ -z "$OUTDONE" ] || fail "OUT was already written"
+  [[ $IMAGE =~ ^[0-9a-f]{64}$ ]] || fail "this session holds no image identifier from 'start'"
+  tv=$(tails_version) || fail "$OSREL does not identify Tails and its version"
   pems=$(find "$W" -name '*.pem') || fail "cannot search $W"
   [ -z "$pems" ] || fail "a private key file is still in $W"
   mounted_at "$OUT" || fail "$OUT is not mounted: format the stick FAT, volume name ${OUT##*/}, open it in Files"
@@ -556,7 +566,6 @@ step_out() {
   cp "$W/statement.txt" "$S/${F}reanchor-statement.txt" \
     && cp "$W/statement.txt.slhdsa.sig" "$S/${F}reanchor-statement.txt.slhdsa.sig" || fail "staging"
   case "$MODE" in dryrun*) cp "$W/p256.pub" "$S/${F}p256.pub.pgp" || fail "staging";; esac
-  tv=$(tails_version) || fail "cannot read the Tails version ($OSREL)"
   { case "$MODE" in dryrun*) echo "DRY RUN: THROWAWAY KEYS. NOTHING HERE IS A TESSERA RELEASE OR STATEMENT.";; esac
     echo "mode $MODE"; echo "tails $tv"; echo "image $IMAGE"
     echo "started $T0"; echo "finished $(date -u +%Y-%m-%dT%H:%M:%SZ)"

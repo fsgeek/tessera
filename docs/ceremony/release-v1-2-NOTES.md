@@ -1,4 +1,4 @@
-# Release 2 sheets: notes for the author (steward draft, 2026-12-15; sheets r8, 2026-12-20)
+# Release 2 sheets: notes for the author (steward draft, 2026-12-15; sheets r9, 2026-12-23)
 
 ## Status for the author
 
@@ -455,5 +455,18 @@ boot` and then `==> PASS: platform.` Part 0 had passed. Two faults:
 
 Tests: `service/verifier/tests/test_sign_release_platform.py` runs the script's own functions on fake images. It cannot show
 that the two constants are right: only a Tails boot can.
+
+**Source commit `6ed0f21c` and every filled r8 sheet are retired** (this replaces §15's "the only copies to use"): that commit
+holds the broken script. The filler would still accept it, so check that the source commit on a filled sheet is a later one.
+
+**Codex r1** (`docs/reviews/release-2/CODEX-tails-paths-r1.md`, "publish after fixes"), what changed:
+- H1: step 2.1 forbade any mount not marked `usb`, but Tails always mounts its own image on `loop0`. Both sheets reworded.
+- H2: the paragraph above. M1: `out` refuses without a 64-hex image identifier. M2: strict parsing of os-release.
+- M3: the sheets now claim only what the script checks (no other stick open in Files, nothing else unlocked). The loop
+  exemption is unchanged: an offline live boot with an operator present, and a false refusal costs a sitting.
+- M4: tests require the exact refusal, and cover `out` and a failed hash. `start` calls the same `platform_checks`; it has
+  no test of its own.
+- M5: `shaf` is gone. `hash_to` checks in the calling shell, so `start` can no longer save a failed hash and print PASS.
+- L1, L2: wording. The remaining LUKS assumptions: `docs/ceremony/tails-probe.sh`, run by the author on the Pangolin.
 
 Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.

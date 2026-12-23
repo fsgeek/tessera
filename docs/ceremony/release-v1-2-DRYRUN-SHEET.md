@@ -262,7 +262,7 @@ Deviations (what, when, why, what was restored): _______________________________
 ## Part 2: keys, statement, signatures (the Pangolin, a new Tails boot, network OFF) (DRY RUN)
 
 **Everything in this part is typed by hand** from this printout. Six sticks pass through, **one at a time**. Each
-step checks that nothing else is mounted or unlocked; when it asks, sudo wants the administration password.
+step checks that no other stick is open in *Files* and no other encrypted volume is unlocked; when it asks, sudo wants the administration password.
 
 **What this session can do (A14.2 item 5, accepted for V1; the custody record states it):** while the SLH key
 is in memory, this machine can read it; while YubiKey B is inserted and unlocked, it can have the card sign bytes of
@@ -277,8 +277,9 @@ DRY-INPUT only. Open a terminal and maximize its window.
 ```
 sudo lsblk -o NAME,TRAN,SIZE,LABEL,UUID,MOUNTPOINTS
 ```
-Want: DRY-INPUT's UUID equal to the one you wrote in Part 1; no line whose TRAN is not `usb` shows a mount point.
-**[PHOTO]** Open DRY-INPUT in *Files*.
+Want: DRY-INPUT's UUID equal to the one you wrote in Part 1; every mount point is on a stick
+(a disk whose TRAN is `usb`, or a partition listed under one). Two exceptions are normal: `loop0`, Tails' own system image,
+and `zram0`, swap in memory. The internal disk (`nvme…`) shows none. **[PHOTO]** Open DRY-INPUT in *Files*.
 
 **2.2**
 ```

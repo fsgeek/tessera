@@ -87,7 +87,7 @@ Values (each must equal what you see, in full; each step repeats the one it need
 | release public key file | `<FILL: release.pub.asc>` |
 | change list, last line | `<FILL: DIFF line>` |
 | change list, whole file `/tmp/diff.txt` | `<FILL: change list>` |
-| Tails line at the dry run | ______________________ (from your dry-run sheet) |
+| Tails line at the dry run | your **photograph** of the dry run's `Tails:` line (version and commit) |
 | image at the dry run | your **photograph** of the dry run's `image:` line (all 64 characters) |
 | release key fingerprint (YubiKey B) | `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` |
 | repository root fingerprint (YubiKey A) | `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A` |
@@ -181,7 +181,7 @@ Want one line: `<FILL: DIFF line>`.
 ```
 sha256sum /tmp/diff.txt
 ```
-Want: `<FILL: change list>`, whose first and last 8 equal those you wrote at the dry run. It is the change list you
+Want: `<FILL: change list>`, equal to your photograph of the dry run's. It is the change list you
 read and approved then.
 
 **If changed:** the change list names its source commit, so its digest is new whatever changed. First see what
@@ -294,7 +294,7 @@ Deviations (what, when, why, what was restored): _______________________________
 
 **Everything in this part is typed by hand** from this printout: the offline session has no copy of the sheet.
 Every command is short. Six sticks pass through, **one at a time**; only the Tails stick stays in. Each step checks
-that nothing else is mounted or unlocked; when it asks, sudo wants the administration password.
+that no other stick is open in *Files* and no other encrypted volume is unlocked; when it asks, sudo wants the administration password.
 
 **What this session can do (A14.2 item 5, accepted for V1; the custody record states it):** while the SLH key
 is in memory, this machine can read it; while YubiKey B is inserted and unlocked, it can have the card sign bytes of
@@ -309,8 +309,9 @@ INPUT only. Open a terminal and maximize its window.
 ```
 sudo lsblk -o NAME,TRAN,SIZE,LABEL,UUID,MOUNTPOINTS
 ```
-Want: INPUT's UUID equal to the one you wrote in Part 1; no line whose TRAN is not `usb` (the internal disk,
-`nvme…`) shows a mount point. **[PHOTO]** Open INPUT in *Files*.
+Want: INPUT's UUID equal to the one you wrote in Part 1; every mount point is on a stick (a disk
+whose TRAN is `usb`, or a partition listed under one). Two exceptions are normal: `loop0`, Tails' own system image, and
+`zram0`, swap in memory. The internal disk (`nvme…`) shows none. **[PHOTO]** Open INPUT in *Files*.
 
 **2.2**
 ```
@@ -373,8 +374,8 @@ the lock button, and run the step again.)
 ```
 bash /tmp/s.sh restore SLH-1
 ```
-Want: `SLH-1 is inserted and LOCKED`; after you unlock it, the SLH fingerprint, first 8 and last 8 as you wrote in
-2.4; `Signature Verified Successfully`; `==> PASS: restore SLH-1`. **[PHOTO]** both screens.
+Want: `SLH-1 is inserted and LOCKED`; after you unlock it, the SLH fingerprint of 2.4 (your
+photograph); `Signature Verified Successfully`; `==> PASS: restore SLH-1`. **[PHOTO]** both screens.
 
 **2.8 Restore SLH-2** (SLH passphrase).
 ```
@@ -405,7 +406,7 @@ Want: as 2.10, with `NEXT-2`. **[PHOTO]** Eject; remove; **DONE**.
 ```
 bash /tmp/s.sh restore NEXT-1
 ```
-Want: `NEXT-1 is inserted and LOCKED`; the NEXT fingerprint, first and last 8 as you wrote in 2.9;
+Want: `NEXT-1 is inserted and LOCKED`; the NEXT fingerprint of 2.9 (your photograph);
 `Signature Verified Successfully`; `==> PASS: restore NEXT-1`. **[PHOTO]**
 
 **2.13 Restore NEXT-2** (NEXT passphrase).
