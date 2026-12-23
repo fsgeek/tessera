@@ -10,7 +10,7 @@ header-includes:
 
 # DRY RUN: verifier release 2, throwaway keys only: operator sheet
 
-Sheet revision r8 (2026-12-20).
+Sheet revision r9 (2026-12-23).
 
 **DRY RUN. Throwaway keys. Nothing made today is a release, a key or a statement of Tessera's. YubiKey B is not
 used and is not brought to the table.**
@@ -61,7 +61,7 @@ sticks taken from NEW.
 
 Every command is on its own line: type one, press Enter, read the result, then the next. **[PHOTO]** = photograph
 the screen; every hex value is photographed. **[WRITE]** = write on this sheet: only decisions, times, short
-identifiers, and the first and last 8 characters of a value. Hashes are shown in groups of 8. Keep every
+identifiers, and the first and last 8 characters of a value (**for those, a readable photograph is enough**). Hashes are shown in groups of 8. Keep every
 photograph: the evidence record indexes them by step number.
 
 **Stop rule, all parts:** if anything differs from what is written here: stop, **[PHOTO]**, write it in the part's
@@ -152,10 +152,10 @@ Want, in that order: `<FILL: release_tool.py>`, `<FILL: sign-release.sh>`, `<FIL
 ```
 bash docs/ceremony/sign-release.sh platform service/verifier/release/release_tool.py
 ```
-Want: the `Tails:` line; `image: sha256 …` (eight groups: every file in `/run/live/medium/live`, that is the
+Want: the `Tails:` line; `image: sha256 …` (eight groups: every file in `/usr/lib/live/mount/medium/live`, that is the
 kernel, initrd and root filesystem); `gpgv: none (expected on Tails; …)`; the two `openssl:`
 lines; `SLH-DSA-SHA2-256s: a throwaway key generated, signed (29792 bytes), verified, refused a changed message;
-destroyed`; `==> PASS: platform.` **[PHOTO]** **[WRITE]** the `Tails:` line exactly: ______________________________
+destroyed`; `==> PASS: platform.` **[PHOTO]** **[WRITE]** the version on the `Tails:` line (the photograph keeps its commit): __________
 and the image's first 8 ________ last 8 ________ ; the **[PHOTO]** keeps all 64 characters, which the production
 sitting compares in full. The production sitting must show the same image: do not upgrade
 this Tails stick until then.

@@ -46,7 +46,8 @@ SPKI_PREFIX=3050300b0609608648016503040318034100
 M=/media/amnesia
 W=/tmp/rel
 STATE=$W/state
-LIVE=/run/live/medium/live                          # the Tails image's files: kernel, initrd, root filesystem
+LIVE=/usr/lib/live/mount/medium/live                # the Tails image's files: kernel, initrd, root filesystem
+OSREL=/etc/os-release                               # both paths as seen on Tails 7.16 (dry run, 2026-12-23)
 LABELS="SLH-1 SLH-2 NEXT-1 NEXT-2"
 WRITING=
 
@@ -61,7 +62,17 @@ g8()   { printf '%s' "$1" | sed 's/.\{8\}/& /g; s/ $//'; }
 sha()  { local h; h=$(sha256sum < "$1") || return 1; h=${h%% *}; [[ $h =~ ^[0-9a-f]{64}$ ]] && printf '%s' "$h"; }
 shaf() { sha "$1" || fail "cannot hash $1"; }
 var()  { printf '%s' "$1" | tr -- '-' '_'; }
-tails_version() { head -1 /etc/amnesia/version 2>/dev/null || echo "not Tails"; }
+# "VERSION, commit TAILS_GIT_COMMIT" from os-release (read, never sourced); returns 1 unless it says ID=tails and has both.
+tails_version() {
+  local o l a id= v= c=
+  o=$(cat "$OSREL") && to_lines a "$o" || return 1
+  for l in "${a[@]}"; do
+    l=${l//\"/}
+    case "$l" in ID=*) id=${l#ID=};; VERSION=*) v=${l#VERSION=};; TAILS_GIT_COMMIT=*) c=${l#TAILS_GIT_COMMIT=};; esac
+  done
+  [ "$id" = tails ] && [ -n "$v" ] && [ -n "$c" ] || return 1
+  printf '%s, commit %s' "$v" "$c"
+}
 
 # ---- storage observations. Each returns nonzero when it cannot observe; callers fail on that. Filtering is done
 # in bash itself, so no filter stage can fail silently and turn a failed observation into "nothing" (Codex r3).
@@ -233,12 +244,12 @@ wait_removed() {   # $1 label, $2 LUKS UUID: the operator ejects and removes the
 }
 
 # ---- platform: the image's tools (Part 1 on the networked boot; again inside 'start') ----
-platform_checks() {   # $1: release_tool.py to take the OpenSSL known-answer check from; $2: "required" in start
+platform_checks() {   # $1: release_tool.py to take the OpenSSL known-answer check from
   local t v
-  echo "  Tails:   $(tails_version)"
-  if v=$(image_id); then IMAGE=${v% *}; echo "  image:   sha256 $(g8 "$IMAGE")"; echo "           (every file in $LIVE: ${v#* } files)"
-  else IMAGE=; [ "${2:-}" = required ] && fail "cannot identify the image ($LIVE): not a Tails live boot?"
-       echo "  image:   not a live boot ($LIVE absent)"; fi
+  v=$(tails_version) || fail "$OSREL does not identify Tails and its version: not a Tails boot?"
+  echo "  Tails:   $v"
+  v=$(image_id) || fail "cannot identify the image ($LIVE): not a Tails live boot?"
+  IMAGE=${v% *}; echo "  image:   sha256 $(g8 "$IMAGE")"; echo "           (every file in $LIVE: ${v#* } files)"
   echo "  kernel:  $(uname -r)"
   echo "  python:  $(python3 --version 2>&1)"
   echo "  gpg:     $(gpg --version | head -1)"
@@ -314,7 +325,7 @@ for p in (b'@KIND@', b'@SLH@', b'@NEXT@'):
 assert b'<FILL' not in t, 'a value is still to be filled in'
 print('  ASCII, %d lines, each of @KIND@ @SLH@ @NEXT@ exactly once' % t.count(b'\n'))
 EOF
-  say "6. Platform:"; platform_checks "$W/release_tool.py" required
+  say "6. Platform:"; platform_checks "$W/release_tool.py"
   ARCH_SHA=$(shaf "$W/$NAME"); save
   pass "start ($MODE). Archive $(g8 "$ARCH_SHA")"
 }
@@ -545,8 +556,9 @@ step_out() {
   cp "$W/statement.txt" "$S/${F}reanchor-statement.txt" \
     && cp "$W/statement.txt.slhdsa.sig" "$S/${F}reanchor-statement.txt.slhdsa.sig" || fail "staging"
   case "$MODE" in dryrun*) cp "$W/p256.pub" "$S/${F}p256.pub.pgp" || fail "staging";; esac
+  tv=$(tails_version) || fail "cannot read the Tails version ($OSREL)"
   { case "$MODE" in dryrun*) echo "DRY RUN: THROWAWAY KEYS. NOTHING HERE IS A TESSERA RELEASE OR STATEMENT.";; esac
-    echo "mode $MODE"; echo "tails $(tails_version)"; echo "image $IMAGE"
+    echo "mode $MODE"; echo "tails $tv"; echo "image $IMAGE"
     echo "started $T0"; echo "finished $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     gpg --version | head -1; openssl version
     echo "p256 signer $SIGNER"

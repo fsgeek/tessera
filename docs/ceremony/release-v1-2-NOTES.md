@@ -70,7 +70,7 @@ the next SLH-DSA key only. r2 answers `docs/reviews/release-2/CODEX-sheets-r1.md
 14. **Stick identity by volume UUID**: FAT UUID for INPUT and OUT (OUT must differ from INPUT); LUKS UUID for key
     sticks. No device serials.
 15. **The image is the dry run's (Codex r1 M1, r2 N6, r3 N12).** `platform` prints the Tails line and an image ID:
-    the SHA-256 of the `hash  ./name` lines, in byte order, of every file in `/run/live/medium/live`, which must
+    the SHA-256 of the `hash  ./name` lines, in byte order, of every file in `/usr/lib/live/mount/medium/live` (corrected 2026-12-23, §16), which must
     include a kernel (`vmlinuz*`), an initrd (`initrd*`) and `filesystem.squashfs`; `find`, the sort and every hash
     are checked, and any failure gives no ID (it prints the file count beside the ID). Production compares all 64
     characters with the photograph of the dry run's and requires the same un-upgraded Tails stick; if Tails must
@@ -442,3 +442,18 @@ once. Yanantin has been told.
 
 **The test harness for the 35 session refusals is not in the repository.** It lived in a temporary directory that is gone.
 The cases are described in section 5; rerunning them means rebuilding it.
+
+## 16. The dry run's first finding: the Tails paths were wrong (2026-12-23, sheets r9)
+
+**Found by the author in Part 1.** On the Pangolin (Tails 7.16) `platform` printed `Tails: not Tails`, `image: not a live
+boot` and then `==> PASS: platform.` Part 0 had passed. Two faults:
+1. **Both paths were guesses never checked on Tails** (§5 listed them as untested). `/etc/amnesia` is empty there, and
+   `/run/live` does not exist. The version is in `/etc/os-release` (`ID="tails"`, `VERSION="7.16"`, `TAILS_GIT_COMMIT`), and
+   the image is in `/usr/lib/live/mount/medium/live`. Part 2's `start` would have refused to run.
+2. **`platform` passed without identifying anything.** Only `start` required the image. Now both fail unless the version
+   and the image are identified, and `out` fails rather than record an unknown version.
+
+Tests: `service/verifier/tests/test_sign_release_platform.py` runs the script's own functions on fake images. It cannot show
+that the two constants are right: only a Tails boot can.
+
+Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.

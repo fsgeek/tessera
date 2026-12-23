@@ -172,7 +172,7 @@ REQ = {
                  "FILL: sources lines": 1},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
-REVISION = "Sheet revision r8 (2026-12-20)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
+REVISION = "Sheet revision r9 (2026-12-23)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
 import collections
 kinds = []
 TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled

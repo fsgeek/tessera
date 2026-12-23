@@ -10,7 +10,7 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
-Sheet revision r8 (2026-12-20).
+Sheet revision r9 (2026-12-23).
 
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
@@ -63,7 +63,7 @@ hold their keys.
 
 Every command is on its own line: type one, press Enter, read the result, then the next. **[PHOTO]** = photograph
 the screen; every hex value is photographed. **[WRITE]** = write on this sheet: only decisions, times, short
-identifiers, and the first and last 8 characters of a value. Never photograph or write a PIN or passphrase. Hashes
+identifiers, and the first and last 8 characters of a value (**for those, a readable photograph is enough**). Never photograph or write a PIN or passphrase. Hashes
 are shown in groups of 8. Keep every photograph: the evidence record indexes them by step number.
 
 **Stop rule, all parts:** if anything differs from what is written here, or paper, ORCID and screen disagree: stop,
@@ -162,7 +162,7 @@ Want, in that order: `<FILL: release_tool.py>`, `<FILL: sign-release.sh>`, `<FIL
 ```
 bash docs/ceremony/sign-release.sh platform service/verifier/release/release_tool.py
 ```
-Want: `Tails:` equal to the dry run's (table above); `image: sha256 …` (every file in `/run/live/medium/live`:
+Want: `Tails:` equal to the dry run's (table above); `image: sha256 …` (every file in `/usr/lib/live/mount/medium/live`:
 kernel, initrd and root filesystem) equal in **all 64 characters** to your photograph of the dry run's;
 `gpgv: none (expected on Tails; …)`; the two `openssl:` lines and the `SLH-DSA-SHA2-256s: a throwaway key generated,
 signed (29792 bytes), verified, refused a changed message; destroyed` line; then `==> PASS: platform.` **[PHOTO]**
