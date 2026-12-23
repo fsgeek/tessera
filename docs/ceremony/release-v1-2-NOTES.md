@@ -489,3 +489,17 @@ same; it ends at shutdown. `start` checks that the machine is Tails and offline 
 at production gpg would drive YubiKey B and its PIN window as root, which the keyless dry run cannot rehearse.
 
 Also in r9, from the author: a readable photograph replaces writing the first and last 8 characters of a value.
+
+## 17. Dry-run sheet r9 issued (2026-12-23)
+
+**Source commit and sheet commit `2878d74abf398c9c2eaa97dd49e9e422f40725d4`.** Codex r1 to r5 on the Tails changes
+(`docs/reviews/release-2/CODEX-tails-paths-r*.md`), last word "publish as is". The verifier's tests: 350 passed. The filled sheet
+is in `~/tessera-release2-dryrun/` on the NUC (SHA-256 9909b1e8079cffb9f98ddfb5bef929b18d93e9dbdc4710ad7826ac39105b3996);
+a refill was identical. The r7 and r8 copies there are in folders marked DO-NOT-USE.
+
+**The PDF:** two plain renders cut long lines at the page edge, hashes included, with no warning, as on 12-17. The method now lives in
+the repository: `docs/ceremony/print/render-sheet.sh` refuses to write a PDF that is missing any code line, inline command or hash.
+
+**What the author does:** Part 0 is not repeated. It passed on 12-22 at `6ed0f21c`; its two checks cover the baseline commit and
+the trust file's pins, and neither has changed. Part 1 is repeated in full (`release_tool.py` and `first-accept.sh` are unchanged
+since `6ed0f21c`, so a reading of them then still counts). Then Parts 2 and 3.

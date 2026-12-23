@@ -9,3 +9,6 @@ pandoc docs/ceremony/release-REHEARSAL-SHEET.md -o rehearsal.pdf --pdf-engine=xe
 ```
 
 A `↪` line continues the line above: type it on the same line, with a single space where the break is.
+
+**For a filled sheet, use `render-sheet.sh`.** It renders with `wrap.tex` and the right fonts, then refuses to write the PDF unless
+every code line, inline command and hash is found in it.
