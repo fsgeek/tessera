@@ -35,3 +35,19 @@ Part 1, continued:
   spaced fingerprint, not the layout the sheet shows. Same key; adjust the production sheet's wording.)
 - Statement template read on screen; every hash in it equals the committed file.
 - ORCID, seen in Tor Browser: release key and repository root equal the sheet.
+- DRY-INPUT, UUID C261-F8A7: five files, hashes equal to the sheet. The author reports no other deviations in Part 1.
+
+## 2026-12-26, Part 2 (offline boot)
+- 2.1 to 2.3 as expected; `/tmp/s.sh` hash equal; same Tails and image; PASS start (dryrun). The password was asked for three times, then no more.
+- 2.4 throwaway SLH key fingerprint `805f99ce 48ad00a6 da9ac7f0 e6c1c426 4addcb21 abafe22c e045fdfc 6a261af5`.
+- 2.5, 2.6 copies: LUKS2, UUIDs `7a9467c1-1e95-4773-96f2-19714d0bbe55` (SLH-1), `0eda4d84-6228-4e90-a2c4-0f00a5cabfed` (SLH-2).
+- 2.7, 2.8 restores: both reproduce the fingerprint and verify; PASS. The "volume is mounted" refusal was seen in 2.7.
+
+**Findings in Part 2, to fix before production:**
+- F1. The unlock window on Tails 7.16 has **no "Forget password immediately"**. It has one tick box, *Remember Password*, off by default.
+  The script and both sheets tell the operator to choose an option that does not exist. Say: "leave *Remember Password* unticked".
+- F2. **Files or Disks?** The author was not sure which to use to unlock. Unlocking in Disks does not open the stick where the
+  script looks, so the step refused twice ("not unlocked and open in Files"). Say plainly: Disks only formats, unmounts and locks;
+  Files always unlocks. The refusal should say so too.
+- F3. Files also lists the laptop's own encrypted disk ("2.0 TB Encrypted") beside the stick. Warn: never open that one.
+- F4. Step 2.2 is a hash check with no [PHOTO] mark. Sticks show two mount points on Tails (`/run/nosymfollow/...`): say it is normal.
