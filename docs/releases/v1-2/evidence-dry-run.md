@@ -51,3 +51,16 @@ Part 1, continued:
   Files always unlocks. The refusal should say so too.
 - F3. Files also lists the laptop's own encrypted disk ("2.0 TB Encrypted") beside the stick. Warn: never open that one.
 - F4. Step 2.2 is a hash check with no [PHOTO] mark. Sticks show two mount points on Tails (`/run/nosymfollow/...`): say it is normal.
+- 2.7: both deliberate refusals seen ("mounted", and "an encrypted volume is unlocked"). Disks has a separate lock button; there,
+  unlocking and mounting are two operations, while Files does both.
+- 2.9 throwaway NEXT key `d9f4c76c 58299751 a1969841 fcf38b90 afa99cb0 f7cfab7c f30bc0ee d70e5722`. 2.10, 2.11 copies: LUKS UUIDs
+  `2df56b0a-0ab3-4b64-b81e-8674121990cf` (NEXT-1), `46bdec23-e283-4d38-8f22-9c832beb0462` (NEXT-2). 2.12, 2.13 restores PASS.
+- 2.14 inventory PASS, all four. 2.15 statement `17a934b8...d970d587`, one screen; the steward rebuilt it on the NUC from the template and
+  the two fingerprints and got the same hash.
+- 2.16 sign PASS, throwaway P-256 key `2D8FFF6F583F77D238DF53AAB24A43736BA59F87`; signatures `fdb3e979...0c4cabd4` (P-256),
+  `8c38d6c1...358e66be` (SLH-DSA).
+- 2.17 DRY-OUT, UUID ADEE-2599: seven files, `record.txt` sha256
+  `bc88d3d11a0ada6f1e8cbc57db0e4ac7a80898f16ee39b4f7aecba5901290dc5`. 2.18: nothing else on it, no PRIVATE. Done about 23:18Z,
+  about 1 h 50 min after the offline boot.
+- F5. The author: "It is a long ritual." Each key stick is inserted three times (copy, restore, inventory). Before production,
+  decide which steps earn their place.
