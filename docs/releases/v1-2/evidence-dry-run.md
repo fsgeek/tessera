@@ -1,6 +1,6 @@
 # V1 release 2: dry-run record (kept by the steward from the author's photographs and words)
 
-Sheet r9, source commit `2878d74abf398c9c2eaa97dd49e9e422f40725d4`. Status: IN PROGRESS.
+Sheet r9, source commit `2878d74abf398c9c2eaa97dd49e9e422f40725d4`. Status: **PASSED 2026-12-26** (Parts 0 to 3), with findings F1 to F5 and the reading (deviation 2) to fix before production.
 
 ## 2026-12-22, 2026-12-23 (sheet r8, source `6ed0f21c`)
 - Part 0 PASS on gazelle: 2 KSKs and 242 pins equal their public sources. Not repeated for r9 (notes, section 17).
@@ -64,3 +64,19 @@ Part 1, continued:
   about 1 h 50 min after the offline boot.
 - F5. The author: "It is a long ritual." Each key stick is inserted three times (copy, restore, inventory). Before production,
   decide which steps earn their place.
+
+## 2026-12-26, Part 3 (the steward, on the NUC): PASS
+Upstream `gpgv` 2.4.4, sha256 `b3bd08079d5f583d617ab67740576f72207871605f90bc05b1ef8779f998fa81`, vectors `9/9 match` first. It needs
+`LD_LIBRARY_PATH` set to the libraries built beside it (`service/release-vectors/README.md`); the production sheet should say so.
+DRY-OUT mounted read-only, noexec; its seven files equal the author's photograph of 2.17. Clone at the source commit; archive rebuilt, equal.
+
+| Check | Result |
+|---|---|
+| 1. `first-accept.sh` | exit 0, `ACCEPTED: both signatures verify over 4f867253...cd5278f3` |
+| 2. `acquire` | exit 0, `ACQUIRED PRODUCTION release 2` |
+| 3. The production fingerprint, `acquire` and `first-accept.sh` | exit 1 both, `REFUSED: RELEASE_SIG`; nothing unpacked |
+| 4. Disagreeing channels | exit 3, `STOP: the SLH-DSA fingerprints disagree (orcid vs zenodo)` |
+| 5. The statement | `Signature Verified Successfully`; line 2 says DRY RUN |
+
+From `record.txt`: started 21:28:34Z, finished 23:17:19Z; the inventory took under 7 minutes (last restore 22:39:26Z, inventory 22:46:07Z).
+**Not rehearsed, because it cannot be:** YubiKey B's branch of `sign`.
