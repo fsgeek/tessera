@@ -14,7 +14,8 @@ Sheet r9, source commit `2878d74abf398c9c2eaa97dd49e9e422f40725d4`. Status: IN P
 - Deviation 1: a digit was left out of the baseline commit when typing it; the tool refused; retyped.
 
 **Deviation 2: the reading. The author skimmed and did not read line by line.** The author looked at structure, functions and imported
-modules, helped by earlier readings. In the author's words: "Reading thousands of lines of code and then separately reading a context diff is
+modules, helped by earlier readings, and spent more of the time in `sign-release.sh`. That raised a question about the signatures, which
+the author thinks is a mistake only V2 can fix (details asked for, not yet recorded). In the author's words: "Reading thousands of lines of code and then separately reading a context diff is
 not a good task for a human because it looks like noise to me until i carefully try to convert it to a meaningful understanding."
 
 What follows from it:
