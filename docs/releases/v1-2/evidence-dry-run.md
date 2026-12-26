@@ -17,8 +17,8 @@ Sheet r9, source commit `2878d74abf398c9c2eaa97dd49e9e422f40725d4`. Status: IN P
 modules, helped by earlier readings, and spent more of the time in `sign-release.sh`. That raised a question about the signatures: P-256 is now below
 the industry's floor (Chrome and Edge stop trusting P-256 CA keys on 2027-03-15), and a V1 designed three weeks later would have used
 P-384, P-521 or post-quantum keys. Steward's answer: known, accepted for V1 by A14 item 6, and release 2's SLH-DSA signature is the
-remedy for releases. The **root key** has no such second signature: decide before the January sitting whether its
-successor assertion is co-signed with SLH-DSA (a small amendment). In the author's words: "Reading thousands of lines of code and then separately reading a context diff is
+remedy for releases. The **root key** has no such second signature. **The author agreed on 2026-12-26** that its January successor
+assertion should be co-signed with SLH-DSA. It needs a small amendment, drafted by the steward and signed by the author before that sitting. In the author's words: "Reading thousands of lines of code and then separately reading a context diff is
 not a good task for a human because it looks like noise to me until i carefully try to convert it to a meaningful understanding."
 
 What follows from it:
@@ -28,3 +28,10 @@ What follows from it:
   ... in full", and the statement "I read ... the git changes") ask for something the author cannot meaningfully do. Replace them with
   a one-page account of what changed and why, a few named places to look at with the question each answers, and an approval that says
   exactly that.
+
+Part 1, continued:
+- `check` PASS: every printed hash equals the sheet, and 242 pins in 39 runs ending at 980563.
+- Release public key file `1a817ae3...160cf6f3`; one P-256 key, no subkey. (Tails' gpg prints `nistp256/0xAFF80961D825035E` and a
+  spaced fingerprint, not the layout the sheet shows. Same key; adjust the production sheet's wording.)
+- Statement template read on screen; every hash in it equals the committed file.
+- ORCID, seen in Tor Browser: release key and repository root equal the sheet.
