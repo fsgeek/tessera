@@ -68,7 +68,10 @@ Labels: **[REG]** registered text (cited); **[OWNER DECISION]** decided by the s
    must equal his rehearsal value, or the sitting stops. He then rebuilds the archive there, and every hash he
    compares later is the Pangolin's. The freeze objects are recomputed as before
    (`assemble.py --commit 270ca49`; `check` against `52ee179`). *Not established:* that the author signed the
-   baseline. No commit here is signed by his YubiKey A; the freeze commit and `b134cdf` are signed by the NUC's commit
+   baseline. **[STEWARD DECISION, 2026-12-27, release 2 on]** The author does not read the list line by line, and no record says so.
+   At release 2's dry run the author reported that thousands of lines of code and diff are noise to a human reader. The author judges a
+   short plain account of what changed (on the sheet), and that what is signed is what was rehearsed (equal hashes). The line-by-line
+   check is the outside model reviews' and the tests'. No commit here is signed by his YubiKey A; the freeze commit and `b134cdf` are signed by the NUC's commit
    key. The baseline is dated and reviewed, not author-signed.
 5. **[OWNER DECISION]** The checker (custody draft §9 item 4): `sha256sum` plus
    `service/verifier/release/release_tool.py`, which the author reads on the Pangolin's screen. Its hash is the

@@ -503,3 +503,26 @@ the repository: `docs/ceremony/print/render-sheet.sh` refuses to write a PDF tha
 **What the author does:** Part 0 is not repeated. It passed on 12-22 at `6ed0f21c`; its two checks cover the baseline commit and
 the trust file's pins, and neither has changed. Part 1 is repeated in full (`release_tool.py` and `first-accept.sh` are unchanged
 since `6ed0f21c`, so a reading of them then still counts). Then Parts 2 and 3.
+
+## 18. Production sheet r10 (2026-12-27)
+
+**The source commit stays the dry run's, `2878d74abf398c9c2eaa97dd49e9e422f40725d4`** (steward's decision). The author signs exactly
+the archive and runs exactly the script that were rehearsed. The filler now refuses any other source commit, and the sheet's "source
+commit changed" branch is gone. If the script ever has to change, the dry run's Part 2 is repeated.
+
+| Dry-run finding | In r10 |
+|---|---|
+| F1 no "Forget password" option; F2 Files or Disks; F3 the laptop's own disk | one paragraph before Part 0, and in "How every restore goes". The script's prompt still names the missing option; the sheet says so |
+| F4 | [PHOTO] on 2.2; two mount points called normal |
+| F5 length | Not shortened. One pass could do both the restores' and the inventory's work, but only with an unrehearsed script; in the dry run the restores and inventory together took well under half an hour. For release 3 |
+| Reading | replaced by "What you are approving": the seven files, why, and a question for each; `V1-RELEASE-PROCEDURE.md` item 4 amended |
+| gpg's layout on Tails; `LD_LIBRARY_PATH` for the pinned `gpgv` | corrected |
+
+Also: an already-unlocked or not-opened stick is now a refusal the author may correct at the table. In r9 every FAIL ended the session, which
+the dry run showed would have ended it three times for nothing.
+
+**Service page:** `docs/releases/v1-2/service-page.template.html`, made by `scripts/make-release2-page.py` from the live page. Its
+commands were run on 2026-12-27 with throwaway keys on this archive: accepted, installed, a 2026-12-17 receipt `VALID_STRICT`, a
+2026-12-26 receipt `HEADERS_NOT_COVERED`. **Erratum in the archive, kept:** `release-2-FIRST-ACCEPTANCE.md` step 9 says to run
+`install.sh` yourself after `--out`. The installer refuses that and names `acquire --out`. It fails safely, so the rehearsed archive is not
+changed for it; the page gives the working route and says so. Fix the document in release 3.

@@ -10,7 +10,7 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
-Sheet revision r9 (2026-12-23).
+Sheet revision r10 (2026-12-27).
 
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
@@ -22,12 +22,12 @@ statement** with the SLH key, and sign release 2 with **both** YubiKey B and the
 heads at the cutoff, and these are the SLH and NEXT keys.* Nothing is published until the owner has shown, on the
 NUC, that the signed release is accepted (After, step 1).
 
-**Time:** Part 0 (gazelle) about 30 minutes; Part 1 about 60; Part 2 about 2 hours (four key sticks, each handled
-three times, one at a time).
+**Time, from the dry run:** Part 0 (gazelle) about 10 minutes; Part 1 about 45; Part 2 a little under 2 hours (four key
+sticks, each handled three times, one at a time). You may stop between parts and continue another day.
 
 **Before the sitting (owner; tick each):** A14 signed by the author, commit `<FILL: A14 commit>` ___ ; the keyless
-dry run done on `<FILL: dry-run date>` at source commit `<FILL: dry-run commit, groups>`, its sheet filled in and at
-hand ___ ; this printout is a `.filled.md` file written by `docs/ceremony/release-v1-2-values.sh` from the source
+dry run passed on `<FILL: dry-run date>` at source commit `<FILL: dry-run commit, groups>`, which is **this sheet's source
+commit too**: same archive, same script; its photographs at hand ___ ; this printout is a `.filled.md` file written by `docs/ceremony/release-v1-2-values.sh` from the source
 commit below (it computes every value; nothing on it was typed by hand) ___ .
 
 **Keep this sheet outside the release tree.** Checking out the source commit rewinds the repository's copy of this
@@ -53,8 +53,9 @@ with this printout.
 | SLH-1, SLH-2 | two **new** sticks, labelled by hand | the SLH key, LUKS2-encrypted; only ever in the Pangolin, offline |
 | NEXT-1, NEXT-2 | two **new** sticks, labelled by hand | the NEXT key, LUKS2-encrypted; only ever in the Pangolin, offline |
 | YubiKey B | the release key | inserted only when the script asks |
+| spares | two or three **new** sticks | in case one fails; same rules |
 | two passphrases | one for SLH-1/SLH-2, another for NEXT-1/NEXT-2, chosen before the sitting | on a paper kept apart from the sticks; never photographed, typed into chat or spoken aloud |
-| Paper | your 2026-11-10 ceremony record; your filled-in **dry-run** sheet | at hand for every part |
+| Paper | your 2026-11-10 ceremony record; your **dry-run photographs** | at hand for every part |
 
 **Two places on the table, marked on paper:** **NEW** (the four unused key sticks, OUT) and **DONE** (every key
 stick once it has been written). A stick goes from NEW to DONE after its `copy` step and never goes back: **format
@@ -92,6 +93,12 @@ Values (each must equal what you see, in full; each step repeats the one it need
 | release key fingerprint (YubiKey B) | `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` |
 | repository root fingerprint (YubiKey A) | `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A` |
 
+**Files or Disks?** *Disks* only formats, unmounts and locks. **To unlock a stick, always use *Files*:** Files unlocks and opens
+it in one act, while Disks unlocks without opening it, and the script then refuses. In the passphrase window leave
+***Remember Password* unticked**. (The script's prompt says "choose 'Forget password immediately'". Tails has no such option: an
+unticked box is that choice.) Files also lists the laptop's own disk, "2.0 TB Encrypted": **never open that one.** Never
+photograph the passphrase window: even the dots show the length.
+
 ## Part 0: two network checks, on gazelle (any time before Part 1)
 
 `baseline` and `sources` ask blockstream.info and mempool.space for Bitcoin headers. mempool.space has never
@@ -123,7 +130,7 @@ Want one line: `BUILT tessera-verifier-v1-2.parts  sha256 <FILL: archive>`.
 python3 service/verifier/release/release_tool.py sources /tmp/out0/tessera-verifier-v1-2.parts
 ```
 Want exactly <FILL: sources lines> lines: 2 `KSK-… digest equals IANA root-anchors.xml`, <FILL: pin count> `height … pin equals blockstream.info
-and mempool.space`, then `SOURCES PASS: 2 KSKs and <FILL: pin count> pins equal their public sources.` (10 to 20 minutes).
+and mempool.space`, then `SOURCES PASS: 2 KSKs and <FILL: pin count> pins equal their public sources.` (about 2 minutes).
 **[PHOTO]** the last screen. A network error (not an unequal value): run it once more; a second failure, or any
 unequal value, is a stop. **[WRITE]** both passed on gazelle, date and time: ______________
 
@@ -170,10 +177,7 @@ signed (29792 bytes), verified, refused a changed message; destroyed` line; then
 stop: the rehearsed image, on the same un-upgraded Tails stick, is the one used (A14.3; ruling 7 as corrected). If
 the image had to change, the dry run's Parts 1 and 2 are repeated on the new image before this sitting.
 
-**Did the source commit change since the dry run?** Compare the two commits in the table above.
-**[WRITE]** same / changed ________
-
-**If the same:**
+**The change list.** The source commit is the dry run's, so this is the same list, made again here:
 ```
 python3 service/verifier/release/release_tool.py diff --repo . --base 88c0b4ff4a60c338d261231550530e494b2fe05b --commit HEAD --release 2 --out /tmp/diff.txt
 ```
@@ -181,35 +185,7 @@ Want one line: `<FILL: DIFF line>`.
 ```
 sha256sum /tmp/diff.txt
 ```
-Want: `<FILL: change list>`, equal to your photograph of the dry run's. It is the change list you
-read and approved then.
-
-**If changed:** the change list names its source commit, so its digest is new whatever changed. First see what
-changed, with git rather than with the release tool (which may itself have changed):
-```
-git diff --stat <FILL: dry-run commit> HEAD
-```
-**[PHOTO]** Then read every change to the three programs that run in a session or acceptance, in full:
-```
-git diff <FILL: dry-run commit> HEAD -- docs/ceremony/sign-release.sh service/verifier/release/release_tool.py service/verifier/release/first-accept.sh
-```
-(Space: next page; `q`: quit.) Then make the new change list:
-```
-python3 service/verifier/release/release_tool.py diff --repo . --base 88c0b4ff4a60c338d261231550530e494b2fe05b --commit HEAD --release 2 --out /tmp/diff.txt
-```
-Want one line: `<FILL: DIFF line>`.
-```
-sha256sum /tmp/diff.txt
-```
-Want: `<FILL: change list>`. **[PHOTO]** Now read the new change list itself, on this screen (it prints in full every
-archive file changed since release 1, with each file's hash):
-```
-less /tmp/diff.txt
-```
-**[WRITE]** I read, on this screen, the git changes to the three programs and the new change list, and approve the
-new change list, first 8 ________ last 8 ________ : yes / no ____ . No is a stop.
-
-**Either way:**
+Want: `<FILL: change list>`, equal to your photograph of the dry run's. **[PHOTO]**
 ```
 grep -E '  (service/verifier/release/release_tool.py|service/verifier/release/first-accept.sh|docs/ceremony/sign-release.sh)$' /tmp/diff.txt
 ```
@@ -242,8 +218,8 @@ Want: `<FILL: release.pub.asc>`.
 ```
 gpg --show-keys docs/ceremony/keys/release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc
 ```
-Want: one `pub nistp256 2026-11-10 [SC]` line, `CADC96CF002355F8E83FE97FAFF80961D825035E`,
-`uid Tessera release key <tessera@wamason.com>`, and no `sub` line.
+Want: one `pub   nistp256/0xAFF80961D825035E 2026-11-10 [SC]` line, `Key fingerprint = CADC 96CF 0023 55F8 E83F  E97F AFF8 0961
+D825 035E`, `uid … Tessera release key <tessera@wamason.com>`, and no `sub` line. **[PHOTO]**
 
 **The statement you will sign.** Read it whole, on this screen. Offline, the script fills in exactly three marks:
 `@KIND@` becomes `PRODUCTION`, `@SLH@` and `@NEXT@` the two new fingerprints. Nothing else changes.
@@ -257,8 +233,22 @@ release key must read `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` and th
 `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A`, as on your **paper ceremony record**.
 **[WRITE]** ORCID = paper = sheet, both keys: yes / no ____ . No is a stop.
 
-**Your decision.** Sign only if every Want above held. **[WRITE]** approve release 2, archive as photographed:
-yes / no ____ , time ________
+**What you are approving.** The change list has seven files. Everything else in the archive is release 1's, byte for byte.
+
+| What changed | Why | The question to ask yourself |
+|---|---|---|
+| `trust.json`, `release_constants.py` | 170 more Bitcoin blocks pinned (72 to 242), so receipts up to 2026-12-17 verify | Did Part 0 say every pin equals both public explorers? |
+| `release_tool.py` | getting release 2 needs **both** signatures, and checks its own tools first | Do I want a release to be refused unless both keys signed it? |
+| `first-accept.sh` and its guide (new) | how someone who has never trusted us accepts release 2: three published copies of each fingerprint must agree | Am I ready to publish the SLH fingerprint on ORCID and Zenodo and keep it there? |
+| `sign-release.sh` | this session: makes and backs up the two keys, signs twice | Is this the script I rehearsed? (Its hash says so.) |
+| `V1-RELYING-PARTY.md` | tells holders the new procedure and what to keep | Is this what I would want to be told? |
+
+The code that decides whether a receipt is valid has not changed. **Who checked the details:** the line-by-line check rests on
+reviews by another model family and on the tests, not on your reading. You skimmed the programs at the dry run, and that is what the
+record says. What is yours to judge is that these are the changes you want, and that what you sign is what you rehearsed.
+
+**Your decision.** Sign only if every Want above held. **[WRITE]** these are the changes I want, and I approve release 2, archive as
+photographed: yes / no ____ , time ________
 
 Insert INPUT only now.
 ```
@@ -313,7 +303,8 @@ sudo lsblk -o NAME,TRAN,SIZE,LABEL,UUID,MOUNTPOINTS
 ```
 Want: INPUT's UUID equal to the one you wrote in Part 1; every mount point is on a stick (a disk
 whose TRAN is `usb`, or a partition listed under one). Two exceptions are normal: `loop0`, Tails' own system image, and
-`zram0`, swap in memory. The internal disk (`nvme…`) shows none. **[PHOTO]** Open INPUT in *Files*.
+`zram0`, swap in memory. A stick shows two mount points, one under `/run/nosymfollow`: that is normal. The internal disk (`nvme…`)
+shows none. **[PHOTO]** Open INPUT in *Files*.
 
 **2.2**
 ```
@@ -322,10 +313,11 @@ cp /media/amnesia/INPUT/sign-release.sh /tmp/s.sh
 ```
 sha256sum /tmp/s.sh
 ```
-Want: `<FILL: sign-release.sh>`.
+Want: `<FILL: sign-release.sh>`. **[PHOTO]**
 
-**If any step prints `==> FAIL`:** **[PHOTO]**, stop, shut down, tell the owner. Nothing has left the session
-unless the message says OUT IS QUARANTINED. **If a step asks a question whose answer is not yes:** type anything
+**If any step prints `==> FAIL`:** **[PHOTO]** and tell the owner before doing anything else. In a restore or the inventory, a stick
+that is already unlocked or not open in *Files* is the only refusal you may correct and repeat yourself. Any other: stop, shut
+down. Nothing has left the session unless the message says OUT IS QUARANTINED. **If a step asks a question whose answer is not yes:** type anything
 else; the step stops.
 
 **2.3 Start.**
@@ -366,11 +358,11 @@ Want: as 2.5, with `SLH-2`. **[PHOTO]** Eject; remove; put it in **DONE**.
 
 **How every restore goes (2.7, 2.8, 2.12, 2.13, and each stick in 2.14):** insert the stick but **do not unlock
 it**; if a passphrase window opens by itself, press *Cancel*. Run the step. It must say `<stick> is inserted and
-LOCKED (LUKS UUID …)`. Only then unlock it in *Files*, typing the passphrase, and choose *Forget password
-immediately*; press Enter. Want `unlocked by you just now, mounted read-only`, the fingerprint, and
+LOCKED (LUKS UUID …)`. Only then unlock it **in *Files***, *Remember Password* unticked, and press Enter in the terminal. Want `unlocked by you just now, mounted read-only`, the fingerprint, and
 `test signature: 29792 bytes, openssl: Signature Verified Successfully`. When it says so, eject the stick, remove
 it, put it back in **DONE**, press Enter. (If it says the stick is already unlocked: in *Disks*, select it, press
-the lock button, and run the step again.)
+the lock button, and run the step again. If it says the stick is not unlocked and open in Files: you probably used *Disks*; lock it
+there and run the step again. Neither refusal harms anything.)
 
 **2.7 Restore SLH-1** (SLH passphrase).
 ```
@@ -507,7 +499,8 @@ A step begins only when the one before it is complete.
 **your photograph of step 2.4**, and compared with `record.txt`; no channel is involved yet.
 1. Mount OUT read-only, noexec. **An OUT holding `INCOMPLETE`, or without `record.txt`, is quarantined**: stop.
    Compare every file's hash with your photographs of 2.15, 2.16 and 2.17.
-2. Run the nine release-format vectors on the qualified upstream 2.4.4 `gpgv` (`9/9 match`); record its SHA-256.
+2. Run the nine release-format vectors on the qualified upstream 2.4.4 `gpgv` (`9/9 match`), with `LD_LIBRARY_PATH` set to the
+   libraries built beside it, here and in every later use; its SHA-256 must be the dry run's (evidence, Part 3).
 3. Verify the statement on its own: `openssl pkeyutl -verify` over `reanchor-statement.txt` with
    `release-slhdsa-<fingerprint>.pub.der` says `Signature Verified Successfully`; its line 2 is `PRODUCTION`; its two
    fingerprints equal your photographs of 2.4 and 2.9.
@@ -576,7 +569,7 @@ passes the proof check: **[WRITE]** C complete, commits ________ , date ________
 fingerprints read from ORCID, from Zenodo and from the bootstrap record (record 4), on the NUC's build of the archive
 (equal to `<FILL: archive>`) and the signature files from OUT. It must print `ACCEPTED`.
 At the same step, freeze the two texts R will publish besides the signed files: the relying-party guide and the
-service page text, as files on the NUC, committed. **[WRITE]** their SHA-256, first and last 8, and **[PHOTO]** the
+service page text (made from its reviewed template: `python3 scripts/make-release2-page.py fill <SLH fingerprint> docs/releases/v1-2/service-page.html`), as files on the NUC, committed. **[WRITE]** their SHA-256, first and last 8, and **[PHOTO]** the
 full values: guide ________ … ________ page ________ … ________ . R publishes exactly these bytes.
 *If it stops (`STOP:`, exit 3) because the three sources disagree, and the one that differs is shown, by comparison
 with the photographs, to be a channel or record 4 while every signed file still hashes as at A1:* correct it, then

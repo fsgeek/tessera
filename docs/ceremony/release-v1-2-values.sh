@@ -99,7 +99,7 @@ for line in rd(MAN).decode().splitlines():
     if k in ("A14 commit", "dry-run commit"):
         need(is_commit(v), "%s %r is not a commit in the repository" % (k, v))
     if k == "dry-run commit":
-        need(ancestor(v, S), "the dry-run commit is not an ancestor of the source commit")
+        need(v == S, "the dry-run commit is not the source commit: sheet r10 signs only what was rehearsed")
         V["dry-run commit, groups"] = g8(v)
     if k == "dry-run date":
         need(re.fullmatch(r"2026-12-\d\d|2027-01-\d\d", v), "dry-run date %r" % v)
@@ -158,8 +158,8 @@ if errs:
 # this table in the same reviewed commit.
 REQ = {
   "PRODUCTION": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: A14 commit": 1, "FILL: BASELINE line": 1,
-                 "FILL: DIFF line": 3, "FILL: archive": 9, "FILL: change list": 3, "FILL: dry-run commit, groups": 2,
-                 "FILL: dry-run commit": 2, "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
+                 "FILL: DIFF line": 2, "FILL: archive": 9, "FILL: change list": 2, "FILL: dry-run commit, groups": 2,
+                 "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
                  "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
                  "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
                  "FILL: template line": 1, "FILL: sheet commit": 2, "FILL: pin count": 2,
@@ -172,7 +172,7 @@ REQ = {
                  "FILL: sources lines": 1},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
-REVISION = "Sheet revision r9 (2026-12-23)."   # changed with every reviewed revision of the sheets (Codex r3 N11)
+REVISION = "Sheet revision r10 (2026-12-27)."   # production; the dry-run sheet stays at r9, done, and is no longer filled
 import collections
 kinds = []
 TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled
