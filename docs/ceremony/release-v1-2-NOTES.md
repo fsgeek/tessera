@@ -548,3 +548,7 @@ NUC in `~/tessera-release2-production/`: `.md` SHA-256 `b281e32c125483a10f686baa
 script: `copy` writes the key before it records the stick, so a spare can replace a stick only before `copy` is run; a stick that fails during it
 may hold the key (Codex r11, HIGH, on the steward's first wording). **r10 is
 retired.** No command, value or expected output changed.
+
+**r11 issued 2026-12-27**, sheet commit `be8bb2f99d91d64e7f01d7d31e34d5eeb24329bb`, same source commit and every hash as r10. Codex r11, r11b: "publish as
+is". `.md` SHA-256 `124187210e298d168c8edf4db8768a15a326a921943bbdd88da3863812331b2c`, PDF
+`557f2b392bcf7753c468a520571b3887f7e400a85e29fd2fb373315f14a3b479`, 13 pages, in `~/tessera-release2-production/`. r10 is in a DO-NOT-USE folder.
