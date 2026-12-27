@@ -8,7 +8,7 @@ consecutive heights with the block ID of the run's first header. Not the receipt
 What it checks: the object's name is its SHA-256; one layer; the headers of a run link to each other. It does NOT verify the receipt:
 the heights are the receipt's own labels. `release_tool.py pins` fetches each header from two explorers; compare its block IDs with
 the ones kept here before release 3. Rows whose receipt still exists are recomputed and compared at every run. With REPORT_DIR, there must be a
-daily report for every day since release 2's cutoff, and every request they call COMPLETE must have a row. That shows a receipt was kept for
+daily report for every day since release 2's cutoff, and every request they call COMPLETE must have a row, matched on the 12-character request prefix the reports print. That shows a receipt was kept for
 each request, not that its digest is the one the service recorded as final (this role cannot read that). Exit 1 if anything is unreadable, unexpected or missing. One writer at a time (locked)."""
 import concurrent.futures, datetime, fcntl, glob, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
 
@@ -102,7 +102,7 @@ def main(bucket, out, reports=None):
             for l in open(p):
                 m = re.fullmatch(r"([0-9a-f]{12}) \S+ (\S+) COMPLETE\n?", l)
                 if m and m.group(2) >= SINCE: done.add(m.group(1))
-        miss = sorted(done - have); bad += len(miss); note = ", %d completed requests since %s all kept" % (len(done), SINCE)
+        miss = sorted(done - have); bad += len(miss); note = ", %d completed requests (by 12-character prefix) since %s all kept" % (len(done), SINCE)
         if miss: note = ", MISSING completed requests: %s" % " ".join(miss)
     print("receipt heights: %d new, %d kept, %d legacy skipped, %d bad%s" % (len(new), len(rows) - 1, legacy, bad, note))
     return 1 if bad else 0
