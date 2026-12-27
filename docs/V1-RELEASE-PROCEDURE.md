@@ -70,11 +70,12 @@ Labels: **[REG]** registered text (cited); **[OWNER DECISION]** decided by the s
    (`assemble.py --commit 270ca49`; `check` against `52ee179`). *Not established:* that the author signed the
    baseline. **[STEWARD DECISION, 2026-12-27, release 2 on]** The author does not read the list line by line, and no record says so.
    At release 2's dry run the author reported that thousands of lines of code and diff are noise to a human reader. The author judges a
-   short plain account of what changed (on the sheet), and that what is signed is what was rehearsed (equal hashes). The line-by-line
-   check is the outside model reviews' and the tests'. No commit here is signed by his YubiKey A; the freeze commit and `b134cdf` are signed by the NUC's commit
+   short plain account of what changed (on the sheet), and that what is signed is what was rehearsed (equal hashes). For the
+   details, the evidence relied on is the outside model reviews and the tests; that is not proof that every line was checked. The reading
+   asked for above, in item 5 and in step 5 applied to release 1. No commit here is signed by his YubiKey A; the freeze commit and `b134cdf` are signed by the NUC's commit
    key. The baseline is dated and reviewed, not author-signed.
 5. **[OWNER DECISION]** The checker (custody draft §9 item 4): `sha256sum` plus
-   `service/verifier/release/release_tool.py`, which the author reads on the Pangolin's screen. Its hash is the
+   `service/verifier/release/release_tool.py`, which for release 1 the author read on the Pangolin's screen (from release 2: item 4). Its hash is the
    approved change list's line for it, checked with `sha256sum` on the Pangolin and again offline. Ordinary
    acquisition outside the ceremony relies on a checker and `gpgv` its caller selected; nothing stronger is claimed. A relying party's copy from GitHub
    is authenticated only by that party's own reading or trust in GitHub. gpgv: the NUC's, after it passes the
@@ -130,7 +131,8 @@ Labels: **[REG]** registered text (cited); **[OWNER DECISION]** decided by the s
    Pangolin results decide.
 
 **B. Independent approval (author, networked Tails)**, custody §9 items 1–14:
-5. Clone from GitHub; `diff` makes the change list on the Pangolin. Rehearsal: read the two scripts from the files
+5. Clone from GitHub; `diff` makes the change list on the Pangolin. **From release 2:** the author approves the sheet's plain account of
+   the changes, and that the list, scripts and archive hash equal to the rehearsal's (item 4). Release 1's rehearsal: read the two scripts from the files
    and the whole list on the Pangolin's screen; `sha256sum` of the two scripts equals their lines in it; write the
    list file's whole SHA-256 on the sheet and record the approval. Production: the list file's whole SHA-256 equals
    the rehearsal's written value, or stop; the scripts' lines in it equal their `sha256sum`.

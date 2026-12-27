@@ -526,3 +526,10 @@ commands were run on 2026-12-27 with throwaway keys on this archive: accepted, i
 2026-12-26 receipt `HEADERS_NOT_COVERED`. **Erratum in the archive, kept:** `release-2-FIRST-ACCEPTANCE.md` step 9 says to run
 `install.sh` yourself after `--out`. The installer refuses that and names `acquire --out`. It fails safely, so the rehearsed archive is not
 changed for it; the page gives the working route and says so. Fix the document in release 3.
+
+**Codex r10** (`docs/reviews/release-2/CODEX-production-r10.md`, "publish after fixes"): all findings answered; none touched the archive or
+the script. H1: the page now says to rely only on `VALID_STRICT`. H2: the loss-or-compromise rule names either key and all three conditions,
+as A14.2 item 4 does. M1: the retry exception names its messages and requires that only the asked-for stick is inserted. M2, M7: claims
+narrowed. M3: the bootstrap record carries both fingerprints, and step R publishes the P-256 key and the archive's timestamp. M5, M6, L5: the
+height keeper checks header links, file damage and completed requests; it still says plainly that it does not verify receipts. L1, L2: the filler
+accepts only the rehearsed commit, and production only.

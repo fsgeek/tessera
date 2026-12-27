@@ -67,7 +67,7 @@ the screen; every hex value is photographed. **[WRITE]** = write on this sheet: 
 identifiers, and the first and last 8 characters of a value (**for those, a readable photograph is enough**). Never photograph or write a PIN or passphrase. Hashes
 are shown in groups of 8. Keep every photograph: the evidence record indexes them by step number.
 
-**Stop rule, all parts:** if anything differs from what is written here, or paper, ORCID and screen disagree: stop,
+**Stop rule, all parts** (one narrow exception, in Part 2, "If any step prints FAIL"): if anything differs from what is written here, or paper, ORCID and screen disagree: stop,
 **[PHOTO]**, write it in the part's deviation log, shut down, tell the owner. Nothing leaves Part 2 until step 2.17
 writes OUT. A session stopped before then is simply discarded: its keys die at shutdown, and any SLH or NEXT stick
 it wrote is reformatted before reuse. Nothing is published until After, step 2.
@@ -233,18 +233,19 @@ release key must read `CADC 96CF 0023 55F8 E83F E97F AFF8 0961 D825 035E` and th
 `6BDA 2155 9F18 D5DB 8E13 12C3 6321 0B5F F92A D30A`, as on your **paper ceremony record**.
 **[WRITE]** ORCID = paper = sheet, both keys: yes / no ____ . No is a stop.
 
-**What you are approving.** The change list has seven files. Everything else in the archive is release 1's, byte for byte.
+**What you are approving.** The change list has seven files. Apart from them, and the archive's own table of contents (`RELEASE.json`), which names them, every file
+in the archive is release 1's, byte for byte.
 
 | What changed | Why | The question to ask yourself |
 |---|---|---|
-| `trust.json`, `release_constants.py` | 170 more Bitcoin blocks pinned (72 to 242), so receipts up to 2026-12-17 verify | Did Part 0 say every pin equals both public explorers? |
+| `trust.json`, `release_constants.py` | 170 more Bitcoin blocks pinned (72 to 242), so that the 44 receipts we held on 2026-12-17 verify; all 44 did | Did Part 0 say every pin equals both public explorers? |
 | `release_tool.py` | getting release 2 needs **both** signatures, and checks its own tools first | Do I want a release to be refused unless both keys signed it? |
 | `first-accept.sh` and its guide (new) | how someone who has never trusted us accepts release 2: three published copies of each fingerprint must agree | Am I ready to publish the SLH fingerprint on ORCID and Zenodo and keep it there? |
-| `sign-release.sh` | this session: makes and backs up the two keys, signs twice | Is this the script I rehearsed? (Its hash says so.) |
+| `sign-release.sh` (not in the archive) | this session: makes and backs up the two keys, signs twice | Is this the script I rehearsed? (Its hash says so.) |
 | `V1-RELYING-PARTY.md` | tells holders the new procedure and what to keep | Is this what I would want to be told? |
 
-The code that decides whether a receipt is valid has not changed. **Who checked the details:** the line-by-line check rests on
-reviews by another model family and on the tests, not on your reading. You skimmed the programs at the dry run, and that is what the
+The code that decides whether a receipt is valid has not changed. **Who checked the details:** for the details, the evidence is
+reviews by another model family and the tests, not your reading. Neither proves there is no mistake. You skimmed the programs at the dry run, and that is what the
 record says. What is yours to judge is that these are the changes you want, and that what you sign is what you rehearsed.
 
 **Your decision.** Sign only if every Want above held. **[WRITE]** these are the changes I want, and I approve release 2, archive as
@@ -315,9 +316,12 @@ sha256sum /tmp/s.sh
 ```
 Want: `<FILL: sign-release.sh>`. **[PHOTO]**
 
-**If any step prints `==> FAIL`:** **[PHOTO]** and tell the owner before doing anything else. In a restore or the inventory, a stick
-that is already unlocked or not open in *Files* is the only refusal you may correct and repeat yourself. Any other: stop, shut
-down. Nothing has left the session unless the message says OUT IS QUARANTINED. **If a step asks a question whose answer is not yes:** type anything
+**If any step prints `==> FAIL`:** **[PHOTO]**, stop, shut down, tell the owner. Nothing has left the session unless the message says OUT
+IS QUARANTINED. **The one exception:** in `restore` or `inventory`, when the message says a volume is mounted, an encrypted volume is
+unlocked, the stick is already unlocked, or it is not unlocked and open in Files, **and you can see that the only stick in the Pangolin
+besides Tails is the one the step asked for**: photograph it, lock that stick in *Disks*, and run the same command again (`inventory`
+starts over from SLH-1). Any other stick or volume, any other message, or a second refusal you cannot explain: stop.
+**If a step asks a question whose answer is not yes:** type anything
 else; the step stops.
 
 **2.3 Start.**
@@ -362,7 +366,7 @@ LOCKED (LUKS UUID …)`. Only then unlock it **in *Files***, *Remember Password*
 `test signature: 29792 bytes, openssl: Signature Verified Successfully`. When it says so, eject the stick, remove
 it, put it back in **DONE**, press Enter. (If it says the stick is already unlocked: in *Disks*, select it, press
 the lock button, and run the step again. If it says the stick is not unlocked and open in Files: you probably used *Disks*; lock it
-there and run the step again. Neither refusal harms anything.)
+there and run the step again. That is the one exception above.)
 
 **2.7 Restore SLH-1** (SLH passphrase).
 ```
@@ -469,7 +473,7 @@ nothing on it is used; tell the owner.
 ```
 ls -la /media/amnesia/OUT
 ```
-Want: the six names above and nothing else.
+Want: the six names above and nothing else (`.` and `..` are the directory itself and its parent).
 ```
 grep -l PRIVATE /media/amnesia/OUT/*
 ```
@@ -537,7 +541,7 @@ required here (Bitcoin anchoring comes later and is not required at this step):
 2. the session record: `record.txt`, in `docs/releases/v1-2/`;
 3. the SLH public key: `docs/releases/v1-2/release-slhdsa-<SLH fingerprint>.pub.der`, the DER bytes from OUT;
 4. the dated **bootstrap record for the second leg** (A14 R5a), `docs/releases/v1-2/BOOTSTRAP-RECORD-second-leg.md`:
-   the SLH fingerprint, the DER key (hex), the policy
+   the P-256 fingerprint `CADC…035E` and the SLH fingerprint, both in full (a reader takes both from here), the DER key (hex), the policy
    "from release 2, both keys required", release 1's bootstrap record by hash, the statement and its signature by
    hash, and the two channel entries with their dates;
 5. the custody record, `docs/ceremony/CUSTODY-RECORD-release-key.md`, updated: the SLH key, its two copies and
@@ -580,8 +584,11 @@ step 3's rule, then C complete again. Then repeat step 4. **Any other refusal of
 step 4** (`REFUSED:` or `ERROR:`, a disagreement that cannot be traced to one channel or record, a signed file that
 no longer hashes as at A1): **halt** (below).
 
-**Step 5, R: release (the owner), only after step 4 printed `ACCEPTED`.** Publish the archive the NUC built, its two
-signatures, and the guide and page text frozen at step 4, and point to the SLH public key already published as
+**Step 5, R: release (the owner), only after step 4 printed `ACCEPTED`.** First stamp the accepted archive
+(`.venv/bin/ots stamp`) and commit the proof as `docs/releases/v1-2/published/tessera-verifier-v1-2.parts.ots`. It is pending until
+Bitcoin confirms it: upgrade it, check it, and commit it again within a few days. Then publish, as GitHub release `verifier-v1-2`, the
+archive the NUC built, its two signatures, the P-256 public key file `release-CADC96CF002355F8E83FE97FAFF80961D825035E.pub.asc`
+(`<FILL: release.pub.asc>`), and the guide and page text frozen at step 4, and point to the SLH public key already published as
 record 3 (it is not published again). Nothing is released without the six records of step 3. Release begins when
 the first of these is made public. Then **download every published file** into a new directory and check it:
 the archive and signatures equal by SHA-256 to those step 4 accepted, the guide and page text equal to the hashes
@@ -600,7 +607,10 @@ OUT is lost, step 4 refuses for any other reason, an SLH or NEXT stick fails) me
 all four sticks exactly as stored, withhold release 2, and halt releases** until a separate re-signing ceremony is
 written, reviewed and rehearsed keylessly. Nothing is improvised at the table. What the halt costs: no release 2
 until then; release 1 remains exactly as it was, with its own acquisition procedure; issuance and receipt
-verification are unaffected. **If the SLH key is lost (both copies) or suspected compromised:** A14's
-loss-or-compromise rule controls instead: releases halt, and a new lineage with both keys new needs its own sheet and
-amendment, which this sheet does not cover.
+verification are unaffected. **If either key, YubiKey B's or the SLH key, is lost, unusable or
+suspected compromised** (for the SLH key, lost or unusable means both copies): Amendment 14's rule (A14.2 item 4) controls instead, at any
+point in this sheet from state P on: no release under the other key alone, and recovery only as a new lineage with **both** keys new, which needs
+its own sheet and amendment. Before state P nothing of the SLH key is public, but the rule holds for YubiKey B at any time: if YubiKey B
+fails, is lost or is suspect, stop; no later sitting may use it again without the steward's written ruling under A14.2 item 4. A PIN refused once is
+none of these.
 **A halt after release has begun** cannot withhold what is already public: it means stop all further publication, and record exactly what is public (each file, its URL, its SHA-256, the time) in a new commit.

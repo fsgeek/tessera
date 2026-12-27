@@ -3,8 +3,8 @@
 # The sheets in the repository carry named marks, <FILL: name> inline and <FILL-BLOCK: name> on a line of its own;
 # this script computes every value from a fresh clone at the source commit and writes filled copies, so each value
 # lands exactly where its name stands and nothing is copied by hand. The filled copies are what is printed.
-#   bash docs/ceremony/release-v1-2-values.sh SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production|dryrun
-# (one sheet per run: the dry-run sheet is printed before the production sheet's manual facts exist)
+#   bash docs/ceremony/release-v1-2-values.sh SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production
+# (from r10, production only: the dry run is done, and only its source commit is accepted)
 # The two sheets are read from git, at SHEET_COMMIT, in the same clone (Codex r3 N11): SHEET_COMMIT must be the
 # source commit or a descendant of it on its first-parent line, so a sheet older than the source commit (a superseded
 # ceremony) cannot be filled, and the bytes validated are the bytes filled (read once). No sheet path is accepted.
@@ -23,7 +23,10 @@ BASE=88c0b4ff4a60c338d261231550530e494b2fe05b          # release 1's source comm
 die() { echo "FAILED: $*" >&2; exit 1; }
 [ $# -eq 5 ] || { echo "usage: $0 SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production|dryrun" >&2; exit 2; }
 S=$1; SC=$2; MAN=$(realpath "$3") || die "manual file"; OUTDIR=$4
-case "$5" in production) K=PRODUCTION;; dryrun) K=DRYRUN;; *) die "the last argument is production or dryrun";; esac
+case "$5" in production) K=PRODUCTION;; dryrun) die "the dry run is done (sheet r9, 2026-12-26); r10 fills production only";;
+             *) die "the last argument is production";; esac
+REHEARSED=2878d74abf398c9c2eaa97dd49e9e422f40725d4      # the dry run of 2026-12-26; a new rehearsal means a new value here
+[ "$S" = "$REHEARSED" ] || die "the source commit is not the rehearsed one, $REHEARSED"
 [[ $S =~ ^[0-9a-f]{40}$ ]] || die "SOURCE_COMMIT must be 40 lowercase hex"
 [[ $SC =~ ^[0-9a-f]{40}$ ]] || die "SHEET_COMMIT must be 40 lowercase hex"
 [ -f "$MAN" ] || die "no manual file $MAN (it may be empty)"
@@ -160,7 +163,7 @@ REQ = {
   "PRODUCTION": {"FILL-BLOCK: check": 1, "FILL-BLOCK: freeze": 1, "FILL: A14 commit": 1, "FILL: BASELINE line": 1,
                  "FILL: DIFF line": 2, "FILL: archive": 9, "FILL: change list": 2, "FILL: dry-run commit, groups": 2,
                  "FILL: dry-run date": 1, "FILL: first-accept.sh": 3, "FILL: parts": 1,
-                 "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 4, "FILL: release_tool.py": 6,
+                 "FILL: reanchor-template.txt": 4, "FILL: release.pub.asc": 5, "FILL: release_tool.py": 6,
                  "FILL: sign-release.sh": 5, "FILL: source commit, groups": 1, "FILL: source commit": 3,
                  "FILL: template line": 1, "FILL: sheet commit": 2, "FILL: pin count": 2,
                  "FILL: sources lines": 1},
