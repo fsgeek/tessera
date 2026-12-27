@@ -81,7 +81,7 @@
         <li><strong>Any lower time bound or priority.</strong> "Existed by" is never "existed after" or "came first".</li>
         <li><strong>Anything after a Bitcoin reorganization of six or more blocks.</strong></li>
         <li><strong>That the signing happened inside the keys' window.</strong> The verifier checks only that the declared issue time and the chain time are consistent with it.</li>
-        <li><strong>Standing of any kind.</strong></li>
+        <li><strong>That it is still in good standing.</strong> V1 has no way to withdraw or renew a receipt, so the report always says <code>standing: ABSENT</code>. That is not a fault in the receipt.</li>
         <li><strong>Renewal, degraded modes or wrappers.</strong> These are refused as <code>UNVERIFIABLE</code>, including honest ones.</li>
         <li><strong>Protection if you skip authenticating the verifier release,</strong> or run a substituted one.</li>
       </ul>

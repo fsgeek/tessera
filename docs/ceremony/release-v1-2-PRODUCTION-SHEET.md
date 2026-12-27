@@ -10,7 +10,7 @@ header-includes:
 
 # PRODUCTION: verifier release 2 (YubiKey B and the SLH key): operator sheet
 
-Sheet revision r10 (2026-12-27).
+Sheet revision r11 (2026-12-27).
 
 **PRODUCTION. Real keys. If you are holding the dry-run sheet, stop: this is not it.**
 
@@ -53,11 +53,11 @@ with this printout.
 | SLH-1, SLH-2 | two **new** sticks, labelled by hand | the SLH key, LUKS2-encrypted; only ever in the Pangolin, offline |
 | NEXT-1, NEXT-2 | two **new** sticks, labelled by hand | the NEXT key, LUKS2-encrypted; only ever in the Pangolin, offline |
 | YubiKey B | the release key | inserted only when the script asks |
-| spares | two or three **new** sticks | in case one fails; same rules |
+| spares | two or three **new** sticks | in case one fails **before its `copy` step passes** (it will not format, mount or take the copy). Write FAILED on the bad one and put it aside, label the spare with the same name, put it in NEW, and format it. After a `copy` has passed, a spare cannot replace that stick in this session: stop. The same goes for INPUT and OUT before they are written |
 | two passphrases | one for SLH-1/SLH-2, another for NEXT-1/NEXT-2, chosen before the sitting | on a paper kept apart from the sticks; never photographed, typed into chat or spoken aloud |
 | Paper | your 2026-11-10 ceremony record; your **dry-run photographs** | at hand for every part |
 
-**Two places on the table, marked on paper:** **NEW** (the four unused key sticks, OUT) and **DONE** (every key
+**Two places on the table, marked on paper** (spares stay off it, in their packet): **NEW** (the four unused key sticks, OUT) and **DONE** (every key
 stick once it has been written). A stick goes from NEW to DONE after its `copy` step and never goes back: **format
 only sticks taken from NEW.** The `inventory` step proves, before anything is signed, that all four DONE sticks still
 hold their keys.
@@ -96,7 +96,7 @@ Values (each must equal what you see, in full; each step repeats the one it need
 **Files or Disks?** *Disks* only formats, unmounts and locks. **To unlock a stick, always use *Files*:** Files unlocks and opens
 it in one act, while Disks unlocks without opening it, and the script then refuses. In the passphrase window leave
 ***Remember Password* unticked**. (The script's prompt says "choose 'Forget password immediately'". Tails has no such option: an
-unticked box is that choice.) Files also lists the laptop's own disk, "2.0 TB Encrypted": **never open that one.** Never
+unticked box is that choice.) Files also lists the Pangolin's own disk, "2.0 TB Encrypted": **never open that one.** Never
 photograph the passphrase window: even the dots show the length.
 
 ## Part 0: two network checks, on gazelle (any time before Part 1)

@@ -23,7 +23,7 @@ BASE=88c0b4ff4a60c338d261231550530e494b2fe05b          # release 1's source comm
 die() { echo "FAILED: $*" >&2; exit 1; }
 [ $# -eq 5 ] || { echo "usage: $0 SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production" >&2; exit 2; }
 S=$1; SC=$2; MAN=$(realpath "$3") || die "manual file"; OUTDIR=$4
-case "$5" in production) K=PRODUCTION;; dryrun) die "the dry run is done (sheet r9, 2026-12-26); r10 fills production only";;
+case "$5" in production) K=PRODUCTION;; dryrun) die "the dry run is done (sheet r9, 2026-12-26); from r10, production only";;
              *) die "the last argument is production";; esac
 REHEARSED=2878d74abf398c9c2eaa97dd49e9e422f40725d4      # the dry run of 2026-12-26; a new rehearsal means a new value here
 [ "$S" = "$REHEARSED" ] || die "the source commit is not the rehearsed one, $REHEARSED"
@@ -175,7 +175,7 @@ REQ = {
                  "FILL: sources lines": 1},
 }
 TITLE = {"PRODUCTION": "# PRODUCTION: verifier release 2", "DRY RUN": "# DRY RUN: verifier release 2"}
-REVISION = "Sheet revision r10 (2026-12-27)."   # production; the dry-run sheet stays at r9, done, and is no longer filled
+REVISION = "Sheet revision r11 (2026-12-27)."   # production; the dry-run sheet stays at r9, done, and is no longer filled
 import collections
 kinds = []
 TEXT = {p: open(p, "rb").read().decode("utf-8") for p in sheets}    # read once; these exact bytes are filled

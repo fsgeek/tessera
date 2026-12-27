@@ -541,3 +541,9 @@ r10b, r10c: sheet with filler and service page with generator "publish as is". F
 NUC in `~/tessera-release2-production/`: `.md` SHA-256 `b281e32c125483a10f686baa1038895e61db5d75b47859cc4ae460d2cd9872fc`, PDF
 `69cf525a9769d5a31bfcaf6b100f1c9a2743da0f0f841101348ce3d5a532a560`. Sitting: the author's window is 2026-12-28 to 2027-01-07; proposed
 2027-01-04. Six new sticks and spares are at hand.
+
+## 20. Sheet r11 (2026-12-27): two things a tourist saw
+
+`docs/tourists/`. The sheet called the Pangolin a laptop while forbidding the word, and gave the spare sticks neither a place nor a rule. The rule follows the
+script: `copy` accepts each label once per session, so a spare can replace a stick only before that stick's `copy` has passed. **r10 is
+retired.** No command, value or expected output changed.

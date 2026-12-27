@@ -138,3 +138,10 @@ and constants, the kept receipts give the verdicts the rows expect: `f-impostor-
 `i-prime-contract-one-bad-signature` are each **`VALID_STRICT / OK`**. This removes the reason they were deferred. The
 testers' run of rows i, i′ and f, which judges their reading of these verdicts, needs release 2 to be published, and
 follows the sitting.
+
+## Before any further round (2026-12-27, found by a tourist)
+
+This folder, with its expected decisions and the first testers' answers, is in a public repository, and the brief tells testers not to read it.
+Logged commands catch a tester that opens it during a run. They cannot show that a model has not seen it before, in training or elsewhere. So a further round
+uses **new fixtures**, and its expected decisions stay out of the repository until every tester has finished: commit only their
+SHA-256 and its timestamp first, as for Tupay's answer key. Results on the December fixtures are not counted as cold.
