@@ -60,5 +60,7 @@ s = cut(s, "      <p><strong>What release 1 covers.</strong>", "      <p>Questio
       <p><strong>What to keep.</strong> If a receipt may matter later, keep together the original bytes, the receipt, and the release you checked it with: its archive, both signatures, both public keys and its OpenTimestamps proof. Write down the date, the release number, and where you got the fingerprints. <strong>The release holds the trust file the verdict depends on, and the receipt does not.</strong></p>
 """)
 s = cut(s, "<strong>For a reader years from now, keep together:</strong>", "</p>", "<strong>For a reader years from now,</strong> see <em>What to keep</em>, below.")
+s = one(s, "        <li><strong>No Tessera needed.</strong>", "        <li><strong>Honest receipts cannot be moved.</strong> Someone who later captures the DNS and git records, but not the service's keys, cannot attach honestly signed material to other keys or bytes.</li>\n        <li><strong>No Tessera needed.</strong>")
+s = one(s, "Seven things, under stated assumptions", "Eight things, under stated assumptions")
 s = one(s, "published on all three fingerprint channels and here", "published on ORCID, on Zenodo, in the repository and here")
 T.write_text(s.replace("@SRC@", "2878d74abf398c9c2eaa97dd49e9e422f40725d4"))

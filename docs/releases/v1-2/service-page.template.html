@@ -56,7 +56,7 @@
 
     <section class="section prose">
       <p class="label">What a receipt establishes</p>
-      <h2>Seven things, under stated assumptions</h2>
+      <h2>Eight things, under stated assumptions</h2>
       <p>Every guarantee assumes the registered cryptographic, key-use, authority, chain-history and distribution assumptions: in particular, that nobody misused the service's signing capability, that SHA-256 and OpenTimestamps hold, and that your verifier release is authentic. When those hold, a receipt establishes:</p>
       <ul>
         <li><strong>Exact bytes.</strong> Change one bit and the check fails.</li>
@@ -64,6 +64,7 @@
         <li><strong>Both signatures.</strong> Both of the service's keys signed; a missing, stripped or swapped signature fails.</li>
         <li><strong>The keys were Tessera's,</strong> named for the service's domain in DNSSEC and in a signed git commit that was in the Bitcoin chain at least six blocks before the receipt.</li>
         <li><strong>Existed by a block.</strong> The bytes and both signatures existed before a specific Bitcoin block, confirmed six deep.</li>
+        <li><strong>Honest receipts cannot be moved.</strong> Someone who later captures the DNS and git records, but not the service's keys, cannot attach honestly signed material to other keys or bytes.</li>
         <li><strong>No Tessera needed.</strong> The verdict depends only on the receipt, the published verifier and its trust configuration.</li>
         <li><strong>A typed verdict:</strong> <code>VALID_STRICT</code>, <code>INVALID</code> or <code>UNVERIFIABLE</code>, with a reason. Missing evidence prevents acceptance.</li>
       </ul>

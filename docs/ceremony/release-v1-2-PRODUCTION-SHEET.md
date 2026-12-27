@@ -318,9 +318,11 @@ Want: `<FILL: sign-release.sh>`. **[PHOTO]**
 
 **If any step prints `==> FAIL`:** **[PHOTO]**, stop, shut down, tell the owner. Nothing has left the session unless the message says OUT
 IS QUARANTINED. **The one exception:** in `restore` or `inventory`, when the message says a volume is mounted, an encrypted volume is
-unlocked, the stick is already unlocked, or it is not unlocked and open in Files, **and you can see that the only stick in the Pangolin
-besides Tails is the one the step asked for**: photograph it, lock that stick in *Disks*, and run the same command again (`inventory`
-starts over from SLH-1). Any other stick or volume, any other message, or a second refusal you cannot explain: stop.
+unlocked, the stick is already unlocked, or it is not unlocked and open in Files, **and both of these hold**: the message itself names the
+stick the step asked for, and only that one (its name, `/media/amnesia/<its name>`, or `luks-` followed by the LUKS UUID in your photograph
+of its `copy` step); and it is the only stick in the Pangolin besides Tails. Then photograph the message, lock that stick in *Disks*, and run
+the same command again (`inventory` starts over from SLH-1). Any other name, UUID or stick, any other message, or a second refusal you
+cannot explain: stop.
 **If a step asks a question whose answer is not yes:** type anything
 else; the step stops.
 
@@ -366,7 +368,7 @@ LOCKED (LUKS UUID …)`. Only then unlock it **in *Files***, *Remember Password*
 `test signature: 29792 bytes, openssl: Signature Verified Successfully`. When it says so, eject the stick, remove
 it, put it back in **DONE**, press Enter. (If it says the stick is already unlocked: in *Disks*, select it, press
 the lock button, and run the step again. If it says the stick is not unlocked and open in Files: you probably used *Disks*; lock it
-there and run the step again. That is the one exception above.)
+there and run the step again. Do either only if both conditions of the one exception above hold.)
 
 **2.7 Restore SLH-1** (SLH passphrase).
 ```
@@ -609,8 +611,8 @@ written, reviewed and rehearsed keylessly. Nothing is improvised at the table. W
 until then; release 1 remains exactly as it was, with its own acquisition procedure; issuance and receipt
 verification are unaffected. **If either key, YubiKey B's or the SLH key, is lost, unusable or
 suspected compromised** (for the SLH key, lost or unusable means both copies): Amendment 14's rule (A14.2 item 4) controls instead, at any
-point in this sheet from state P on: no release under the other key alone, and recovery only as a new lineage with **both** keys new, which needs
-its own sheet and amendment. Before state P nothing of the SLH key is public, but the rule holds for YubiKey B at any time: if YubiKey B
-fails, is lost or is suspect, stop; no later sitting may use it again without the steward's written ruling under A14.2 item 4. A PIN refused once is
-none of these.
+point in this sheet: no release under the other key alone, new releases stop, and recovery is only a new lineage with **both** keys new,
+which needs its own sheet and amendment. Nobody can waive that at the table or afterwards. For YubiKey B this holds from the first line of
+Part 0. The SLH key becomes the release key's second leg in state P; before that it is a candidate, and discarding it with its session is not a
+loss. A PIN refused once is not a loss either: stop as 2.16 says, and the steward finds out why before any new sitting.
 **A halt after release has begun** cannot withhold what is already public: it means stop all further publication, and record exactly what is public (each file, its URL, its SHA-256, the time) in a new commit.

@@ -21,7 +21,7 @@ export LC_ALL=C
 REPO=${REPO:-https://github.com/fsgeek/tessera.git}
 BASE=88c0b4ff4a60c338d261231550530e494b2fe05b          # release 1's source commit: release 2's diff baseline
 die() { echo "FAILED: $*" >&2; exit 1; }
-[ $# -eq 5 ] || { echo "usage: $0 SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production|dryrun" >&2; exit 2; }
+[ $# -eq 5 ] || { echo "usage: $0 SOURCE_COMMIT SHEET_COMMIT MANUAL_FILE OUTDIR production" >&2; exit 2; }
 S=$1; SC=$2; MAN=$(realpath "$3") || die "manual file"; OUTDIR=$4
 case "$5" in production) K=PRODUCTION;; dryrun) die "the dry run is done (sheet r9, 2026-12-26); r10 fills production only";;
              *) die "the last argument is production";; esac

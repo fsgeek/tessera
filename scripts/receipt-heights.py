@@ -7,13 +7,24 @@ consecutive heights with the block ID of the run's first header. Not the receipt
   receipt-heights.py BUCKET OUTFILE [REPORT_DIR]      (AWS_PROFILE selects the role)
 What it checks: the object's name is its SHA-256; one layer; the headers of a run link to each other. It does NOT verify the receipt:
 the heights are the receipt's own labels. `release_tool.py pins` fetches each header from two explorers; compare its block IDs with
-the ones kept here before release 3. With REPORT_DIR, every request the daily check reports COMPLETE since release 2's cutoff must have
-a row. Exit 1 if anything is unreadable, unexpected or missing. One writer at a time (locked)."""
-import concurrent.futures, fcntl, glob, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
+the ones kept here before release 3. Rows whose receipt still exists are recomputed and compared at every run. With REPORT_DIR, there must be a
+daily report for every day since release 2's cutoff, and every request they call COMPLETE must have a row. That shows a receipt was kept for
+each request, not that its digest is the one the service recorded as final (this role cannot read that). Exit 1 if anything is unreadable, unexpected or missing. One writer at a time (locked)."""
+import concurrent.futures, datetime, fcntl, glob, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
 
 SINCE = "2026-12-18"       # the first day after release 2's cutoff
 HEAD = "# receipt SHA-256\trequest\tS3 LastModified\truns: first-last:block ID of first (scripts/receipt-heights.py)"
 ROW = re.compile(r"[0-9a-f]{64}\t[0-9a-f]{64}\t20\d\d-\d\d-\d\dT[0-9:+]+\t\d{6,7}-\d{6,7}:[0-9a-f]{64}(,\d{6,7}-\d{6,7}:[0-9a-f]{64})*")
+
+
+def sound(l):
+    if not ROW.fullmatch(l): return False
+    e = 0
+    for x in l.split("\t")[3].split(","):
+        a, z = map(int, x.split(":")[0].split("-"))
+        if not e < a <= z < a + 144: return False
+        e = z + 1
+    return True
 
 
 def aws(*a):
@@ -48,14 +59,15 @@ def main(bucket, out, reports=None):
     out = pathlib.Path(out); out.parent.mkdir(parents=True, exist_ok=True)
     lock = open(str(out) + ".lock", "w"); fcntl.flock(lock, fcntl.LOCK_EX)
     old = out.read_text().splitlines() if out.exists() else [HEAD]
-    if old[0] != HEAD or not all(ROW.fullmatch(l) for l in old[1:]): sys.exit("%s is damaged: not touched" % out)
-    seen = {l.split("\t")[0] for l in old[1:]}
+    if old[0] != HEAD or not all(map(sound, old[1:])): sys.exit("%s is damaged: not touched" % out)
+    seen = {l.split("\t")[0]: l for l in old[1:]}
+    if len(seen) != len(old) - 1: sys.exit("%s has a digest twice: not touched" % out)
     objs = json.loads(aws("list-objects-v2", "--bucket", bucket, "--prefix", "result/")).get("Contents", [])
     todo, bad, legacy = [], 0, 0
     for o in sorted(objs, key=lambda o: o["LastModified"]):
         m = re.fullmatch(r"result/([0-9a-f]{64})/([0-9a-f]{64})\.json", o["Key"])
         if m:
-            if m.group(2) not in seen: todo.append((m.group(2), m.group(1), o["Key"], o["LastModified"]))
+            todo.append((m.group(2), m.group(1), o["Key"], o["LastModified"]))
         elif re.fullmatch(r"result/[0-9a-f]{64}/receipt\.json", o["Key"]) and o["LastModified"] < "2026-11-23": legacy += 1
         else: bad += 1; print("BAD unexpected object %s" % o["Key"], file=sys.stderr)
 
@@ -67,13 +79,14 @@ def main(bucket, out, reports=None):
                 b = open(d + "/r", "rb").read()
             if hashlib.sha256(b).hexdigest() != digest: raise ValueError("SHA-256 differs from its name")
             row = "\t".join((digest, req, when, runs(b)))
-            if not ROW.fullmatch(row): raise ValueError("row not in the expected form")
+            if not sound(row): raise ValueError("row not in the expected form")
+            if seen.get(digest, row) != row: raise ValueError("the kept row differs from the receipt")
             return row
         except Exception as e:
             print("BAD %s: %s: %s" % (key, type(e).__name__, e), file=sys.stderr)
 
     with concurrent.futures.ThreadPoolExecutor(6) as ex: got = list(ex.map(one, todo))
-    new = [x for x in got if x]; bad += len(got) - len(new); rows = old + new
+    bad += got.count(None); new = [x for x in got if x and x.split("\t")[0] not in seen]; rows = old + new
     if new:
         with tempfile.NamedTemporaryFile("w", dir=out.parent, delete=False) as f:
             f.write("\n".join(rows) + "\n"); f.flush(); os.fsync(f.fileno())
@@ -81,6 +94,10 @@ def main(bucket, out, reports=None):
     note = ""
     if reports:
         have = {l.split("\t")[1][:12] for l in rows[1:]}; done = set()
+        day = datetime.date.fromisoformat(SINCE); now = datetime.datetime.now(datetime.timezone.utc)
+        while day < now.date():                              # today's report may not be written yet
+            p = "%s/%s.txt" % (reports, day); day += datetime.timedelta(1)
+            if not os.path.exists(p): bad += 1; print("BAD no daily report %s" % p, file=sys.stderr)
         for p in glob.glob(reports + "/20??-??-??.txt"):
             for l in open(p):
                 m = re.fullmatch(r"([0-9a-f]{12}) \S+ (\S+) COMPLETE\n?", l)
