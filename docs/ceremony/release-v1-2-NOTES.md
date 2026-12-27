@@ -533,3 +533,11 @@ as A14.2 item 4 does. M1: the retry exception names its messages and requires th
 narrowed. M3: the bootstrap record carries both fingerprints, and step R publishes the P-256 key and the archive's timestamp. M5, M6, L5: the
 height keeper checks header links, file damage and completed requests; it still says plainly that it does not verify receipts. L1, L2: the filler
 accepts only the rehearsed commit, and production only.
+
+## 19. Production sheet r10 issued (2026-12-27)
+
+Source commit `2878d74abf398c9c2eaa97dd49e9e422f40725d4` (rehearsed), sheet commit `16e84f4030a187ca4937e81d41258b208e8fab4e`. Codex r10,
+r10b, r10c: sheet with filler and service page with generator "publish as is". Filled twice, identical; PDF checked by `render-sheet.sh`. Copies on the
+NUC in `~/tessera-release2-production/`: `.md` SHA-256 `b281e32c125483a10f686baa1038895e61db5d75b47859cc4ae460d2cd9872fc`, PDF
+`69cf525a9769d5a31bfcaf6b100f1c9a2743da0f0f841101348ce3d5a532a560`. Sitting: the author's window is 2026-12-28 to 2027-01-07; proposed
+2027-01-04. Six new sticks and spares are at hand.
