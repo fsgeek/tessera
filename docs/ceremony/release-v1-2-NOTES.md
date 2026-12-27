@@ -545,5 +545,6 @@ NUC in `~/tessera-release2-production/`: `.md` SHA-256 `b281e32c125483a10f686baa
 ## 20. Sheet r11 (2026-12-27): two things a tourist saw
 
 `docs/tourists/`. The sheet called the Pangolin a laptop while forbidding the word, and gave the spare sticks neither a place nor a rule. The rule follows the
-script: `copy` accepts each label once per session, so a spare can replace a stick only before that stick's `copy` has passed. **r10 is
+script: `copy` writes the key before it records the stick, so a spare can replace a stick only before `copy` is run; a stick that fails during it
+may hold the key (Codex r11, HIGH, on the steward's first wording). **r10 is
 retired.** No command, value or expected output changed.

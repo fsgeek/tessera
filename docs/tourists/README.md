@@ -11,7 +11,7 @@ to go where nobody had been.
 | Noticed | Done about it (the steward, 2026-12-27) |
 |---|---|
 | The sheet says "never called laptop" and then calls it one | Reworded (r11) |
-| Spare sticks have no place and no rule | Rule written (r11). It mattered: after a copy has passed, a spare cannot stand in |
+| Spare sticks have no place and no rule | Rule written (r11). The first version was unsafe, and the reviewer caught it: a stick that fails during `copy` may already hold the key |
 | "Standing of any kind." means nothing to a passer-by | The page now says what it means |
 | The README thinks it is October and says there is little code; no glossary | Status rewritten, words explained |
 | One commit, `e5d2b9f`, has no timestamp | Stamped late, and marked as late (`timestamps/README-late-stamps.md`). Why the hook missed it is unknown |

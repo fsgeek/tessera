@@ -53,7 +53,7 @@ with this printout.
 | SLH-1, SLH-2 | two **new** sticks, labelled by hand | the SLH key, LUKS2-encrypted; only ever in the Pangolin, offline |
 | NEXT-1, NEXT-2 | two **new** sticks, labelled by hand | the NEXT key, LUKS2-encrypted; only ever in the Pangolin, offline |
 | YubiKey B | the release key | inserted only when the script asks |
-| spares | two or three **new** sticks | in case one fails **before its `copy` step passes** (it will not format, mount or take the copy). Write FAILED on the bad one and put it aside, label the spare with the same name, put it in NEW, and format it. After a `copy` has passed, a spare cannot replace that stick in this session: stop. The same goes for INPUT and OUT before they are written |
+| spares | two or three **new** sticks | only for a stick that will not format or open **before anything of ours is on it**: a key stick before its `copy` command is run, INPUT before the first `cp`, OUT before `out` is run. Write FAILED on the bad one, put it aside, label the spare with its name, format it, go on (for INPUT, write down the spare's UUID). **After that moment no spare helps:** any FAIL is the stop rule, and a stick that failed during or after `copy` may hold a private key: treat it as a key stick until it is reformatted or destroyed |
 | two passphrases | one for SLH-1/SLH-2, another for NEXT-1/NEXT-2, chosen before the sitting | on a paper kept apart from the sticks; never photographed, typed into chat or spoken aloud |
 | Paper | your 2026-11-10 ceremony record; your **dry-run photographs** | at hand for every part |
 
