@@ -28,7 +28,7 @@ The biographer rebuilt every value on the sheet independently and all match. You
 | By | What | State |
 |---|---|---|
 | **01-09** | The **service page** must state the last acceptance time (2027-01-23T00:00Z), the reason, and the earliest successor date (A12.2 item 7). The live page says "at the latest"; the release 2 template says the same | **Not done.** Do it on whichever page is live by then |
-| 01-09 | Yanantin's client notice | Published in our `docs/requests/` 12-31. **Not known to have arrived:** Yanantin's key is on another machine (WAM-THREADRIPPER). Tony was asked to pass on one line. Get their confirmation |
+| 01-09 | Yanantin's client notice | **Done.** Read and confirmed 12-31 (`docs/requests/2026-12-31-from-yanantin-client-notice-read.md`). Two things to settle with them before 01-23: their sweep "retries until accepted", so it may call us all through the gap (D4 counts calls); and their new client key is needed when we ask, before the window opens, not after |
 | before the January sitting (about 01-12..16) | **Amendment 15**, small: an SLH-DSA co-signature on the root key's successor assertion. Tony agreed on 12-26 and must sign it | **Not started.** Yours to draft. Which SLH key signs, and how a verifier or adjudicator uses it, are open |
 | same | New service keys in AWS and GCP first; A12.2 item 8's test vectors | Not started |
 | 01-23 | Acceptance stops; the drain; then release 3 (`docs/releases/v1-3/`) | Heights are kept daily |
@@ -38,7 +38,7 @@ The biographer rebuilt every value on the sheet independently and all match. You
 
 ## Not done, and said to be
 - **The ritual is as long as it was.** Each key stick still goes in three times. Tony called it long; I looked, and left it because shortening it means unrehearsed code.
-- A further round for the outside testers, with new fixtures and sealed answers (`docs/tests/relying-party-2026-12/README.md`). Yanantin's answer about the batch of 12-14.
+- A further round for the outside testers, with new fixtures and sealed answers (`docs/tests/relying-party-2026-12/README.md`). (The batch of 12-14 is answered: Yanantin ran it.)
 - Rendering r11 again would need `--no-tourist`: the tourists read r10.
 - A timer for `scripts/ots-upgrade.sh`. Someone runs it by hand now and then. It commits to the checkout it runs in, so give it a clone of its own.
 - The weekly IETF note: none since 12-20.
