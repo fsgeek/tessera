@@ -3,6 +3,12 @@
 #   bash docs/ceremony/print/render-sheet.sh SHEET.filled.md      -> SHEET.filled.pdf beside it
 # Twice (2026-12-17, 2026-12-23) a plain pandoc render cut long lines at the page edge, hashes included, with no warning.
 set -euo pipefail
+# A person has to use this sheet, so somebody must have simply read it first (2026-12-27: two faults that three reviews missed). A page in
+# docs/tourists/ must name this sheet's revision, e.g. "Sheet revision r12", or say --no-tourist and give the reason in the ceremony notes.
+if [ "${2:-}" != --no-tourist ]; then
+  REV=$(grep -oE '^Sheet revision r[0-9]+' "$1" | head -1); D=$(dirname "$(realpath "$0")")/../../tourists
+  [ -n "$REV" ] && grep -rqwF -- "$REV" "$D" || { echo "no tourist has read '${REV:-this sheet}': see docs/tourists/README.md" >&2; exit 1; }
+fi
 IN=$(realpath "$1"); OUT=${IN%.md}.pdf; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # No hyphenation in code (a printed hyphen would look like part of the value); break-long.lua lets long values wrap instead.
 WRAP=$(dirname "$(realpath "$0")")/wrap.tex

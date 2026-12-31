@@ -11,6 +11,9 @@ have read it:** a file or a commit in your repository naming this notice is enou
 | A successor window, if one opens | no earlier than **2027-02-02T00:00Z**, and only after the last accepted request has ended and the new keys and records are published. We intend one; we do not promise it or its date. We will tell you when it opens |
 | Your client key for the present window expires | 2027-02-09 |
 
+**Why:** the present keys may sign only until 2027-02-01. Amendment 12 stops new requests at least nine days before that, so that everything accepted has time to finish
+under those keys, and it lets the next window open only once they are done with.
+
 **What to do**
 1. **Expect a gap of at least ten days, perhaps weeks.** Do not let anything of yours block on Tessera in that time. Keep your own anchor (OpenTimestamps on the
    same bytes) for whatever must be dated during it.
