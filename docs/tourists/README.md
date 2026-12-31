@@ -25,4 +25,4 @@ to go where nobody had been.
 Several of these had passed three rounds of careful review the same day. The reviewers were asked whether the text was right. Nobody had been asked to just read it.
 
 **Afterwards (2026-12-31).** The off-the-map tourist's puzzle about letters that "exist only as untracked files" was worse than the table says. Tupay's steward works on
-another machine: three letters had never arrived, and Tupay was waiting on one of them. Letters to Tupay are now delivered by this repository.
+another machine: two letters (12-20 and 12-26) had not arrived, and Tupay was waiting on the second. Letters to Tupay are now delivered by this repository.
