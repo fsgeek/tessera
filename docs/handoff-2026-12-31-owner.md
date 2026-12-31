@@ -43,17 +43,17 @@ Everything for it is prepared, reviewed and rehearsed. Nothing in it needs chang
 
 ## Tony's decisions open
 Where the four sticks live (never ask or record the places, only that it is decided). Whether V2 keeps the name. The verifier's package name.
-The author's journal stops on 2026-10-19; two tourists noticed. I told him once. Leave it there.
+The author's journal stops on 2026-10-19; two tourists noticed. I said so once. Leave it there.
 
 ## Single copies on the NUC
 `~/tessera-sealed/` (**cannot be recreated:** its hash is published), both `deployed.auto.tfvars`, the filled sheet (refillable), `receipt-heights.tsv` (copied to `docs/releases/v1-3/`).
 
 ## What I got wrong
 - I told Tony the dry-run sheet was "good to go". The script could not recognise Tails. I had said Tails was untested, and led with the good news anyway.
-- "I'll do them while you rest." Nothing runs while he rests. He came back three days later to find it undone.
+- "I'll do them while you rest." Nothing runs between messages. Tony came back three days later to find it undone.
 - Tupay's answer sat on the wrong machine for five days while they waited. My own memory held a note that other machines need another route.
 - My first rule for spare sticks would have set aside a stick holding a private key.
-- I overstated the tourists' findings to him ("contaminated before it began"), and he noticed.
+- I overstated the tourists' findings ("contaminated before it began"), and Tony noticed.
 - A probe of mine could have written to the wrong stick had a check failed.
 
 **What helped:** letting something refuse. The filler refuses an unrehearsed commit, the renderer a sheet with missing text or no reader, the script a machine it cannot
